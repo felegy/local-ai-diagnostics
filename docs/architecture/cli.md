@@ -47,14 +47,14 @@ Differences from the brief, with the reason:
 - `--host-root DIR`: read `/proc`, `/sys` and `/etc` below `DIR`, for tests and for a mounted snapshot. Every record gets `origin: host_root`, and the report carries a banner.
 - `--version`, `--help`.
 
-An unknown option is an error. No environment variable changes the behavior, except `XDG_STATE_HOME` for the store.
+An unknown option is an error. The program itself reads one environment variable, `XDG_STATE_HOME`, for the store. The .NET runtime inside the binary also reads `DOTNET_*` variables, and they can change how the runtime works. For example, `DOTNET_GCHeapHardLimit=1` stops the program before it starts, with exit code 255. If stdin or stdout is a terminal, or if stdout is closed and stderr is a terminal, the runtime also reads the terminfo entry that `TERM` names, and it writes the set-up sequences of that terminal. The locale does not change the output: it is always UTF-8.
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | done, outcome `complete` |
-| 1 | internal error, a bug |
+| 1 | internal error, or the output cannot be written |
 | 2 | wrong usage |
 | 3 | document refused: syntax, contract, version, limit, unknown capability |
 | 4 | refused by policy, or the operator said no |
@@ -64,3 +64,5 @@ An unknown option is an error. No environment variable changes the behavior, exc
 | 8 | the session is missing or in a state that does not allow this |
 | 10 | a person has to decide: no terminal, or the printed command has to be run |
 | 130 | interrupted |
+
+Two known limits remain until slice 0.4 of M0 removes them. Without a usable `/proc/self/fd`, the program writes nothing, also if its streams are open, and it ends with 1, or with 2 for wrong usage. If stdin and stdout are closed and stderr is open, the error message on stderr can be lost, but the exit code stays correct.

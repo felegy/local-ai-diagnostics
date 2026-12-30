@@ -16,7 +16,7 @@ In: decisions, host facts, build, CI, `--version` and `--help`. Out: any feature
 
 ### 0.1 Decisions
 
-- The maintainer accepts or changes the ADRs that M0 and M1 need, except ADR-0035. That one waits for its evaluation in slice 0.3. An agent prepares the edit and never sets `Accepted` itself.
+- The maintainer accepts or changes the ADRs that M0 and M1 need, except ADR-0035. That one waited for its evaluation in slice 0.3, and the maintainer accepted it on 2026-12-30. An agent prepares the edit and never sets `Accepted` itself.
 - Add `LICENSE` as decided.
 
 ### 0.2 Host facts
@@ -32,7 +32,7 @@ In: decisions, host facts, build, CI, `--version` and `--help`. Out: any feature
 - `tests/LocalAgent.Tests` with xUnit v3 on Microsoft.Testing.Platform.
 - YamlDotNet as the only run-time package, pinned, license noted in `docs/licences.md`.
 - One static command table with explicit handlers, `local-agent --version` (with the commit) and `--help` made from the table, with a snapshot test. An unknown command or option ends with code 2.
-- ADR-0035 asks to *evaluate* generated CLI metadata. Write the result into that ADR: this table is enough for about 20 commands, or what speaks for a generator. The maintainer accepts the ADR in the same pull request.
+- Evaluate this table against generated CLI metadata, and write the result into ADR-0035. State on 2026-12-30: written. The ADR chooses the table and says when to look at a generator again. The maintainer accepted the ADR on 2026-12-30.
 
 ### 0.4 Gates
 
@@ -40,6 +40,9 @@ In: decisions, host facts, build, CI, `--version` and `--help`. Out: any feature
 - CI on pull requests: build, test, publish, integration, locked restore. Actions pinned by commit, least permissions.
 - One artifact (ADR-0036): the publish job stores the binary with its SHA-256, the commit and the list of its dependencies. Tests, packages and the image take this file, nobody builds a second one. `tests/integration.sh` prints the hash of what it tested.
 - Show each gate red once, on a branch that is thrown away: a reflection-based `JsonSerializer` call, a changed lock file, a socket in the program. A gate that was never red proves nothing.
+- Repair the lost error message when stdin and stdout are closed and stderr is open. One tested idea, not a decision: look at the descriptors first, then hold `/dev/null` in the closed ones among 0 to 2.
+- Repair the missing output without a usable `/proc/self/fd`. One tested idea, not a decision: ask the descriptor itself with `fstat` (`File.GetUnixFileMode` on a `SafeFileHandle` that does not own it), so `/proc` is not necessary.
+- `tests/integration.sh` covers closed stdout, closed stdin plus stdout, and an empty `/proc`. It checks the text on stderr and the exit code. Today no test fails if the program opens a file before it looks at the descriptors.
 
 ## Acceptance
 

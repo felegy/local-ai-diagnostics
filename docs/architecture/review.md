@@ -1,6 +1,6 @@
 # Review of the brief and the ADRs
 
-This page is the result of the first task in [`BASE.prompt.md`](../../BASE.prompt.md) (§15), from 2026-12-30. The brief and its 32 ADRs are consistent in their main idea. The split into a deterministic core, an advisory model and a repair path that a person controls is right, and it stays. This page lists what did not fit, what we removed, and what the maintainer must decide. Nothing is implemented yet.
+This page is the result of the first task in [`BASE.prompt.md`](../../BASE.prompt.md) (§15), from 2026-12-30. The brief and its 32 ADRs are consistent in their main idea. The split into a deterministic core, an advisory model and a repair path that a person controls is right, and it stays. This page lists what did not fit, what we removed, and what the maintainer must decide. At that time, nothing was implemented.
 
 ## In short
 
@@ -50,7 +50,7 @@ The design uses the recommendation until the maintainer says otherwise.
 
 | # | Question | Recommendation | Needed by |
 |---|---|---|---|
-| 1 | Accept the ADRs that the [index](../ADR/README.md) lists for M0 and M1? | Decided on 2026-12-30: accepted, except ADR-0035. That one follows in slice 0.3 of M0, after its evaluation | M0 |
+| 1 | Accept the ADRs that the [index](../ADR/README.md) lists for M0 and M1? | Decided on 2026-12-30: accepted. ADR-0035 was accepted on the same day in slice 0.3 of M0, after its evaluation | M0 |
 | 2 | License? | Decided on 2026-12-30: [MIT](../../LICENSE), like the image and SysMon repositories | M0 |
 | 3 | How do `logs.*` read kernel messages? | Add the user to `systemd-journal` in the image. That is less than a stock Ubuntu gives its first user (`adm`), and it needs no root code here. The price: every program of the user can then read the system journal. The alternative is a file that the operator exports with `sudo` for each case. On the laptop the messages are not readable today. The group was tried in a VM with the same versions and is enough, also inside the sandbox | M3 |
 | 4 | Is the local model worth it? | Decide after the benchmark in M4, with the criteria written down before | M4 |
@@ -67,7 +67,7 @@ ADR-0033 to ADR-0038 came after this review. They fit the design. The table show
 |---|---|
 | 0033 One binary, several roles | One executable for all unprivileged work. For the repair runner it asks for a separate process, and ADR-0044 goes further with a second, small program: [decision 6](#decisions-for-the-maintainer) |
 | 0034 Protocol apart from transport | One request and one result type from M1 on, before there is a second way to run a collector. No socket until an adapter needs one |
-| 0035 CLI metadata and dispatch | One static command table with snapshot tests for help and completion. A generator only if the table becomes a burden |
+| 0035 Command table and dispatch | One static command table with snapshot tests for help and completion. A generator is looked at again above 30 commands, or when the sources need a second list |
 | 0036 AOT artifact and packaging | The file that was tested is the file that is packaged and installed, identified by its hash |
 | 0037 Tests against oracles | M1 names an independent reference for each parser and lists where we differ on purpose |
 | 0038 Nkube reuse boundary | Nkube is evidence only: no code, no test keys, no shared package |
@@ -83,5 +83,4 @@ ADR-0033 to ADR-0038 came after this review. They fit the design. The table show
 
 ## Next steps
 
-1. Start `/milestone M0 0.3` in Claude Code. Slices 0.1 (decisions) and 0.2 ([host facts](../host-facts.md)) are complete.
-2. Accept ADR-0035 in the pull request of that slice. Decision 3 can wait until M3.
+After the pull request of slice 0.3 is merged, start `/milestone M0 0.4` in Claude Code. Slices 0.1 (decisions) and 0.2 ([host facts](../host-facts.md)) are complete. Decision 3 can wait until M3.

@@ -2,7 +2,7 @@
 
 LocalAI Diagnostics is a diagnostic tool for one reproducible Ubuntu workstation. The program is called `local-agent`. It reads a plan, collects evidence with registered read-only collectors, applies rules to derive findings, and writes a report. It works offline and without privileges. The operator decides what leaves the machine and what changes on it.
 
-**Status: design.** Nothing is implemented yet.
+**Status: early.** The program builds, but it has only `--version` and `--help`. It does not collect anything yet. To build it, see [development](docs/development.md).
 
 ```
 problem ─▶ Claude writes a plan ─▶ operator runs it ─▶ evidence, findings, report

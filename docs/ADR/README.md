@@ -1,6 +1,6 @@
 # Decisions
 
-Each file states its own status. An ADR has to be Accepted before the milestone in the second column starts. The maintainer accepts it, and an agent never does. The first slice of M0 prepares this for the rows M0 and M1, except ADR-0035, which follows in slice 0.3. Milestones are in the [roadmap](../roadmap.md).
+Each file states its own status. An ADR has to be Accepted before the milestone in the second column starts. The maintainer accepts it, and an agent never does. The first slice of M0 prepares this for the rows M0 and M1, except ADR-0035, which the maintainer accepted in slice 0.3. Milestones are in the [roadmap](../roadmap.md).
 
 Where two ADRs overlap, the higher number is the more specific one and wins. The third column names the overlap, so that a pair is read and accepted together.
 
@@ -40,7 +40,7 @@ Where two ADRs overlap, the higher number is the more specific one and wins. The
 | [0032](0032-ADR_reproducible_os_feedback_loop.md) OS feedback loop | M8 | 0015 |
 | [0033](0033-ADR_single_binary_multiple_roles.md) One binary, several roles | M1 | 0002. It asks for a separate process and security domain for the repair runner, and 0044 goes further and makes it a program of its own |
 | [0034](0034-ADR_protocol_semantics_transport_separation.md) Protocol apart from transport | M1 | 0003, 0039: one request and one result for all classes. Its socket tests apply only once an adapter uses a socket |
-| [0035](0035-ADR_generated_cli_and_explicit_dispatch.md) CLI metadata and dispatch | M0 | 0022. It says "evaluate": slice 0.3 of M0 writes down the result, and then the maintainer accepts it |
+| [0035](0035-ADR_generated_cli_and_explicit_dispatch.md) Command table and dispatch | M0 | 0022, 0041. It has the result of the evaluation in slice 0.3 of M0. |
 | [0036](0036-ADR_aot_artifact_distribution_and_gates.md) AOT artifact and packaging | M0 | 0019, 0023 |
 | [0037](0037-ADR_oracle_based_behavioral_compatibility.md) Tests against oracles | M1 | 0020, 0023, 0042 |
 | [0038](0038-ADR_nkube_reuse_and_private_code_boundary.md) Nkube reuse boundary | M0 | 0028 |

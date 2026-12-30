@@ -1,0 +1,7 @@
+LocalAI Diagnostics
+
+Usage: local-agent OPTION
+
+Options:
+  --help     Show this help.
+  --version  Show the version and the commit.

@@ -101,7 +101,7 @@ SysMon (ADR-0027) can become a `host` capability through `sysmon-mcp --check`, w
 
 One executable does everything that runs without privileges ([ADR-0033](../ADR/0033-ADR_single_binary_multiple_roles.md)). It has one role today, the command line. If there is ever an adapter role, it gets a fixed entry point and its own list of capabilities. No role grants a right. The model and the repair helper are separate processes, as ADR-0033 asks, and separate programs ([ADR-0044](../ADR/0044-ADR_change_transaction_and_repair_helper.md)).
 
-There is one project, with one namespace per module. A unit test reads the sources and enforces the last column.
+There is one project, with one namespace per module. No test enforces the last column yet. Two tests enforce less than that. One refuses a .NET assembly reference that is not on a short list, so the use of `System.Net.Sockets` or `System.Diagnostics.Process` fails the tests. The other searches the sources for the texts `System.Net` and `System.Reflection`. It does not find reflection that needs neither text, for example `typeof(T).GetMethods()`. Neither test sees a boundary between two modules.
 
 | Module | Does | From | Must not |
 |---|---|---|---|

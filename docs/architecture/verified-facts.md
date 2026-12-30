@@ -51,7 +51,7 @@ Sources: the laptop, the Ubuntu 26.04 archive and the image repository [laptop-c
 
 ## .NET 10
 
-Prototype with SDK 10.0.116 (runtime 10.0.16).
+Prototype with SDK 10.0.116 (runtime 10.0.16), if the row does not name another SDK.
 
 | Fact | Affects |
 |---|---|
@@ -63,6 +63,8 @@ Prototype with SDK 10.0.116 (runtime 10.0.16).
 | `JsonSchemaExporter` works under Native AOT and can read limits from attributes. It marks optional members as nullable, which the parser refuses: remove `null` in the transform | ADR-0042 |
 | `strace` shows no network system call for `validate`, and the list of opened files is short enough for an allow-list. The runtime links `socket` and `connect` although nothing uses them, so looking at symbols proves nothing | tests |
 | JsonSchema.Net brings three more packages, and its NuGet binaries carry a [maintenance-fee EULA](https://github.com/json-everything/json-everything/blob/master/OSMFEULA.txt) | ADR-0042 |
+| YamlDotNet 18.1.2 from the NuGet package publishes under Native AOT with SDK 10.0.405 (runtime 10.0.16) without IL warnings. A throwaway program that uses `YamlDotNet.Core.Parser` showed it on 2026-12-30, because `local-agent` does not use the package yet | ADR-0042, M1 |
+| With SDK 10.0.405, a restore into an empty package cache gave the pinned hashes (2026-12-30) | ADR-0019, ADR-0036 |
 
 ## Kernel interfaces
 

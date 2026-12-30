@@ -1,0 +1,3 @@
+# Test names are sentences (An_unknown_command_ends_with_code_2). CA1707 is a naming rule that does not apply to them.
+[*.cs]
+dotnet_diagnostic.CA1707.severity = none
