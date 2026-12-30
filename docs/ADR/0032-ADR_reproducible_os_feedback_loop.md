@@ -11,7 +11,7 @@ Successful repairs should not become undocumented drift.
 
 ## Decision
 
-After verification, translate desired changes into reviewed Git-managed image configuration (Docker build, yip/LIOS2 integration), then rebuild and retest; do not blindly commit runtime diffs.
+After verification, translate desired changes into reviewed Git-managed image configuration (Docker build, yip/LUKS2 integration), then rebuild and retest; do not blindly commit runtime diffs.
 
 ## Consequences and risks
 

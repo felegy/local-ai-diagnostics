@@ -20,9 +20,9 @@ I use a highly customized Linux desktop distribution based on Ubuntu 26.04, desi
 
 ### 2.1 System Construction
 
-Docker image build → Yip configuration → LIOS2 + Btrfs → custom Ubuntu installation → minimal vanilla GNOME desktop.
+Docker image build → Yip configuration → LUKS2 + Btrfs → custom Ubuntu installation → minimal vanilla GNOME desktop.
 
-Verify the exact semantics of LIOS2, Yip, and the existing image-build pipeline before designing integration points. Do not assume standard Ubuntu behavior.
+Verify the exact semantics of LUKS2, Yip, and the existing image-build pipeline before designing integration points. Do not assume standard Ubuntu behavior.
 
 ### 2.2 Security
 
@@ -201,7 +201,7 @@ Investigate Btrfs send streams, metadata comparison, hashes, text diffs, binarie
 
 ### 5.12 Build Integration
 
-Adapt to the existing Docker/Yip/LIOS2/Btrfs image pipeline and Git-managed configuration; do not redesign the OS.
+Adapt to the existing Docker/Yip/LUKS2/Btrfs image pipeline and Git-managed configuration; do not redesign the OS.
 
 ---
 
