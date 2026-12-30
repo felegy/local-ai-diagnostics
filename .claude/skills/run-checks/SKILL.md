@@ -6,7 +6,8 @@ description: Build and test LocalAI Diagnostics the way CI does, including the N
 # Run the checks
 
 The build exists from M0, slice 0.3, on. Before that only documents and scripts can be checked. Needs the exact SDK of `global.json`,
-`clang`, `zlib1g-dev`, `jq`, `strace` and `shellcheck`. From the repository root:
+`clang`, `zlib1g-dev`, `jq`, `strace` and `shellcheck`. The `Brewfile` installs a part of them and says where the others come from.
+From the repository root:
 
 ```bash
 dotnet build -c Release
