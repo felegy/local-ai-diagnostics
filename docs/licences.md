@@ -30,4 +30,4 @@ These packages are not in the binary.
 
 ## Adapted code
 
-`src/LocalAgent/PackageDownloads.targets` is adapted from [sysmon-mcp](https://github.com/felegy/sysmon-mcp) (MIT, Copyright (c) 2026 Gabor FELEGYHAZI). The build conventions also follow that repository.
+`src/LocalAgent/PackageDownloads.targets` is adapted from [sysmon-mcp](https://github.com/felegy/sysmon-mcp) (MIT, Copyright (c) 2026 Gabor FELEGYHAZI). The build conventions also follow that repository. The `PASS` and `FAIL` helpers and the glibc check of `tests/integration.sh` are adapted from its `tests/integration.sh` and `tests/glibc.sh`.

@@ -5,9 +5,9 @@ description: Build and test LocalAI Diagnostics the way CI does, including the N
 
 # Run the checks
 
-The checks need the exact SDK of `global.json`, `clang`, `zlib1g-dev`, `jq`, `strace` and `shellcheck`. How to install the SDK and
+The checks need the exact SDK of `global.json`, `clang`, `zlib1g-dev`, `jq`, `strace`, `bwrap`, `readelf` and `shellcheck`. How to install the SDK and
 which variables to set: `docs/development.md`. The `Brewfile` installs a part of the tools and says where the others come from.
-`tests/integration.sh` comes with M0, slice 0.4. Until then, skip its line and `tests/*.sh`. From the repository root:
+From the repository root:
 
 ```bash
 dotnet build -c Release

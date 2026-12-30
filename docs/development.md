@@ -8,6 +8,7 @@ The build runs on Linux x64.
 
 - `git`, `curl`, `tar` and `sha512sum`
 - `clang`, `zlib1g-dev` and `libicu-dev` from the distribution. An administrator installs them with `sudo apt install clang zlib1g-dev libicu-dev`.
+- `strace`, `bwrap` (Bubblewrap), `readelf` and `shellcheck` for the [integration test](#integration-test)
 - the .NET SDK, see [SDK version](#sdk-version)
 
 Native AOT needs a compiler and a linker. The project uses `/usr/bin/clang` and `/usr/bin/objcopy` by full path. So the binary links against the glibc of the system, also when `PATH` has another toolchain first, for example from Homebrew.
@@ -49,6 +50,25 @@ The publish makes the Native AOT binary `out/local-agent`, and its debug symbols
 
 `--version` shows the version and the commit of the build. A build without git data shows `+unknown`.
 
+## Integration test
+
+`tests/integration.sh` tests the published binary. It is level L2 of the [test levels](roadmap.md#test-levels).
+
+```bash
+bash tests/integration.sh out/local-agent
+shellcheck -S style tests/*.sh
+```
+
+A second argument is optional. It is the commit that `--version` must name, as 40 or 64 hex digits.
+
+The script does not build anything, so it can test a downloaded binary. The file must be executable. The script reads two files of the repository: the expected help text in `tests/LocalAgent.Tests/fixtures/help.txt` and the glibc version of the target in [host facts](host-facts.md). The binary must not need a newer glibc.
+
+The script prints one `PASS` or `FAIL` line for each check. It also prints the hash, the size, the run time and the peak memory of the binary. The numbers have no limit yet. The exit code is 0 if all checks passed, 1 if a check failed, and 2 if the test cannot run, for example because a tool is missing.
+
+Two checks need an empty `/proc`, so they run the binary in a `bwrap` sandbox. If `bwrap` cannot create the sandbox, they fail with `NO SANDBOX`. That line says nothing about the program. A system can block unprivileged user namespaces, for example through AppArmor.
+
+The script holds a list of the files that the program may open. If the program opens another path, a check fails. Add a path only with its reason, and never with a wildcard.
+
 ## Packages
 
 `nuget.config` allows nuget.org only. The versions are in [`Directory.Packages.props`](../Directory.Packages.props). The licenses are in [licences](licences.md). A new run-time package needs an ADR.
@@ -81,6 +101,7 @@ If a hash differs without a change of the version, stop and find out why.
 |---|---|
 | `src/LocalAgent/` | the program, one folder and namespace for each [module](architecture/overview.md#modules). Now only `Cli` |
 | `tests/LocalAgent.Tests/` | xUnit v3 tests on Microsoft.Testing.Platform, with `fixtures/` |
+| `tests/integration.sh` | the [integration test](#integration-test) of the published binary |
 | `LocalAgent.slnx` | both projects |
 | `global.json`, `Directory.*.props`, `nuget.config` | the SDK version, build rules and packages |
 | `docs/`, `prompts/`, `schemas/`, `examples/`, `eng/` | see [the repository](architecture/overview.md#repository) |
