@@ -156,13 +156,17 @@ expect "stdout open only for reading" 1 "$TMP/empty" "$TMP/cannot-write"
 # the program must still end with its own code, and it must not show an exception. How many the runtime needs can change, so the
 # check takes several limits and allows only these results: all of the right text with the right code, or no text with code 1,
 # or 2 for wrong usage. One of the runs must fail to write, or the limits are too high to show anything.
+# A caller can pass on open descriptors, as a CI runner may. They use up the limit, and then not even the loader can open a
+# library. So the shell closes all descriptors above 2 before it sets the limit.
+# shellcheck disable=SC2016 # the shell that runs the program expands this
+close_others='for path in /proc/$$/fd/*; do fd=${path##*/}; ((fd <= 2)) || exec {fd}>&-; done'
 why=()
 starved=0
 for limit in 6 7 8 9; do
   for argument in --version frobnicate; do
     for closed in '' '>&-'; do
       reset_streams
-      "${CLEAN[@]}" "$BASH" -c "ulimit -c 0; ulimit -n $limit; exec \"\$0\" \"\$1\" $closed" "$BIN" "$argument" \
+      "${CLEAN[@]}" "$BASH" -c "$close_others; ulimit -c 0; ulimit -n $limit; exec \"\$0\" \"\$1\" $closed" "$BIN" "$argument" \
         </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
       code=1 message=$TMP/cannot-write
       if [[ $argument == frobnicate ]]; then code=2 message=$TMP/unknown-command; fi
