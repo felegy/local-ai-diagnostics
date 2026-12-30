@@ -7,24 +7,36 @@
 
 ## Context
 
-The ai-code bundle demonstrates bwrap operation but intentionally permits development-agent network, home and runtime-socket access. Diagnostics require less privilege.
+The ai-code bundle shows that bwrap works. But it is made for development agents, so it intentionally permits access to the network, the home directory and the runtime sockets. Diagnostics need fewer rights.
 
 ## Decision
 
-Use separate bwrap profiles for DiagnosticCollector and LocalInference. `--unshare-user --unshare-pid --unshare-ipc --unshare-net --die-with-parent --clearenv`, isolated /tmp, minimal /dev and /proc, explicit read-only runtime/evidence/model mounts, narrowly scoped writable output. Use cgroup v2 limits independently. Do not mount the entire host root, HOME or `/run/user` by default. Privileged repair is a separate domain.
+Use separate bwrap profiles for DiagnosticCollector and LocalInference. Each profile has:
+
+- `--unshare-user --unshare-pid --unshare-ipc --unshare-net --die-with-parent --clearenv`
+- An isolated /tmp, and a minimal /dev and /proc
+- Explicit read-only mounts for the runtime, the evidence and the model
+- A narrowly scoped place for writable output
+
+Set cgroup v2 limits independently of bwrap. By default, do not mount the entire root of the host, HOME or `/run/user`. Privileged repair is a separate domain.
 
 ## Consequences and risks
 
-Some host collectors cannot work within a fully isolated mount namespace; provide reviewed narrow host-side collection adapters, never silently weaken the default profile. `--unshare-cgroup-try` is best effort; AppArmor `flags=(unconfined)` needs review.
+Some host collectors cannot work in a fully isolated mount namespace. For these, provide narrow, reviewed adapters on the host side. Never weaken the default profile silently. `--unshare-cgroup-try` is best effort only. AppArmor `flags=(unconfined)` needs a review.
 
 ## Alternatives considered
 
-Copy ai-code developer profile, unconfined execution, one common profile.
+A copy of the developer profile of ai-code, unconfined execution, and one common profile.
 
 ## Acceptance criteria
 
-Real Ubuntu target E2E tests for network denial, secret/socket denial, evidence RO, timeout, process tree cleanup, cgroup peak, and namespace behavior.
+E2E tests on a real Ubuntu target show:
+
+- The network, secrets and sockets are denied.
+- The evidence is read-only.
+- The timeout works, and the whole process tree is gone afterwards.
+- The cgroup peak and the behavior of the namespaces are as expected.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

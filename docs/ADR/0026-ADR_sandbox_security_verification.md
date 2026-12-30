@@ -7,24 +7,24 @@
 
 ## Context
 
-Argument correctness alone does not prove isolation.
+Correct arguments alone do not prove isolation.
 
 ## Decision
 
-Test mount visibility, network namespace, credentials, Unix sockets, user namespace, AppArmor, process cleanup and cgroup enforcement on the deployed OS; include negative controls.
+On the deployed OS, test mount visibility, the network namespace, credentials, Unix sockets, the user namespace, AppArmor, process cleanup and cgroup enforcement. Include negative controls.
 
 ## Consequences and risks
 
-Kernel and host configuration changes may invalidate assumptions.
+Changes to the kernel or to the host configuration may make the assumptions invalid.
 
 ## Alternatives considered
 
-Only mocked argument tests.
+Only tests of the arguments with mocks.
 
 ## Acceptance criteria
 
-E2E matrix passes on target host and rejects expected forbidden accesses.
+The E2E matrix passes on the target host, and the forbidden accesses are rejected as expected.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

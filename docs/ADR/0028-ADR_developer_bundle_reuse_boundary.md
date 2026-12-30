@@ -7,24 +7,24 @@
 
 ## Context
 
-The private ai-code bundle offers a proven bwrap build and wrapper pattern, but has different security objectives.
+The private ai-code bundle has a proven bwrap build and wrapper pattern, but its security objectives are different.
 
 ## Decision
 
-Reuse concepts and separately authorized code only: pinned static bwrap 0.13.1 build, Native AOT wrapper, AppArmor setup and E2E patterns. Reject generic `run --`, inherited full environment and `/proc/self/uid_map` as proof of a safe sandbox.
+Reuse only concepts and code that was authorized separately: the pinned static build of bwrap 0.13.1, the Native AOT wrapper, the AppArmor setup and the E2E patterns. Reject a generic `run --` and an environment that is inherited in full. Also reject `/proc/self/uid_map` as proof of a safe sandbox.
 
 ## Consequences and risks
 
-Requires independent LocalAI policy and licensing review.
+LocalAI requires its own policy and a license review.
 
 ## Alternatives considered
 
-Copy private bundle wholesale.
+Copy the private bundle as a whole.
 
 ## Acceptance criteria
 
-Public repo contains no proprietary implementation or credentials; provenance reviewed.
+The public repository contains no proprietary implementation and no credentials. The provenance was reviewed.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

@@ -6,24 +6,24 @@
 
 ## Context
 
-A database adds unnecessary deployment and maintenance cost.
+A database adds costs for deployment and maintenance that are not necessary.
 
 ## Decision
 
-Store each session in a private directory with metadata, validated plan, raw results, manifest, hashes, analysis and report. Write metadata atomically and make completed evidence read-only where feasible. SHA-256 detects changes but does not authenticate origin.
+Store each session in a private directory. It holds metadata, the validated plan, raw results, the manifest, hashes, the analysis and the report. Write metadata atomically. Make completed evidence read-only where this is feasible. SHA-256 detects changes, but it does not prove the origin.
 
 ## Consequences
 
-Portable, inspectable artifacts; careful permission and atomic-write handling needed.
+The artifacts are portable and easy to inspect. Permissions and atomic writes need care.
 
 ## Alternatives considered
 
-Database server.
+A database server.
 
 ## Acceptance criteria
 
-Every report claim references an evidence record and content hash.
+Every claim in a report references an evidence record and a content hash.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

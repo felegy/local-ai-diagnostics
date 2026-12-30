@@ -5,7 +5,7 @@ description: Build and test LocalAI Diagnostics the way CI does, including the N
 
 # Run the checks
 
-The build exists from M0, slice 0.3, on; before that only documents and scripts can be checked. Needs the exact SDK of `global.json`,
+The build exists from M0, slice 0.3, on. Before that only documents and scripts can be checked. Needs the exact SDK of `global.json`,
 `clang`, `zlib1g-dev`, `jq`, `strace` and `shellcheck`. From the repository root:
 
 ```bash
@@ -18,16 +18,16 @@ shellcheck -S style eng/*.sh eng/git-hooks/* tests/*.sh
 
 | Changed | Run |
 |---|---|
-| Only Markdown | links and anchors of the changed pages; no ADR number twice: `ls docs/ADR \| cut -c1-4 \| grep -E '^[0-9]+$' \| sort \| uniq -d` prints nothing |
+| Only Markdown | Links and anchors of the changed pages. No ADR number twice: `ls docs/ADR \| cut -c1-4 \| grep -E '^[0-9]+$' \| sort \| uniq -d` prints nothing |
 | `src/`, `tests/`, `schemas/`, `examples/` | everything |
 | `eng/`, shell scripts | `shellcheck`, and the script itself in a harmless way |
 | Sandbox, limits, helper | everything, and the L3 or L4 script by the user |
 
-- **The published binary counts.** A green JIT test says nothing about trimming. Contract and parser tests run against both.
-- **An `IL` warning is a failure.** Find the call that needs reflection and replace it. Do not suppress it.
-- **A changed schema file** is the result of a changed type. Read the difference, then use the `change-contract` skill.
-- **The trace in `tests/integration.sh`** fails when the program opens a new path or makes a network call. Extend the list only with a reason, never with a wildcard.
-- **Budgets:** the script prints size, time and peak memory. More than 10 % over the last value on `main` needs an explanation.
+- The published binary counts. A green JIT test says nothing about trimming. Contract and parser tests run against both.
+- An `IL` warning is a failure. Find the call that needs reflection and replace it. Do not suppress it.
+- A changed schema file is the result of a changed type. Read the difference, then use the `change-contract` skill.
+- The trace in `tests/integration.sh` fails when the program opens a new path or makes a network call. Extend the list only with a reason, never with a wildcard.
+- Budgets: the script prints size, time and peak memory. More than 10 % over the last value on `main` needs an explanation.
 
 Never run `tests/host/*.sh` or `tests/vm/*.sh`: they need the real system or write to it. Give the user the command. Never run `local-agent diagnose` without `--host-root`.
 

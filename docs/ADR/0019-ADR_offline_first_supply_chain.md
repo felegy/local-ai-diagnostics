@@ -6,24 +6,24 @@
 
 ## Context
 
-Runtime must be network-independent and reproducible.
+The program must work without a network at run time, and it must be reproducible.
 
 ## Decision
 
-Pin `global.json`, `packages.lock.json`, a reviewed llama.cpp revision and model checksums; record licenses and artifact versions. Acquire dependencies at build time, never at diagnostic runtime; disable telemetry and auto-updates.
+Pin `global.json`, `packages.lock.json`, a reviewed revision of llama.cpp, and the checksums of the models. Record licenses and artifact versions. Get dependencies at build time, never while diagnostics run. Disable telemetry and automatic updates.
 
 ## Consequences
 
-Reproducible offline operation; updates require deliberate maintenance.
+Offline operation is reproducible. Updates require deliberate maintenance.
 
 ## Alternatives considered
 
-Runtime downloads and unpinned models.
+Downloads at run time, and models that are not pinned.
 
 ## Acceptance criteria
 
-Installed framework runs diagnostics with network disabled.
+The installed framework runs diagnostics with the network disabled.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

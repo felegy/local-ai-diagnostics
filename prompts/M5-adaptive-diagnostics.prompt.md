@@ -30,4 +30,4 @@ A prepared model program that always asks for the same thing, alternates between
 
 ## Stop and ask when
 
-- a useful request would need a parameter that is not in the facts. That is a new capability, not a freer model.
+- a useful request needs a parameter that is not in the facts. That is a new capability, not a freer model.

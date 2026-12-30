@@ -11,7 +11,7 @@ ADR-0018 takes the snapshot before the authorization, ADR-0013 and ADR-0029 auth
 
 ## Decision
 
-- Order: Created, Inspected, Prepared, Authorized, SnapshotCreated, Applying, Applied, Validating, Completed; Failed or Interrupted from any of them.
+- Order: Created, Inspected, Prepared, Authorized, SnapshotCreated, Applying, Applied, Validating, Completed. Failed or Interrupted from any of them.
 - `local-agent change prepare` is unprivileged. It copies the artifact into the change session, hashes it and prints the command for the operator. The core never starts `sudo`, `pkexec` or `run0`.
 - A second small executable, `local-agent-apply`, runs as root in one transaction: copy the artifact into a root-owned directory, compare the hash of the copy with the approved hash, ask for a typed confirmation, snapshot, verify the snapshot, apply, snapshot again, record.
 - Root-owned records live in `/var/log/local-agent/changes/`. That is the `@log` subvolume, so they survive a rollback of `@`.
@@ -32,4 +32,4 @@ A wrong hash is refused before the snapshot. A kill at any step never leaves Com
 
 ## Evidence and limitations
 
-Layout and script behaviour were read from the image repository on 2026-12-30, see `docs/architecture/verified-facts.md`. Nothing was run on the host.
+Layout and script behavior were read from the image repository on 2026-12-30, see `docs/architecture/verified-facts.md`. Nothing was run on the host.

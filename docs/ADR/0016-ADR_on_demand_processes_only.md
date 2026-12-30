@@ -6,19 +6,19 @@
 
 ## Context
 
-Minimal GNOME system prioritizes low idle memory and small attack surface.
+The minimal GNOME system gives priority to low idle memory and a small attack surface.
 
 ## Decision
 
-No persistent LLM server, database, scheduler or agent daemon. Spawn bounded short-lived processes when requested.
+There is no persistent LLM server, database, scheduler or agent daemon. Start bounded, short-lived processes when a user requests them.
 
 ## Consequences
 
-No idle memory; repeated model startup latency.
+The program uses no memory when it is idle. Each start of the model adds latency.
 
 ## Alternatives considered
 
-Always-on inference daemon.
+An inference daemon that is always on.
 
 ## Acceptance criteria
 
@@ -26,4 +26,4 @@ No agent process remains after completion.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

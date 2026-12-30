@@ -7,24 +7,33 @@
 
 ## Context
 
-Plans and evidence have dynamic payloads unknown at compile time. The private Kubernetes CRD POC proves a bounded AOT-compatible processing pattern.
+Plans and evidence have dynamic payloads that are unknown at compile time. The private Kubernetes CRD POC proves a bounded processing pattern that works with AOT.
 
 ## Decision
 
-Use JsonNode/JsonObject/JsonArray as canonical dynamic DOM; System.Text.Json source-generated typed envelopes; YamlDotNet.Core.Parser and Emitter with explicit scalar rules; JsonSchema.Net for validated supported JSON Schema 2020-12 subset. Strict YAML profile, bounded size/depth/node/alias limits, duplicate-key rejection, explicit diagnostics for unsupported features.
+- JsonNode, JsonObject and JsonArray are the canonical dynamic DOM.
+- System.Text.Json reads typed envelopes with source generation.
+- YamlDotNet.Core.Parser and Emitter handle YAML, with explicit rules for scalars.
+- JsonSchema.Net validates a supported subset of JSON Schema 2020-12.
+- The YAML profile is strict. It limits size, depth, nodes and aliases, and it rejects duplicate keys.
+- An unsupported feature gives an explicit diagnostic.
 
 ## Consequences and risks
 
-DOM and schema validation can allocate; parser bridge requires adversarial tests. YAML scalar semantics must be specified and stable. Schema validation is not authorization.
+The DOM and the schema validation can allocate memory. The parser bridge requires adversarial tests. The semantics of YAML scalars must be specified and stable. Schema validation is not authorization.
 
 ## Alternatives considered
 
-Reflection serializers, Dictionary<string,object>, unchecked YAML loaders.
+Serializers that use reflection, `Dictionary<string,object>`, and YAML loaders without checks.
 
 ## Acceptance criteria
 
-AOT warning-free publish; JIT/native semantic parity tests; fuzz and malicious YAML tests; schema unknown-keyword fail-closed; exact numeric token roundtrip tests where required.
+- The AOT publish has no warnings.
+- JIT and native builds have the same semantics in tests.
+- Fuzz tests and tests with malicious YAML pass.
+- An unknown schema keyword fails closed.
+- Where it is required, tests show that a numeric token survives a round trip exactly.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

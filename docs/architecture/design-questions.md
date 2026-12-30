@@ -4,18 +4,18 @@ The fifteen questions of the brief (§12). Each has the recommendation first, th
 
 ## 1. Is Native AOT suitable?
 
-**Yes.** A prototype with the strict parser is 4.3 MB, needs 9.5 MiB and 5 ms, without a runtime on the target.
+Yes. A prototype with the strict parser is 4.3 MB, needs 9.5 MiB and 5 ms, without a runtime on the target.
 
 | Alternative | Price |
 |---|---|
 | .NET with a runtime | a runtime package on the target, slower start, more memory |
-| Rust or Go | no advantage for a program that waits for files and processes; loses the maintainer's experience |
+| Rust or Go | no advantage for a program that waits for files and processes, and it loses the maintainer's experience |
 
 Security: no code generation and no plugin loading at run time. A fix in the .NET runtime needs a new build. Complexity: low, the conventions exist in sysmon-mcp.
 
 ## 2. Native or external collectors?
 
-**Native where the kernel offers a file, external where a format belongs to a tool** (the journal), host-side only as an exception.
+Native where the kernel offers a file, external where a format belongs to a tool (the journal), host-side only as an exception.
 
 | Alternative | Price |
 |---|---|
@@ -26,11 +26,11 @@ Security: native parsers are trusted code that reads hostile bytes, so they are 
 
 ## 3. Where are the sandbox boundaries?
 
-**Around every foreign program: one profile for collectors, a tighter one for the model.** Not around our own readers.
+Around every foreign program: one profile for collectors, a tighter one for the model. Not around our own readers.
 
 | Alternative | Price |
 |---|---|
-| One sandbox around everything | the core needs the store and the consent dialogue; collectors see the sandbox instead of the host |
+| One sandbox around everything | the core needs the store and the consent dialogue, and collectors see the sandbox instead of the host |
 | systemd service sandboxing | works, but user services cannot use all of it without privileges, and the output path is longer |
 | Seccomp or Landlock only | does not hide what exists |
 
@@ -38,7 +38,7 @@ Security: see the [invariants](../security/threat-model.md#invariants). Complexi
 
 ## 4. May the model request collectors?
 
-**From M5 on, and only parameterless requests or values that already appear in the facts.** Registry and policy decide as for a plan. M4 only prints the requests.
+From M5 on, and only parameterless requests or values that already appear in the facts. Registry and policy decide as for a plan. M4 only prints the requests.
 
 | Alternative | Price |
 |---|---|
@@ -49,7 +49,7 @@ Security: the worst case is a permitted read-only collector that nobody needed. 
 
 ## 5. How is policy expressed?
 
-**A table in code. From M3 on an optional root-owned file that can only narrow it.**
+A table in code. From M3 on an optional root-owned file that can only narrow it.
 
 | Alternative | Price |
 |---|---|
@@ -60,18 +60,18 @@ Security: a limit cannot be raised without a new build. Complexity: low. ADR-002
 
 ## 6. How is JSON validated?
 
-**Typed contracts with strict source generation; schemas are generated from the types.**
+Typed contracts with strict source generation. The schemas are generated from the types.
 
 | Alternative | Price |
 |---|---|
-| JsonSchema.Net at run time | four packages in the path of untrusted input, a licence term to track, schema and types can drift |
+| JsonSchema.Net at run time | four packages in the path of untrusted input, a license term to track, schema and types can drift |
 | Hand-written checks on a DOM | easy to forget a field |
 
 Security: one definition of what is accepted. Complexity: low, prototype exists. ADR-0042.
 
 ## 7. Evidence without a database?
 
-**Yes: one directory per session, files written atomically, a manifest at the end.**
+Yes: one directory per session, files written atomically, a manifest at the end.
 
 | Alternative | Price |
 |---|---|
@@ -82,7 +82,7 @@ Security: ordinary file permissions, 0700. Complexity: low. ADR-0009.
 
 ## 8. Are sessions resumed?
 
-**No.** An interrupted diagnostic session is marked and kept. An interrupted change is never continued: the tool shows what happened and how to roll back.
+No. An interrupted diagnostic session is marked and kept. An interrupted change is never continued: the tool shows what happened and how to roll back.
 
 | Alternative | Price |
 |---|---|
@@ -92,7 +92,7 @@ Security: no half-applied change is repeated. Complexity: removed. ADR-0018, ADR
 
 ## 9. How does redaction work?
 
-**Known values first, patterns second, a person last.** The tool knows the hostname, user names, home path, MAC addresses, machine id and disk UUIDs of this machine, and replaces them by stable names such as `<HOST_1>`. Patterns then look for addresses, tokens and keys.
+Known values first, patterns second, a person last. The tool knows the hostname, user names, home path, MAC addresses, machine id and disk UUIDs of this machine, and replaces them by stable names such as `<HOST_1>`. Patterns then look for addresses, tokens and keys.
 
 | Alternative | Price |
 |---|---|
@@ -100,38 +100,38 @@ Security: no half-applied change is repeated. Complexity: removed. ADR-0018, ADR
 | Blacking out | Claude can no longer see that two lines mean the same device |
 | The local model redacts | cannot be tested, and rewrites evidence |
 
-Security: help, not a guarantee; the export needs a confirmed review. Complexity: medium. ADR-0030, ADR-0041.
+Security: help, not a guarantee, so the export needs a confirmed review. Complexity: medium. ADR-0030, ADR-0041.
 
 ## 10. Are Btrfs snapshots a safe baseline?
 
-**For `@` only, and only when checked.** The helper verifies that the snapshot exists, is read-only and comes from `@`.
+For `@` only, and only when checked. The helper verifies that the snapshot exists, is read-only and comes from `@`.
 
 | Alternative | Price |
 |---|---|
 | Trust the exit code of the snapshot script | it is 0 also when nothing was done |
-| Snapshot all subvolumes | restoring `@home` would undo the user's work |
+| Snapshot all subvolumes | a restore of `@home` undoes the user's work |
 | An own snapshot scheme | two tools that delete each other's snapshots |
 
 Security: `/boot`, the ESP and firmware variables need their own copy or a clear "not covered". Complexity: medium. ADR-0012, ADR-0044.
 
 ## 11. How are snapshots compared?
 
-**Walk both read-only trees, compare type, mode, owner, size, time and link target, then hash the candidates.**
+Walk both read-only trees, compare type, mode, owner, size, time and link target, then hash the candidates.
 
 | Alternative | Price |
 |---|---|
 | Parse `btrfs send` streams | root, a binary format, still needs the trees for content |
 | Hash everything | reads the whole root each time |
 
-Security: read-only mounts, no link following. Complexity: medium; the stream stays an option if measurements ask for it. ADR-0014.
+Security: read-only mounts, no link following. Complexity: medium. If measurements ask for it, the stream stays an option. ADR-0014.
 
 ## 12. How do repairs get privileges?
 
-**A second small program that the operator starts with `sudo`.** The core prints the command and never runs it.
+A second small program that the operator starts with `sudo`. The core prints the command and never runs it.
 
 | Alternative | Price |
 |---|---|
-| A role of the same binary, started with `sudo` | one file less, and ADR-0033 would allow it as a separate process. But root then runs a program that also holds the plan parser, all collectors and the report |
+| A role of the same binary, started with `sudo` | one file less, and ADR-0033 allows it as a separate process. But root then runs a program that also holds the plan parser, all collectors and the report |
 | polkit action or a root service | a permanent attack surface |
 | Setuid helper | the most dangerous of all |
 
@@ -139,18 +139,18 @@ Security: the hash is checked on a root-owned copy, the security key touch of `s
 
 ## 13. Shell scripts or declarative changes?
 
-**Declarative first.** Six kinds of operations cover files below `/etc`, units, packages, desktop defaults and kernel parameters. Scripts follow in M9, clearly marked, if they are still needed.
+Declarative first. Six kinds of operations cover files below `/etc`, units, packages, desktop defaults and kernel parameters. Scripts follow in M9, clearly marked, if they are still needed.
 
 | Alternative | Price |
 |---|---|
-| Scripts only | nobody can say in advance what they touch; no dry run, no translation into the build |
-| Ansible or similar | a runtime and a language that is more powerful than the review |
+| Scripts only | nobody can say in advance what they touch, and there is no dry run and no translation into the build |
+| Ansible or similar | a runtime and a language that can do more than the review can cover |
 
 Security: the reviewer sees the effect, not a program. Complexity: medium. ADR-0013, ADR-0029.
 
 ## 14. How do repairs reach the build?
 
-**As a patch file against the image repository.** Each declarative operation has exactly one place there, see [contracts](contracts.md#change-set-draft-for-m7).
+As a patch file against the image repository. Each declarative operation has exactly one place there, see [contracts](contracts.md#change-set-draft-for-m7).
 
 | Alternative | Price |
 |---|---|
@@ -161,7 +161,7 @@ Security: output only. Complexity: low for declarative changes, manual work for 
 
 ## 15. What is the smallest MVP?
 
-**M1 and M2:** `validate`, `diagnose`, `report`, `collectors`, `sessions`, three native collectors, five rules, reviewed export. It answers the example question of the brief and closes the loop with Claude once.
+M1 and M2: `validate`, `diagnose`, `report`, `collectors`, `sessions`, three native collectors, five rules, reviewed export. It answers the example question of the brief and closes the loop with Claude once.
 
 | Alternative | Price |
 |---|---|

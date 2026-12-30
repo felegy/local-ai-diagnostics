@@ -6,24 +6,24 @@
 
 ## Context
 
-Btrfs snapshots support change tracking but send streams are not human-readable reports.
+Btrfs snapshots support change tracking, but send streams are not reports that a person can read.
 
 ## Decision
 
-Compare snapshot trees using metadata, hashes, text diffs and optionally parsed Btrfs send streams. Classify added, deleted, modified, ownership, permission and symlink changes; separately collect relevant runtime/external state.
+Compare the trees of two snapshots with metadata, hashes and text diffs. Parsed Btrfs send streams are optional. Classify added, deleted and modified files, and changes of ownership, permissions and symlinks. Collect relevant runtime state and external state separately.
 
 ## Consequences
 
-More complete audit with performance and edge-case complexity.
+The audit is more complete. Performance and edge cases make it more complex.
 
 ## Alternatives considered
 
-Assuming btrfs send directly produces a readable diff.
+The assumption that btrfs send directly produces a readable diff.
 
 ## Acceptance criteria
 
-Comparison does not mutate source snapshots and reports supported changes accurately.
+The comparison does not change the source snapshots, and it reports the supported changes accurately.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

@@ -6,24 +6,27 @@
 
 ## Context
 
-Interrupted diagnostics and repairs need recoverable, auditable state.
+When a diagnostic session or a repair is interrupted, its state must be recoverable and auditable.
 
 ## Decision
 
-Persist diagnostic states Created, Validated, Collecting, Analyzing, Reporting, Completed, Failed, Interrupted; change states Created, Inspected, Prepared, SnapshotCreated, Authorized, Applying, Applied, Validating, Completed, Failed, Interrupted. Write transitions atomically.
+Persist these states, and write each transition atomically:
+
+- Diagnostic session: Created, Validated, Collecting, Analyzing, Reporting, Completed, Failed, Interrupted
+- Change session: Created, Inspected, Prepared, SnapshotCreated, Authorized, Applying, Applied, Validating, Completed, Failed, Interrupted
 
 ## Consequences
 
-Clear recovery and audit semantics; state transitions add code.
+Recovery and audit have clear semantics. State transitions add code.
 
 ## Alternatives considered
 
-Implicit success based on process exit alone.
+Implicit success that is based on the process exit alone.
 
 ## Acceptance criteria
 
-Interrupted operations never appear Completed.
+An interrupted operation never appears as Completed.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

@@ -9,14 +9,14 @@ disable-model-invocation: true
 
 Requested: $ARGUMENTS
 
-One run does **one slice** and then stops, also when the next one looks small.
+One run does one slice and then stops, also when the next one looks small.
 
 ## 1. Entry
 
 Read `CLAUDE.md`, the brief `prompts/<milestone>-*.prompt.md`, everything under its "Read first", and `docs/roadmap.md` (rules for every milestone). Then check:
 
 - The ADRs of the milestone are Accepted (`docs/ADR/README.md` and the files themselves). M0 is the exception: its first slice prepares that.
-- The milestone before is merged. For M2 and later it has been used for real; ask if you cannot see it.
+- The milestone before is merged. For M2 and later, somebody used it for real. If you cannot see that, ask.
 - The decisions the brief needs are made (`docs/architecture/review.md`).
 - The working tree is clean, and the branch comes from a fresh `main`.
 
@@ -24,7 +24,7 @@ Something is missing? Name it, say who can solve it, and stop. Without a slice i
 
 ## 2. Plan
 
-Show in at most one page: what the slice delivers, the files, the tests that come first, which contract or threat model row it touches, and what it leaves out. If the brief is wrong or unclear, say it here. **Wait for the go-ahead.**
+Show in at most one page: what the slice delivers, the files, the tests that come first, which contract or threat model row it touches, and what it leaves out. If the brief is wrong or unclear, say it here. Wait for the go-ahead.
 
 ## 3. Build
 
@@ -43,5 +43,5 @@ Show in at most one page: what the slice delivers, the files, the tests that com
 ## 5. Close
 
 - Documentation in the same change: overview, contracts, CLI, threat model row with its test, the brief itself if it was wrong.
-- Commit as the `git` skill says. Prepare the pull request: a title in the format of a commit message, and a text with what changes, **Checked** with output, **Not checked**, open points from step 3. Push only when the user asked for it.
+- Commit as the `git` skill says. Prepare the pull request: a title in the format of a commit message, and a text with what changes, Checked with output, Not checked, open points from step 3. If the user did not ask for it, do not push.
 - Report in a few lines what works now that did not work before, and name the next slice. Stop.

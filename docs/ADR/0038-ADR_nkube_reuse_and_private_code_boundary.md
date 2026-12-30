@@ -7,24 +7,26 @@
 
 ## Context
 
-Nkube is not yet open source and its architecture is still being established by its maintainer. LocalAI must not force premature generalization or leak private code.
+Nkube is not yet open source, and its maintainer is still establishing its architecture. LocalAI must not force it to generalize too early, and must not leak private code.
 
 ## Decision
 
-Reference Nkube design decisions as evidence and inspiration only. Do not vendor or copy Nkube source, keys, test PKI or implementation into LocalAI. Defer shared package extraction until two independent consumers establish a stable boundary and licensing is explicit. Kubernetes CRD, kubectl semantics and tunnel implementations are not default LocalAI dependencies.
+Refer to the design decisions of Nkube only as evidence and inspiration. Do not vendor or copy the source, keys, test PKI or implementation of Nkube into LocalAI. Do not extract a shared package until two independent consumers establish a stable boundary and the licensing is explicit. Kubernetes CRDs, kubectl semantics and tunnel implementations are not default dependencies of LocalAI.
 
 ## Consequences and risks
 
-Some duplication is deliberate to protect project autonomy. Track possible future common packages as proposals.
+Some duplication is deliberate, because it protects the autonomy of the projects. Track possible common packages for the future as proposals.
 
 ## Alternatives considered
 
-Direct source copy; early shared framework; making Nkube a mandatory dependency.
+A direct copy of the source, an early shared framework, and Nkube as a mandatory dependency.
 
 ## Acceptance criteria
 
-Repository scan excludes private code/credentials; dependencies documented; shared extraction requires a separate accepted ADR and license review.
+- A repository scan shows no private code and no credentials.
+- The dependencies are documented.
+- A shared package requires a separate accepted ADR and a license review.
 
 ## Verification boundary
 
-The supplied Nkube repository demonstrates an implementation pattern; this ADR does not assert LocalAI implementation, security validation, or broad feature parity. Nkube remains non-public; no proprietary code is included here.
+The Nkube repository that the maintainer supplied shows an implementation pattern. This ADR does not claim that LocalAI implements it, that its security was validated, or that the two projects have the same features. Nkube remains non-public, and this ADR includes no proprietary code.

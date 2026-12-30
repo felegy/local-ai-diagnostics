@@ -6,24 +6,24 @@
 
 ## Context
 
-Cloud plans and model outputs are untrusted and cannot authorize arbitrary commands.
+Plans from the cloud and output from the model are untrusted. They cannot authorize arbitrary commands.
 
 ## Decision
 
-Use an explicit versioned collector registry. Each collector declares ID, schema, permissions, executable or native implementation, timeout, output budget, sensitivity and sandbox profile. Reject unknown capabilities and parameters. Execute external tools via argument vectors without shell interpolation.
+Use an explicit, versioned registry of collectors. Each collector declares its ID, schema, permissions, native implementation or executable, timeout, output budget, sensitivity and sandbox profile. Reject unknown capabilities and unknown parameters. Pass arguments to external tools as a vector, without shell interpolation.
 
 ## Consequences
 
-Smaller attack surface, less flexibility for ad hoc commands; capabilities must be implemented and reviewed.
+The attack surface is smaller, but there is less freedom for ad hoc commands. Somebody must implement and review each capability.
 
 ## Alternatives considered
 
-Unrestricted Bash, generic LLM shell tool.
+Unrestricted Bash, and a generic shell tool for the LLM.
 
 ## Acceptance criteria
 
-Unknown executable requests and malformed parameters are rejected before execution.
+The program rejects requests for unknown executables and malformed parameters before it runs anything.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

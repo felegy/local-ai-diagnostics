@@ -9,10 +9,10 @@ Commits carry the name `felegy <felegy@gmail.com>`. GitHub is reached over HTTPS
 
 ## Never
 
-- **Change a configuration:** any `git config` that writes, `git remote set-url`, `gh auth login`, `logout`, `switch`, `refresh` or `setup-git`, `gh config set`, an edit of `~/.gitconfig`, `~/.config/git`, `~/.config/gh` or `.git/config`. The maintainer works in the same clone. What git itself notes there for a branch is fine.
-- **Go around the setup:** `-c user.…`, `--author`, `GIT_AUTHOR_…`, `--no-verify`, `-S`, an SSH address, a token in a URL.
-- **Print the token:** `gh auth token`, `gh auth git-credential`, `git credential fill`. Your context goes to the cloud.
-- **Push,** open a pull request, tag, or rewrite what is on GitHub, without being asked for it.
+- Do not change a configuration. This covers any `git config` that writes, `git remote set-url`, `gh auth login`, `logout`, `switch`, `refresh` or `setup-git`, `gh config set`, and an edit of `~/.gitconfig`, `~/.config/git`, `~/.config/gh` or `.git/config`. The maintainer works in the same clone. What git itself notes there for a branch is fine.
+- Do not go around the setup with `-c user.…`, `--author`, `GIT_AUTHOR_…`, `--no-verify`, `-S`, an SSH address or a token in a URL.
+- Do not print the token. These commands do that: `gh auth token`, `gh auth git-credential`, `git credential fill`. Your context goes to the cloud.
+- Do not push, open a pull request, tag, or rewrite what is on GitHub, unless the user asked for it.
 
 ## Steps
 
@@ -31,7 +31,7 @@ Commits carry the name `felegy <felegy@gmail.com>`. GitHub is reached over HTTPS
 4. `run-checks` for what changed.
 5. `git add` with file names, not `-A` or `.`: the maintainer's own ignore list may not be active here.
 6. Commit with a message as below, in single quotes: `git commit -m '~ FIX …'`. If the hook refuses it, correct the message.
-7. On request: `git push -u origin HEAD`. If `main` has moved on, rebase the commits that are not on GitHub yet. No force push to `main`.
+7. On request: `git push -u origin HEAD`. If `main` moved on, rebase the commits that are not on GitHub yet. No force push to `main`.
 8. On request: `gh pr create --title '<same format>' --body-file <file>`.
 
 ## Commit message
@@ -51,11 +51,11 @@ In this repository:
 | Change | First line |
 |---|---|
 | new collector, command, test or document, or an existing one can do more | `+ ADD Collector for connected displays` |
-| wrong behaviour, or a wrong statement in a document | `~ FIX Refuse a plan with two documents` |
-| same behaviour, better structure | `~ REF Split the plan parser` |
+| wrong behavior, or a wrong statement in a document | `~ FIX Refuse a plan with two documents` |
+| same behavior, better structure | `~ REF Split the plan parser` |
 | content brought up to date | `~ UPD Verified facts after the second host run` |
 | newer version of the SDK, a package or an action | `~ UPG YamlDotNet to the next minor version` |
-| other behaviour, limit or default on purpose | `~ CHG Lower the output limit of the journal` |
+| other behavior, limit or default on purpose | `~ CHG Lower the output limit of the journal` |
 | unused code or text is gone, nothing behaves differently | `- DEL Unused fixture` |
 | a command, capability or contract field is gone | `- REM Option --raw` |
 
@@ -88,7 +88,7 @@ eval "$(jq -r '.env | to_entries[] | "export \(.key)=\(.value | @sh)"' .claude/s
 
 | Sign | Reason and way out |
 |---|---|
-| Another name, or `GIT_CONFIG_GLOBAL` is empty | The settings are not loaded. Claude Code reads them only when it starts in the root of the repository and the folder is trusted. Use the line above, and tell the user |
+| Another name, or `GIT_CONFIG_GLOBAL` is empty | The settings are not loaded. Claude Code reads them only if it starts in the root of the repository and the folder is trusted. Use the line above, and tell the user |
 | `could not read Password for 'https://felegy@github.com'` | `gh` is not signed in, or another account is active. The user has to act, see below |
 | `gh: not found` | `gh` is not in `PATH`. On the laptop it comes from Homebrew |
 | `without workflow scope` | The login may not change `.github/workflows`. The user runs `gh auth refresh --hostname github.com --scopes workflow` |
@@ -102,4 +102,4 @@ The user signs in, in a terminal of their own:
 gh auth login --hostname github.com --git-protocol https --scopes workflow
 ```
 
-"Authenticate Git with your GitHub credentials?" gets the answer **No** there. Yes writes into `~/.gitconfig`, and nothing here needs it.
+"Authenticate Git with your GitHub credentials?" gets the answer No there. Yes writes into `~/.gitconfig`, and nothing here needs it.

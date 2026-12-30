@@ -7,24 +7,26 @@
 
 ## Context
 
-Nkube ADR-0004 distinguishes protocol semantics from UDS, TCP, WebSocket and tunnels. LocalAI may need optional SysMon MCP or isolated collector communication.
+Nkube ADR-0004 separates the semantics of the protocol from UDS, TCP, WebSocket and tunnels. LocalAI may need to communicate with an optional SysMon MCP or with isolated collectors.
 
 ## Decision
 
-Define versioned semantic messages for collector invocation/results, errors, cancellation, budgets and provenance independently of transport. Prefer in-process dispatch for built-in collectors; for external adapters use Unix-domain sockets or bounded stdio as appropriate. A socket path or connection alone is never authorization.
+Define versioned messages for collector calls, results, errors, cancellation, budgets and provenance. They do not depend on the transport. Prefer dispatch in the same process for built-in collectors. For external adapters, use Unix-domain sockets or bounded stdio as appropriate. A socket path or a connection alone is never an authorization.
 
 ## Consequences and risks
 
-More interface discipline and versioning, but transport can change without changing the capability contract. Remote transport is out of initial offline scope.
+Interfaces and versions need more discipline, but the transport can change while the capability contract stays the same. Remote transport is outside the initial offline scope.
 
 ## Alternatives considered
 
-Use UDS as protocol; introduce gRPC or remote tunnel by default.
+Use UDS as the protocol, or introduce gRPC or a remote tunnel by default.
 
 ## Acceptance criteria
 
-Transport-independent contract tests; peer identity/authorization tests; stale socket and DoS limits.
+- Contract tests do not depend on the transport.
+- Tests cover the identity and the authorization of the peer.
+- Tests cover stale sockets and limits against DoS.
 
 ## Verification boundary
 
-The supplied Nkube repository demonstrates an implementation pattern; this ADR does not assert LocalAI implementation, security validation, or broad feature parity. Nkube remains non-public; no proprietary code is included here.
+The Nkube repository that the maintainer supplied shows an implementation pattern. This ADR does not claim that LocalAI implements it, that its security was validated, or that the two projects have the same features. Nkube remains non-public, and this ADR includes no proprietary code.

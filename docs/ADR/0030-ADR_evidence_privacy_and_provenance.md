@@ -7,24 +7,24 @@
 
 ## Context
 
-Diagnostics can expose secrets and model output is not evidence.
+Diagnostics can expose secrets, and model output is not evidence.
 
 ## Decision
 
-Store raw evidence locally with provenance, timestamps, hashes, capability/version, exit status and redaction state. Export only human-reviewed Markdown; label hypotheses separately and avoid automatic cloud upload.
+Store raw evidence locally, with provenance, timestamps, hashes, the capability and its version, the exit status and the redaction state. Export only Markdown that a person reviewed. Label hypotheses separately. Avoid automatic upload to the cloud.
 
 ## Consequences and risks
 
-Manual review adds friction; redaction can omit useful context.
+The manual review takes effort. Redaction can remove useful context.
 
 ## Alternatives considered
 
-Automatic cloud synchronization.
+Automatic synchronization with the cloud.
 
 ## Acceptance criteria
 
-Secret fixtures do not leak; report traces to source evidence.
+Secrets in the fixtures do not leak. Every report can be traced to its source evidence.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

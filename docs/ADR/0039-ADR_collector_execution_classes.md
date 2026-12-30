@@ -33,4 +33,4 @@ A registry test proves one class per capability, declared reads for `native`, a 
 
 ## Evidence and limitations
 
-The mount table effect and the profile were checked with the Bubblewrap build of Ubuntu 26.04 on 2026-12-30, see `docs/architecture/verified-facts.md`. AppArmor and cgroup behaviour still need the real host.
+The mount table effect and the profile were checked with the Bubblewrap build of Ubuntu 26.04 on 2026-12-30, see `docs/architecture/verified-facts.md`. AppArmor and cgroup behavior still need the real host.

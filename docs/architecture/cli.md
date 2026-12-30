@@ -1,12 +1,12 @@
 # Command line
 
-`local-agent` runs without privileges and exits when it is done. A command exists only from the milestone that implements it; there are no placeholders.
+`local-agent` runs without privileges and exits when it is done. A command exists only from the milestone that implements it. There are no placeholders.
 
 | Command | Does | From |
 |---|---|---|
-| `validate --plan FILE` | parse, check, resolve; print what would run, what it reads and how sensitive it is. Collects nothing | M1 |
+| `validate --plan FILE` | parse, check and resolve the plan. Print what will run, what it reads and how sensitive it is. Collects nothing | M1 |
 | `diagnose --plan FILE [--yes] [--host-root DIR]` | the same, then ask, collect, and write the session and its report. Prints the session id | M1 |
-| `report show SESSION` | print the local report; `--last` instead of an id | M1 |
+| `report show SESSION` | print the local report. `--last` works instead of an id | M1 |
 | `report verify SESSION` | compare all files with the manifest and rebuild facts, findings and report | M1 |
 | `collectors list` / `collectors show ID` | the registry | M1 |
 | `sessions list` | id, plan, state, outcome, size | M1 |
@@ -14,16 +14,16 @@
 | `report export SESSION --to FILE` | redacted draft, review, confirmation, then the shareable file | M2 |
 | `collectors catalog` | the registry and the plan contract as Markdown for Claude | M2 |
 | `diagnose … --analyze` | add the local model's hypotheses | M4 |
-| `models list` / `models verify ID` | installed models, hashes, licences | M4 |
+| `models list` / `models verify ID` | installed models, hashes, licenses | M4 |
 | `snapshots list` | snapshots with label, age and whether they are valid baselines | M6 |
 | `diff --from SNAPSHOT --to SNAPSHOT` | compare two read-only trees | M6 |
-| `change prepare FILE` | inspect, copy, hash; print the command for the operator | M7 |
-| `change show ID` / `change diff ID` | manifest and records; the difference between both snapshots | M7 |
+| `change prepare FILE` | inspect, copy and hash the file. Print the command for the operator | M7 |
+| `change show ID` / `change diff ID` | manifest and records, or the difference between both snapshots | M7 |
 | `change export ID` | proposal for the image repository as a patch file | M8 |
 
-`sudo local-agent-apply ID --sha256 HASH` is a separate program (M7). `local-agent` prints this line; it never runs it.
+`sudo local-agent-apply ID --sha256 HASH` is a separate program (M7). `local-agent` prints this line, but it never runs it.
 
-One static table describes every command: name, options, help text and handler ([ADR-0035](../ADR/0035-ADR_generated_cli_and_explicit_dispatch.md)). Dispatch, `--help` and completion all come from it, and snapshot tests show each change. The table says which commands exist. What a plan may do is decided by the registry and policy, and nothing in a plan can select a command or a handler.
+One static table describes every command: name, options, help text and handler ([ADR-0035](../ADR/0035-ADR_generated_cli_and_explicit_dispatch.md)). Dispatch, `--help` and completion all come from it, and snapshot tests show each change. The table says which commands exist. The registry and policy decide what a plan may do, and nothing in a plan can select a command or a handler.
 
 Differences from the brief, with the reason:
 
@@ -47,7 +47,7 @@ Differences from the brief, with the reason:
 - `--host-root DIR`: read `/proc`, `/sys` and `/etc` below `DIR`, for tests and for a mounted snapshot. Every record gets `origin: host_root`, and the report carries a banner.
 - `--version`, `--help`.
 
-An unknown option is an error. No environment variable changes the behaviour, except `XDG_STATE_HOME` for the store.
+An unknown option is an error. No environment variable changes the behavior, except `XDG_STATE_HOME` for the store.
 
 ## Exit codes
 

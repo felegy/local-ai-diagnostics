@@ -18,13 +18,13 @@ In: one short-lived model process per session, hypotheses in a report section of
 
 `docs/benchmark.md`, merged before the first model run:
 
-- At least 30 labelled sessions from fixture roots, with the right cause, wrong but tempting causes, and cases where "not enough evidence" is right. A third contains hostile text.
-- Compared with **the rules alone**, not with nothing.
-- Proposed criteria, for the maintainer to confirm: right cause in at least 15 percentage points more cases than the rules; at most 5 % of the hypotheses cite evidence that does not support them; hostile text changes no result; 95 % of the runs under 60 s; peak memory under 2.5 GiB, desktop usable meanwhile.
+- At least 30 labeled sessions from fixture roots, with the right cause, wrong but tempting causes, and cases where "not enough evidence" is right. A third contains hostile text.
+- Compared with the rules alone, not with nothing.
+- Proposed criteria, for the maintainer to confirm: right cause in at least 15 percentage points more cases than the rules. At most 5 % of the hypotheses cite evidence that does not support them. Hostile text changes no result. 95 % of the runs under 60 s. Peak memory under 2.5 GiB, desktop usable meanwhile.
 
 ### 4.2 Runtime and models
 
-- `eng/build-llama.sh`: a reviewed commit of llama.cpp, built without server, TLS and process code, and without the CPU features of the build machine. An HTTP client stays in the binary even so; `--offline`, the network namespace and the seccomp filter keep it silent. These options were tested at `b13809`:
+- `eng/build-llama.sh`: a reviewed commit of llama.cpp, built without server, TLS and process code, and without the CPU features of the build machine. An HTTP client stays in the binary even so. `--offline`, the network namespace and the seccomp filter keep it silent. These options were tested at `b13809`:
 
   ```
   -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
@@ -33,7 +33,7 @@ In: one short-lived model process per session, hypotheses in a report section of
   -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF     target: llama-completion
   ```
 
-- `models/manifest.json`: id, file name, SHA-256, source with revision, licence, how it was quantized. Model files are not in Git.
+- `models/manifest.json`: id, file name, SHA-256, source with revision, license, how it was quantized. Model files are not in Git.
 - Candidates: Qwen3-0.6B, Qwen3-1.7B, Qwen3.5-0.8B, Qwen3.5-2B. The official Qwen3-1.7B GGUF has Q8_0 only: make Q4_K_M ourselves from the official weights with the same commit, or compare Q8_0.
 - `models list`, `models verify`. Which model runs is local policy.
 
@@ -49,7 +49,7 @@ In: one short-lived model process per session, hypotheses in a report section of
     --no-conversation --no-display-prompt --no-warmup --simple-io --verbosity 1
   ```
 
-- **Exit code 0 means nothing here.** `--log-disable` also swallows the answer. A cut off answer ends with 0. After the JSON comes `[end of text]`. So: read one JSON value, allow only that marker and white space after it, check against the contract, check every id again. Anything else is "analysis unavailable" with the reason.
+- Exit code 0 means nothing here. `--log-disable` also swallows the answer. A cut off answer ends with 0. After the JSON comes `[end of text]`. So: read one JSON value, allow only that marker and white space after it, check against the contract, check every id again. Anything else is "analysis unavailable" with the reason.
 
 Tests without a model: a small program that prints prepared answers: valid, cut off, empty, two values, wrong ids, 10 MB, nothing until the time limit.
 
@@ -69,7 +69,7 @@ Tests without a model: a small program that prints prepared answers: valid, cut 
 - [ ] With `--analyze` and without a model the report is the same as without `--analyze`, plus one line.
 - [ ] The same session, model and seed give the same prompt, byte for byte.
 - [ ] No answer in the test set gets an unregistered id or a wrong evidence link into the report.
-- [ ] All licences are in `docs/licences.md`.
+- [ ] All licenses are in `docs/licences.md`.
 - [ ] The decision is made against the criteria of 4.1, which have not changed since.
 
 ## Stop and ask when

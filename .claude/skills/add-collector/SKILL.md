@@ -19,9 +19,9 @@ Name the real question and the fact that answers it. If an existing capability i
 | Does the format belong to a tool (the journal)? | `sandboxed` |
 | Does it need D-Bus, a socket or Podman? | `host`: stop, it needs an ADR and an entry in the threat model |
 
-**Would the sandbox change the answer?** Mounts, processes, network, hostname and user ids look different inside. Such a value is `native`, or the result is wrong without any error. Inconvenience is never a reason for `host`.
+Does the sandbox change the answer? Mounts, processes, network, hostname and user ids look different inside. Such a value is `native`, or the result is wrong without any error. Inconvenience is never a reason for `host`.
 
-Check who can read the source **as the desktop user on the target**, not as root and not in a container.
+Check who can read the source as the desktop user on the target, not as root and not in a container.
 
 ## 3. Descriptor
 

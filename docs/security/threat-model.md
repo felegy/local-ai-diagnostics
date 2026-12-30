@@ -1,12 +1,12 @@
 # Threat model
 
-This page is the promise to check: a statement here that the code does not keep is a finding. Design reasons are in the [ADRs](../ADR/README.md), measured facts in [verified facts](../architecture/verified-facts.md).
+This page is a promise that a reviewer can check. If the code does not keep a statement here, that is a finding. Design reasons are in the [ADRs](../ADR/README.md), measured facts in [verified facts](../architecture/verified-facts.md).
 
 ## What is protected
 
-1. **The host:** nothing changes without the operator's explicit approval of the exact content.
-2. **Private data:** nothing leaves the machine without the operator's review.
-3. **The truth of the evidence:** what the report calls a fact was measured, and it says how.
+1. The host: nothing changes without the operator's explicit approval of the exact content.
+2. Private data: nothing leaves the machine without the operator's review.
+3. The truth of the evidence: what the report calls a fact was measured, and it says how.
 
 ## Who is trusted
 
@@ -17,29 +17,29 @@ This page is the promise to check: a statement here that the code does not keep 
 | this program and its pinned dependencies | the model file, llama.cpp, everything the model writes |
 | | Claude in the cloud, and Claude Code during development |
 
-Out of scope: malware that already runs as the user. It can read the same sources and change the store. Hashes show a change, they do not prove an author.
+Out of scope: malware that already runs as the user. It can read the same sources and change the store. Hashes show a change, but they do not prove an author.
 
 ## Threats and controls
 
 | # | Threat | Control | Proof | From |
 |---|---|---|---|---|
-| T1 | A plan asks for something harmful, by malice or by mistake | strict contract, registry, local policy, resolved plan shown before consent | hostile corpus; tests for valid but unauthorized plans | M1 |
-| T2 | A parameter injects a command or an option | argument lists, no shell; a parameter fills one whole argument; a leading `-` is refused | parameter tests per capability | M1, M3 |
-| T3 | Path traversal or symlinks | ids checked as a whole string; the reader allows only declared paths; `--host-root` resolves inside its root; store opened without following links | traversal and symlink tests; trace of opened files | M1 |
-| T4 | Hostile text in evidence (log line, network name, monitor name) attacks the report or the local model | clean, cut, long fence; the model gets facts, not logs | log line that closes a fence or forges a heading | M1, M4 |
-| T5 | The same text reaches Claude with the report and steers the next plan or change | the report marks foreign text as data; whatever comes back passes T1 or T13 again | report fixture with instructions inside a log line | M2 |
-| T6 | Wrong or hostile model output | no authority; contract check; ids checked again; failure means "analysis unavailable" | malformed, cut off and lying outputs | M4, M5 |
-| T7 | A manipulated model file or a parser bug in llama.cpp | pinned hash, root-owned file, inference sandbox with a seccomp filter, no network | changed hash; socket and file access from inside | M4 |
-| T8 | Private data leaves with a report | sensitivity per capability, known values replaced first, patterns second, review gate, no upload code | secret fixtures; network trace stays empty | M2 |
+| T1 | A plan asks for something harmful, by malice or by mistake | strict contract, registry, local policy, resolved plan shown before consent | Hostile corpus. Tests for valid but unauthorized plans | M1 |
+| T2 | A parameter injects a command or an option | Argument lists, no shell. A parameter fills one whole argument. A leading `-` is refused | parameter tests per capability | M1, M3 |
+| T3 | Path traversal or symlinks | Ids checked as a whole string. The reader allows only declared paths. `--host-root` resolves inside its root. Store opened without following links | Traversal and symlink tests. Trace of opened files | M1 |
+| T4 | Hostile text in evidence (log line, network name, monitor name) attacks the report or the local model | Clean, cut, long fence. The model gets facts, not logs | log line that closes a fence or forges a heading | M1, M4 |
+| T5 | The same text reaches Claude with the report and steers the next plan or change | The report marks foreign text as data. Whatever comes back passes T1 or T13 again | report fixture with instructions inside a log line | M2 |
+| T6 | Wrong or hostile model output | No authority. Contract check. Ids checked again. Failure means "analysis unavailable" | malformed, cut off and lying outputs | M4, M5 |
+| T7 | A manipulated model file or a parser bug in llama.cpp | pinned hash, root-owned file, inference sandbox with a seccomp filter, no network | Changed hash. Socket and file access from inside | M4 |
+| T8 | Private data leaves with a report | sensitivity per capability, known values replaced first, patterns second, review gate, no upload code | Secret fixtures. Network trace stays empty | M2 |
 | T9 | The coding agent reads live evidence and so sends it to the cloud | fixture roots only, deny rules, no live runs by the agent | rule in `CLAUDE.md`, settings | M0 |
-| T10 | Resource exhaustion by a collector or the model | time, output, memory, task and disk limits; no swap for limited processes; the model is the first victim when memory runs out | endless output, fork bomb and memory tests | M1, M3, M4 |
+| T10 | Resource exhaustion by a collector or the model | Time, output, memory, task and disk limits. No swap for limited processes. The model is the first victim when memory runs out | endless output, fork bomb and memory tests | M1, M3, M4 |
 | T11 | Escape from the sandbox, or a profile that is weaker than it looks | [invariants](#invariants), Bubblewrap checks, fail closed | negative tests on the target | M3 |
 | T12 | A host collector becomes the easy way around the sandbox | exception list below, consent by typing the id | registry test: every `host` entry is in the list | M3 |
-| T13 | A change does something other than what was reviewed | declarative operations; approval of a hash; the root-owned copy is hashed again before use | swapped file between review and use | M7 |
-| T14 | The root helper is abused | tiny, separate binary; treats the user's session directory as hostile; no plan, no model, no network | symlink, ownership and race tests in a VM | M7 |
-| T15 | No usable baseline although the snapshot command succeeded | check of existence, read-only flag and parent; label unique to the change | snapshot script that does nothing and exits 0 | M6, M7 |
+| T13 | A change does something other than what was reviewed | Declarative operations. Approval of a hash. The root-owned copy is hashed again before use | swapped file between review and use | M7 |
+| T14 | The root helper is abused | Tiny, separate binary. Treats the user's session directory as hostile. No plan, no model, no network | symlink, ownership and race tests in a VM | M7 |
+| T15 | No usable baseline although the snapshot command succeeded | Check of existence, read-only flag and parent. Label unique to the change | snapshot script that does nothing and exits 0 | M6, M7 |
 | T16 | A rollback erases the record of the change | records on `@log` | rollback test in a VM | M7 |
-| T17 | Compromised package, SDK, llama.cpp or model | exact versions, lock files, content hashes, a reviewed commit, own quantization, no downloads at run time | locked restore in CI; run without network | M1, M4 |
+| T17 | Compromised package, SDK, llama.cpp or model | exact versions, lock files, content hashes, a reviewed commit, own quantization, no downloads at run time | Locked restore in CI. Run without network | M1, M4 |
 
 ## Sandbox profiles
 
@@ -99,7 +99,7 @@ Exceptions to the sandbox. Each needs an entry before it is merged.
 | Collector over its time or output limit | killed, record with `timeout` or `truncated` |
 | Collector killed by somebody else | record with `failed`. The warning names the memory limit as the likely cause, not as a fact: earlyoom and the operator can do the same |
 | Model missing, wrong hash, no memory, bad answer | the report is made without hypotheses |
-| Crash or power loss | `Interrupted`, never `Completed`; a change session offers only `diff` and the rollback steps |
+| Crash or power loss | `Interrupted`, never `Completed`. A change session offers only `diff` and the rollback steps |
 | Redaction finds nothing | the review is still required |
 
 ## Residual risks

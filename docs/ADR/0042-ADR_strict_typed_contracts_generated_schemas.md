@@ -13,7 +13,7 @@ ADR-0008 validates with JsonSchema.Net at run time. That pattern comes from Kube
 
 - Pipeline: YAML bytes → `YamlDotNet.Core.Parser` events → `JsonNode` → source-generated record.
 - Serializer options: `UnmappedMemberHandling = Disallow`, `AllowDuplicateProperties = false`, `RespectNullableAnnotations`, `RespectRequiredConstructorParameters`.
-- YAML profile: one document; no anchors, aliases, tags, merge keys or null; `true`, `false` and JSON integers are typed, every other plain scalar is a string. JSON input passes through the same parser.
+- YAML profile: one document. No anchors, aliases, tags, merge keys or null. `true`, `false` and JSON integers are typed, every other plain scalar is a string. JSON input passes through the same parser.
 - Limits and patterns are attributes on the contract types. A small validator enforces them, and `JsonSchemaExporter` writes `schemas/*.json` from the same types. CI fails when the files differ.
 - JsonSchema.Net is not a run-time dependency. It comes back if an external collector brings its own schema.
 

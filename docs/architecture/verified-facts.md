@@ -2,9 +2,9 @@
 
 What was checked before the design was fixed, on 2026-12-30. Use these instead of guessing, and check a line again when its version changes.
 
-- **Laptop** is the target. Its results are in [host facts](../host-facts.md), the output of `eng/host-facts.sh`.
-- **Test VM** is a throwaway Ubuntu 26.04 in QEMU with the same versions of kernel, systemd, glibc and Bubblewrap as the laptop. It is not in this repository.
-- **Prototype** is a throwaway program that is not in this repository. It ran in a cloud VM (Ubuntu 24.04, 2 vCPUs).
+- Laptop is the target. Its results are in [host facts](../host-facts.md), the output of `eng/host-facts.sh`.
+- Test VM is a throwaway Ubuntu 26.04 in QEMU with the same versions of kernel, systemd, glibc and Bubblewrap as the laptop. It is not in this repository.
+- Prototype is a throwaway program that is not in this repository. It ran in a cloud VM (Ubuntu 24.04, 2 vCPUs).
 
 ## Target system
 
@@ -31,7 +31,7 @@ Sources: the laptop, the Ubuntu 26.04 archive and the image repository [laptop-c
 | Fact | How | Affects |
 |---|---|---|
 | Ubuntu 26.04 enables an AppArmor profile for `/usr/bin/bwrap` that allows the user namespace and denies capabilities to the children. A sandboxed program has the label `bwrap//&unpriv_bwrap (enforce)` | file `bwrap-userns-restrict` in apparmor 5.0.2, laptop, test VM | ADR-0043 |
-| Bubblewrap 0.11.1-1ubuntu0.3 lacks the fix for CVE-2026-87766. Upstream fixed it in 0.12.0; Ubuntu [reverted](https://ubuntu.com/security/notices/USN-8779-2) its backport | package changelog | ADR-0043 |
+| Bubblewrap 0.11.1-1ubuntu0.3 lacks the fix for CVE-2026-87766. Upstream fixed it in 0.12.0. Ubuntu [reverted](https://ubuntu.com/security/notices/USN-8779-2) its backport | package changelog | ADR-0043 |
 | The `collector` profile gives: no capabilities, no new privileges, only `lo`, no nested user namespace, no `/home`, `/root`, `/run`, `/etc`, `/sys`, a read-only root | run with that build: unprivileged without AppArmor, then on the laptop and in the test VM with it | [threat model](../security/threat-model.md#sandbox-profiles) |
 | Inside the sandbox `/proc/self/mountinfo` lists the mounts of the sandbox, while `/proc/cmdline` is still that of the host | same run | ADR-0039 |
 | Without `--remount-ro /` the root is a writable tmpfs without a size limit | same run | profile |

@@ -37,13 +37,13 @@ In: `report export`, `collectors catalog`, the two prompts for Claude in the clo
 ### 2.4 The other side
 
 - `collectors catalog`: plan contract, capability list with summary, parameters and sensitivity, and one valid example, as Markdown. Generated from the registry, so it cannot be out of date.
-- `prompts/cloud/plan-author.prompt.md`: Claude turns a problem description into one plan that uses only ids from the catalog, says what each step should show, and asks when a needed capability does not exist. It never writes shell commands into a plan.
+- `prompts/cloud/plan-author.prompt.md`: Claude turns a problem description into one plan that uses only ids from the catalog, says what each step is expected to show, and asks when a needed capability does not exist. It never writes shell commands into a plan.
 - `prompts/cloud/report-analyst.prompt.md`: Claude reads an export, treats fenced text as data, separates findings from guesses, and ends with one of: explanation, next plan, change proposal, "the evidence is not enough".
 - A script in the tests validates every plan that the maintainer collects from real use in `examples/`.
 
 ### 2.5 First loop
 
-The maintainer takes one real problem through: description, plan by Claude, `diagnose`, `report export`, answer by Claude, second plan. Write down in `docs/first-loop.md` what was missing, what was redacted wrongly, and which capability would have helped. This list decides what M3 adds first.
+The maintainer takes one real problem through: description, plan by Claude, `diagnose`, `report export`, answer by Claude, second plan. Write down in `docs/first-loop.md` what was missing, what was redacted wrongly, and which capability was missing for a better answer. This list decides what M3 adds first.
 
 ## Acceptance
 
@@ -60,4 +60,4 @@ Redaction is help, not a guarantee. The text of the tool must never say that a r
 ## Stop and ask when
 
 - a kind of private data can only be found by guessing,
-- the review takes so long that the maintainer would skip it.
+- the review takes so long that the maintainer is likely to skip it.

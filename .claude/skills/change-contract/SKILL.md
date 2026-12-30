@@ -17,12 +17,12 @@ The rules are in `docs/architecture/contracts.md`, the reasons in ADR-0040 to AD
 | Fact with another meaning or unit | new version of the capability |
 | Limit of the parser (size, depth, nodes) | stays, but threat model T10 and the tests change |
 
-A document that comes from outside gets **no field that grants something**: no model, limit, path for output, sensitivity, redaction, program or privilege. If a field would do that, it belongs into local policy (ADR-0041).
+A document that comes from outside gets no field that grants something: no model, limit, path for output, sensitivity, redaction, program or privilege. If a field does that, it belongs into local policy (ADR-0041).
 
 ## 2. Change it
 
 1. Type and attributes. Optional means absent, never null.
-2. The semantic validator, if attributes cannot say it (a relation between two fields).
+2. If attributes cannot express the rule (a relation between two fields), extend the semantic validator.
 3. Run the tests: the schema test fails and shows the difference. Read it, then update the file with `UPDATE_SCHEMAS=1 dotnet test`.
 4. `examples/`, the tables in `contracts.md`, and from M2 on the prompts in `prompts/cloud/`.
 

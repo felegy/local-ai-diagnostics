@@ -7,15 +7,15 @@
 
 ## Context
 
-Collector visibility needs differ from model visibility and developer agents.
+A collector must see other things than the model or a developer agent.
 
 ## Decision
 
-Define explicit profiles for collector and inference, with declared RO inputs and bounded RW output. Do not inherit developer ai-code profile: it uses host root RO, writable HOME, `/run/user/<uid>` and network access via nftables rather than net namespace.
+Define explicit profiles for the collectors and for inference. Each profile declares its read-only inputs and its bounded read-write output. Do not inherit the developer profile of ai-code. That profile uses a read-only host root, a writable HOME and `/run/user/<uid>`, and it controls network access through nftables instead of a network namespace.
 
 ## Consequences and risks
 
-Host observability may require a narrow trusted adapter outside the sandbox.
+To observe the host, a narrow trusted adapter outside the sandbox may be required.
 
 ## Alternatives considered
 
@@ -23,8 +23,8 @@ One permissive profile.
 
 ## Acceptance criteria
 
-Profile snapshot tests and actual negative tests on Ubuntu.
+Snapshot tests of the profiles pass, and actual negative tests pass on Ubuntu.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

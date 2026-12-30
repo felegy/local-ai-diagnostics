@@ -6,24 +6,24 @@
 
 ## Context
 
-Working runtime fixes must be captured in Git-managed image configuration.
+A fix that works at run time must also reach the image configuration that Git manages.
 
 ## Decision
 
-Produce reviewable proposals for packages, config files, services, kernel parameters and image pipeline changes. Do not auto-commit, rebuild or modify the build repo.
+Produce proposals that a person can review, for packages, configuration files, services, kernel parameters and changes to the image pipeline. Do not commit, rebuild or modify the build repository automatically.
 
 ## Consequences
 
-Strong reproducibility with required manual mapping and review.
+The result is strongly reproducible. A person must map and review each change.
 
 ## Alternatives considered
 
-Treating ad hoc host fixes as final state.
+Ad hoc fixes on the host as the final state.
 
 ## Acceptance criteria
 
-Export yields a reviewable proposal linked to the originating change session.
+The export gives a proposal that a person can review. It links to the change session that it came from.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

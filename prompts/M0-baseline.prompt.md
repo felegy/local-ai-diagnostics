@@ -23,14 +23,14 @@ In: decisions, host facts, build, CI, `--version` and `--help`. Out: any feature
 
 - The maintainer runs `eng/host-facts.sh` on the target, reads the output, and commits it as `docs/host-facts.md`.
 - Compare it with `verified-facts.md`. For each difference: what it changes in the design, and which ADR it touches. Move confirmed lines out of "Not verified".
-- State on 2026-12-30: the first output is compared. ADR-0043, which M3 needs, got one more invariant; no other decision changes. Open is one more run with the corrected script and the external display connected, for the two lines that are left in "Not verified".
+- State on 2026-12-30: the first output is compared. ADR-0043, which M3 needs, got one more invariant. No other decision changes. Open is one more run with the corrected script and the external display connected, for the two lines that are left in "Not verified".
 
 ### 0.3 Build
 
-- Take over the conventions of sysmon-mcp: exact SDK with `rollForward: disable`, central package versions, lock files, nuget.org only, warnings as errors, pinned hashes for the packages that the SDK downloads for itself. A publish for `linux-x64` must not change the lock files (ADR-0036); `PackageDownloads.targets` shows one way.
-- `src/LocalAgent/LocalAgent.csproj`: assembly `local-agent`, Native AOT, invariant globalization, size optimization, stripped symbols, the 4 MB gen0 budget. **Different from sysmon-mcp:** only `linux-x64`, and `UseSystemResourceKeys` stays off.
+- Take over the conventions of sysmon-mcp: exact SDK with `rollForward: disable`, central package versions, lock files, nuget.org only, warnings as errors, pinned hashes for the packages that the SDK downloads for itself. A publish for `linux-x64` must not change the lock files (ADR-0036). `PackageDownloads.targets` shows one way.
+- `src/LocalAgent/LocalAgent.csproj`: assembly `local-agent`, Native AOT, invariant globalization, size optimization, stripped symbols, the 4 MB gen0 budget. Different from sysmon-mcp: only `linux-x64`, and `UseSystemResourceKeys` stays off.
 - `tests/LocalAgent.Tests` with xUnit v3 on Microsoft.Testing.Platform.
-- YamlDotNet as the only run-time package, pinned, licence noted in `docs/licences.md`.
+- YamlDotNet as the only run-time package, pinned, license noted in `docs/licences.md`.
 - One static command table with explicit handlers, `local-agent --version` (with the commit) and `--help` made from the table, with a snapshot test. An unknown command or option ends with code 2.
 - ADR-0035 asks to *evaluate* generated CLI metadata. Write the result into that ADR: this table is enough for about 20 commands, or what speaks for a generator.
 

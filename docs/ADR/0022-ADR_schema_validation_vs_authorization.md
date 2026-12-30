@@ -7,24 +7,24 @@
 
 ## Context
 
-A structurally valid plan can request an unsafe operation.
+A plan with a valid structure can still request an unsafe operation.
 
 ## Decision
 
-Schema checks shape only. A locally trusted policy checks capability ID, parameter allow-list, path scope, privilege, mount profile, timeout, output budget and human authorization. LLM-supplied policy fields cannot grant rights.
+The schema checks only the shape. A policy that is trusted locally checks the capability ID, the parameter allow-list, the path scope, the privilege, the mount profile, the timeout, the output budget and the authorization by a person. Policy fields that an LLM supplies cannot grant rights.
 
 ## Consequences and risks
 
-Policy and registry require independent versioning.
+The policy and the registry require independent versions.
 
 ## Alternatives considered
 
-Treat schema validity as permission.
+Treat a valid schema as permission.
 
 ## Acceptance criteria
 
-Tests prove valid-but-unauthorized requests are denied.
+Tests prove that a valid but unauthorized request is denied.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

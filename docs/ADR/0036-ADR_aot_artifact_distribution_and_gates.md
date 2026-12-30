@@ -7,24 +7,27 @@
 
 ## Context
 
-Nkube ADR-0003 packages one RID-specific Native AOT artifact as standalone binary, .NET tool or OCI image, and documents AOT-specific restore. LocalAI has pinned offline deployment needs.
+Nkube ADR-0003 packages one Native AOT artifact for a specific RID as a standalone binary, a .NET tool or an OCI image. It also documents a restore that is specific to AOT. LocalAI needs a pinned deployment that works offline.
 
 ## Decision
 
-Produce a pinned linux-x64 Native AOT artifact first, then package that same artifact into approved distribution formats. Use distinct restore/lock strategies where RID-specific AOT assets would mutate canonical lockfiles. Verify glibc/native library compatibility and build provenance. OCI packaging is optional and must not imply network runtime access.
+First produce a pinned Native AOT artifact for linux-x64. Then put that same artifact into the approved distribution formats. If AOT assets for a specific RID would change the canonical lock files, use distinct strategies for restore and locks. Verify the compatibility with glibc and native libraries, and the provenance of the build. OCI packaging is optional and must not imply network access at run time.
 
 ## Consequences and risks
 
-More CI matrix and reproducibility controls; no installed .NET runtime required but native libraries may remain.
+The CI matrix is larger, and there are more controls for reproducibility. An installed .NET runtime is not required, but dependencies on native libraries may remain.
 
 ## Alternatives considered
 
-JIT-only distribution; independent builds for each packaging form.
+Distribution with JIT only, and an independent build for each package format.
 
 ## Acceptance criteria
 
-Same executable hash in compatible packages; reproducible dependency inventory; target-host smoke and integration tests; no unexplained trimming/AOT warnings.
+- The executable has the same hash in all compatible packages.
+- The dependency inventory is reproducible.
+- Smoke tests and integration tests pass on the target host.
+- There are no unexplained trimming or AOT warnings.
 
 ## Verification boundary
 
-The supplied Nkube repository demonstrates an implementation pattern; this ADR does not assert LocalAI implementation, security validation, or broad feature parity. Nkube remains non-public; no proprietary code is included here.
+The Nkube repository that the maintainer supplied shows an implementation pattern. This ADR does not claim that LocalAI implements it, that its security was validated, or that the two projects have the same features. Nkube remains non-public, and this ADR includes no proprietary code.

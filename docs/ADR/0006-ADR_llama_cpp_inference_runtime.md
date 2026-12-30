@@ -6,24 +6,24 @@
 
 ## Context
 
-The CPU-only laptop has 16 GB RAM and should not host a persistent model service.
+The laptop has 16 GB RAM and only a CPU for inference. A persistent model service is not acceptable on it.
 
 ## Decision
 
-Invoke llama.cpp on demand with GGUF Qwen3-0.6B and Qwen3-1.7B candidates, initially Q4_K_M, 4 threads, 4096 context, 512 output tokens. Benchmark peak RSS, latency, throughput, structured-output validity and diagnostic quality. Verify model hashes and licenses.
+Start llama.cpp on demand. The candidates are Qwen3-0.6B and Qwen3-1.7B as GGUF. The initial values are Q4_K_M, 4 threads, 4096 context and 512 output tokens. Benchmark peak RSS, latency, throughput, the validity of structured output, and diagnostic quality. Verify the hashes and licenses of the models.
 
 ## Consequences
 
-Small idle footprint; model startup overhead and limited reasoning accuracy.
+Nothing large stays in memory when the program is idle. Each start of the model takes time, and its reasoning has limited accuracy.
 
 ## Alternatives considered
 
-Always-on Ollama service, Python/PyTorch stack.
+An Ollama service that is always on, and a Python/PyTorch stack.
 
 ## Acceptance criteria
 
-Offline model invocation exits cleanly and measured resource budgets are documented.
+The model runs offline and exits cleanly. The measured resource budgets are documented.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

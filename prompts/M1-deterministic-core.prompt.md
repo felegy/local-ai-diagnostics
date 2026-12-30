@@ -6,11 +6,11 @@
 
 ## Read first
 
-`docs/architecture/contracts.md` and `docs/architecture/cli.md` in full, they are the specification. `docs/architecture/overview.md` for modules and the session layout. `docs/security/threat-model.md`, T1 to T5 and T10.
+`docs/architecture/contracts.md` and `docs/architecture/cli.md` in full, because they are the specification. `docs/architecture/overview.md` for modules and the session layout. `docs/security/threat-model.md`, T1 to T5 and T10.
 
 ## Scope
 
-In: `validate`, `diagnose`, `report show`, `report verify`, `collectors list`, `collectors show`, `sessions list`, `completion`; `system.kernel`, `graphics.drm_connectors`, `graphics.edid`; the five display rules. Out: child processes, sandbox, redaction, export, model, policy file. A command of a later milestone is an unknown command.
+In: `validate`, `diagnose`, `report show`, `report verify`, `collectors list`, `collectors show`, `sessions list`, `completion`. `system.kernel`, `graphics.drm_connectors`, `graphics.edid`. The five display rules. Out: child processes, sandbox, redaction, export, model, policy file. A command of a later milestone is an unknown command.
 
 ## Slices
 
@@ -19,7 +19,7 @@ In: `validate`, `diagnose`, `report show`, `report verify`, `collectors list`, `
 - Module `Documents`: YAML events to `JsonNode` with the profile of `contracts.md`, then source-generated records. One error type with a stable code, message, line and column.
 - Limits and patterns as attributes on the contract types, checked by one small validator.
 - A test compares `schemas/diagnostic-plan.v1.schema.json` with the types, and `UPDATE_SCHEMAS=1` rewrites it. Remove `null` from optional members in the transform. The hand-written file in the repository is the target.
-- `validate` parses and checks, nothing more yet.
+- `validate` only parses and checks for now.
 
 Tests: each row of this table is a file and an expected code, run against the JIT build and the published binary.
 
@@ -47,7 +47,7 @@ Then a mutation test: 20 000 seeded byte changes of valid plans. Each ends in a 
 
 - `Host` reader: bound to a root and to the declared patterns of one descriptor. Refuses other paths, anything that is not a regular file, and more bytes than the limit. With `--host-root` a link must not lead out of the root.
 - `system.kernel`, `graphics.drm_connectors`, `graphics.edid`: collect bytes, store them, parse them with a pure function. Facts as in `contracts.md`.
-- EDID: base block with checksum, detailed timings, name and serial descriptors; CTA-861 extension with video codes, the HDMI block **including its own 4K codes (`HDMI_VIC` 1 to 4)**, and the maximum TMDS clocks. HDMI 1.4 monitors announce 4K at 30 Hz there, so without it a rule would draw the wrong conclusion. Count blocks that were not decoded.
+- EDID: base block with checksum, detailed timings, name and serial descriptors. CTA-861 extension with video codes, the HDMI block including its own 4K codes (`HDMI_VIC` 1 to 4), and the maximum TMDS clocks. HDMI 1.4 monitors announce 4K at 30 Hz there, so without it a rule draws the wrong conclusion. Count blocks that were not decoded.
 - `modes` in sysfs has names without refresh rates. Do not invent one.
 
 Tests: fixture roots under `tests/LocalAgent.Tests/fixtures/roots/`, all synthetic, cross-checked once with `edid-decode`:
@@ -87,7 +87,7 @@ Test: a line in foreign text with a longer run of backticks than the fence, a he
 
 - Put it together with consent, exit codes and `--json`.
 - `completion zsh` and `completion bash` from the command table. Snapshot tests for help and completion.
-- `tests/integration.sh`: all of `cli.md` that exists, against the fixture roots; `strace` proves no network call and no opened host path outside the declared ones and the runtime's own (keep that list in the script, with a reason per line); peak memory and time against the budgets.
+- `tests/integration.sh`: all of `cli.md` that exists, against the fixture roots. `strace` proves no network call and no opened host path outside the declared ones and the runtime's own (keep that list in the script, with a reason per line). Peak memory and time against the budgets.
 - Measure on the target and replace the starting limits in `overview.md`.
 
 ## Oracles
@@ -99,13 +99,13 @@ A parser is not tested against its own output (ADR-0037). The tools run in CI or
 | YAML structure and scalar text | an independent parser without type rules (PyYAML `BaseLoader`), for every accepted plan |
 | YAML types | the table in `contracts.md`: a fixed list of spellings with the expected type |
 | Schemas and examples | an independent JSON Schema validator |
-| EDID | `edid-decode`, once per fixture; the reviewed values stay in the test |
+| EDID | `edid-decode`, once per fixture. The reviewed values stay in the test |
 | Report | golden files that a person has read |
 | JIT and Native AOT | the same corpus gives the same verdicts, facts and bytes |
 
 ## Acceptance
 
-- [ ] `diagnose` on `hdmi-mode-filtered` ends with 0 and finding `display.mode_filtered` that links E002 and E003; the other roots give the finding in the table.
+- [ ] `diagnose` on `hdmi-mode-filtered` ends with 0 and finding `display.mode_filtered` that links E002 and E003. The other roots give the finding in the table.
 - [ ] `report verify` passes on a finished session and fails with 7 after one changed byte in any file.
 - [ ] A plan with an unknown capability ends with 3 before any file of the host is opened.
 - [ ] Peak memory below 32 MiB, and no run-time package except YamlDotNet.
@@ -115,7 +115,7 @@ A parser is not tested against its own output (ADR-0037). The tools run in CI or
 
 - In .NET `$` in a pattern also matches before a final line break. Use `\z`, or an id with a line break becomes a directory name.
 - The EDID holds the serial number of the monitor, and the kernel command line holds disk UUIDs. That is why these capabilities are `personal`, and why every fixture is synthetic.
-- Do not run `diagnose` without `--host-root` in an agent session: the output would leave the machine.
+- Do not run `diagnose` without `--host-root` in an agent session, because the output leaves the machine.
 
 ## Stop and ask when
 

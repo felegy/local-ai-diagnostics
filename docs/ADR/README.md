@@ -1,15 +1,15 @@
 # Decisions
 
-All ADRs are **Proposed**. An ADR has to be Accepted before the milestone in the second column starts; the maintainer accepts it, an agent never does. The first slice of M0 prepares this for the rows M0 and M1. Milestones are in the [roadmap](../roadmap.md).
+All ADRs are Proposed. An ADR has to be Accepted before the milestone in the second column starts. The maintainer accepts it, and an agent never does. The first slice of M0 prepares this for the rows M0 and M1. Milestones are in the [roadmap](../roadmap.md).
 
 Where two ADRs overlap, the higher number is the more specific one and wins. The third column names the overlap, so that a pair is read and accepted together.
 
 | ADR | Needed by | Read together with |
 |---|---|---|
 | [0001](0001-ADR_dotnet_native_aot_primary_platform.md) .NET 10 Native AOT | M0 | 0023, 0036 |
-| [0002](0002-ADR_modular_monolith_compile_time_registration.md) Modular monolith | M1 | 0033; amended by 0044: a second executable from M7 on |
+| [0002](0002-ADR_modular_monolith_compile_time_registration.md) Modular monolith | M1 | 0033. Amended by 0044: a second executable from M7 on |
 | [0003](0003-ADR_capability_based_collectors.md) Capability-based collectors | M1 | 0034, 0039 |
-| [0004](0004-ADR_bubblewrap_isolation.md) Bubblewrap isolation | M3 | 0025; amended by 0043: no writable binds |
+| [0004](0004-ADR_bubblewrap_isolation.md) Bubblewrap isolation | M3 | 0025. Amended by 0043: no writable binds |
 | [0005](0005-ADR_privilege_separation.md) Privilege separation | M1 | 0044 |
 | [0006](0006-ADR_llama_cpp_inference_runtime.md) llama.cpp runtime | M4 | the official Qwen3-1.7B GGUF is Q8_0 only, see [verified facts](../architecture/verified-facts.md#inference) |
 | [0007](0007-ADR_advisory_local_llm.md) Advisory local model | M4 | 0024 |
@@ -33,12 +33,12 @@ Where two ADRs overlap, the higher number is the more specific one and wins. The
 | [0025](0025-ADR_capability_specific_sandbox_profiles.md) Sandbox profiles | M3 | 0004, 0043 |
 | [0026](0026-ADR_sandbox_security_verification.md) Sandbox verification | M3 | 0020 |
 | [0027](0027-ADR_host_integration_optional_sysmon.md) Optional SysMon | when a plan needs it | `sysmon-mcp --check` prints one JSON object and needs no socket: start there |
-| [0028](0028-ADR_developer_bundle_reuse_boundary.md) Reuse boundary | M0 | 0038; amended by 0043: the distribution's Bubblewrap first |
-| [0029](0029-ADR_repair_approval_and_snapshot_scope.md) Repair approval | M7 | 0044; a dry run exists only for declarative changes |
+| [0028](0028-ADR_developer_bundle_reuse_boundary.md) Reuse boundary | M0 | 0038. Amended by 0043: the distribution's Bubblewrap first |
+| [0029](0029-ADR_repair_approval_and_snapshot_scope.md) Repair approval | M7 | 0044. A dry run exists only for declarative changes |
 | [0030](0030-ADR_evidence_privacy_and_provenance.md) Evidence privacy | M2 | 0011 |
 | [0031](0031-ADR_offline_network_and_process_budget.md) Offline and process budgets | M3 | 0016 |
 | [0032](0032-ADR_reproducible_os_feedback_loop.md) OS feedback loop | M8 | 0015 |
-| [0033](0033-ADR_single_binary_multiple_roles.md) One binary, several roles | M1 | 0002. It asks for a separate process and security domain for the repair runner; 0044 goes further and makes it a program of its own |
+| [0033](0033-ADR_single_binary_multiple_roles.md) One binary, several roles | M1 | 0002. It asks for a separate process and security domain for the repair runner, and 0044 goes further and makes it a program of its own |
 | [0034](0034-ADR_protocol_semantics_transport_separation.md) Protocol apart from transport | M1 | 0003, 0039: one request and one result for all classes. Its socket tests apply only once an adapter uses a socket |
 | [0035](0035-ADR_generated_cli_and_explicit_dispatch.md) CLI metadata and dispatch | M0 | 0022. It says "evaluate": M0 writes down the result before it is accepted |
 | [0036](0036-ADR_aot_artifact_distribution_and_gates.md) AOT artifact and packaging | M0 | 0019, 0023 |

@@ -7,24 +7,26 @@
 
 ## Context
 
-The system needs auditable capabilities, not runtime assembly discovery.
+The system needs capabilities that a person can audit. It does not need to discover assemblies at run time.
 
 ## Decision
 
-One deployable C# orchestrator with document, capability, policy, execution, evidence, inference and reporting modules. Register built-in handlers explicitly at compile time. External collectors may be separately signed/pinned executables with declared contracts.
+Build one deployable C# orchestrator. It has modules for documents, capabilities, policy, execution, evidence, inference and reporting. Register the built-in handlers explicitly at compile time. An external collector may be a separate executable that is signed or pinned and has a declared contract.
 
 ## Consequences and risks
 
-New built-in collectors require a rebuild; explicit contracts improve reviewability.
+A new built-in collector requires a rebuild. Explicit contracts are easier to review.
 
 ## Alternatives considered
 
-Dynamic .NET plugins, microservices, generic agent framework.
+Dynamic .NET plugins, microservices, and a generic agent framework.
 
 ## Acceptance criteria
 
-Build without reflection-based discovery; tests prove unknown IDs fail closed; external executable paths cannot come from model output.
+- The build uses no discovery through reflection.
+- Tests prove that an unknown ID fails closed.
+- The path of an external executable cannot come from model output.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

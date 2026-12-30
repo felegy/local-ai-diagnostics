@@ -6,9 +6,9 @@ Documents that cross a trust boundary. The schemas are in [`schemas/`](../../sch
 
 - Field names are `snake_case`. Every document starts with `version`, an integer.
 - A reader accepts exactly the versions it knows. Unknown fields, duplicate fields, a wrong type or a wrong case are errors, never warnings.
-- Absent is not null. An optional field is left out; facts use `null` for "looked, but unknown", with a reason in `warnings`.
+- Absent is not null. Leave out an optional field that has no value. Facts use `null` for "looked, but unknown", with a reason in `warnings`.
 - An optional field may be added within a version. Every other change of what is accepted needs a new version and a migration note.
-- Validation says that a document is well formed. It never says that something is allowed; that is policy.
+- Validation says that a document is well formed. It never says that something is allowed. That is the task of policy.
 
 ### YAML profile
 
@@ -45,7 +45,7 @@ analysis:
 
 | Field | Rule |
 |---|---|
-| `diagnostic.id` | `[a-z0-9][a-z0-9-]{0,62}`. It becomes part of a directory name, so the check has to cover the whole string: in .NET `$` also matches before a final line break, use `\z` |
+| `diagnostic.id` | `[a-z0-9][a-z0-9-]{0,62}`. It becomes part of a directory name, so the check has to cover the whole string. In .NET `$` also matches before a final line break, so use `\z` |
 | `collect[]` | 1 to 10 steps, run in this order. A step may repeat with other parameters |
 | `collect[].tool` | an id from the registry. One unknown id rejects the whole plan |
 | `collect[].params` | checked against the parameter record of that capability |
@@ -71,7 +71,7 @@ Compiled in, printed by `collectors show`. It is the only source for the registr
 
 ### Request and result
 
-All three classes take the same request and give the same result, as C# types that do not know how the work was done ([ADR-0034](../ADR/0034-ADR_protocol_semantics_transport_separation.md)). For `native` this is a call, for the others an argument list and stdout. No collector uses a socket; if an adapter ever needs one, a connection is still no permission.
+All three classes take the same request and give the same result, as C# types that do not know how the work was done ([ADR-0034](../ADR/0034-ADR_protocol_semantics_transport_separation.md)). For `native` this is a call, for the others an argument list and stdout. No collector uses a socket. If an adapter ever needs one, a connection is still no permission.
 
 | Request | Result |
 |---|---|
@@ -136,7 +136,7 @@ For each run the core narrows `tool` and `evidence` to the ids that are allowed 
 
 ## Change set (draft for M7)
 
-Not frozen. The operations are chosen so that each has one place in the image repository; that makes the build export (M8) a translation instead of a guess.
+This contract is not frozen. Each operation has one place in the image repository, so the build export (M8) is a translation and not a guess.
 
 ```yaml
 version: 1
@@ -157,4 +157,4 @@ validate:
 | `enable_unit`, `disable_unit` | the `systemctl` line in `yip/90-finalize.yaml` | no |
 | `install_package` | `packages/NN-*.list` | only kernel and boot packages |
 | `dconf_default` | `overlay/etc/dconf/db/local.d/` | no |
-| `kernel_parameter` | `overlay/etc/default/grub.d/NN-*.cfg` | **yes**, through `update-grub` |
+| `kernel_parameter` | `overlay/etc/default/grub.d/NN-*.cfg` | yes, through `update-grub` |

@@ -7,24 +7,24 @@
 
 ## Context
 
-Native AOT library compatibility can regress after dependency updates.
+A dependency update can break the compatibility of a library with Native AOT.
 
 ## Decision
 
-Pin .NET SDK, NuGet lock and native toolchain; test published linux-x64 binary at each milestone; fail CI on unexplained AOT/trimming warnings; collect cold start, RSS, cgroup memory.
+Pin the .NET SDK, the NuGet lock file and the native toolchain. Test the published linux-x64 binary at each milestone. CI fails on AOT or trimming warnings that nobody explained. Collect cold start time, RSS and cgroup memory.
 
 ## Consequences and risks
 
-Longer CI builds and limited managed debugging.
+CI builds take longer, and managed debugging is limited.
 
 ## Alternatives considered
 
-Only JIT tests; publish at release time.
+Tests with JIT only, and a publish only at release time.
 
 ## Acceptance criteria
 
-Native executable passes unit/integration/E2E suite with recorded environment.
+The native executable passes the unit, integration and E2E tests, and the environment is recorded.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

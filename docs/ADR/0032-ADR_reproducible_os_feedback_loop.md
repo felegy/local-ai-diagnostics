@@ -7,15 +7,15 @@
 
 ## Context
 
-Successful repairs should not become undocumented drift.
+A successful repair must not become undocumented drift.
 
 ## Decision
 
-After verification, translate desired changes into reviewed Git-managed image configuration (Docker build, yip/LUKS2 integration), then rebuild and retest; do not blindly commit runtime diffs.
+After verification, translate the desired changes into image configuration that Git manages and a person reviews (Docker build, yip/LUKS2 integration). Then rebuild and test again. Do not commit runtime diffs blindly.
 
 ## Consequences and risks
 
-Some runtime changes are not declarative; migration requires review.
+Some runtime changes are not declarative. The migration requires a review.
 
 ## Alternatives considered
 
@@ -23,8 +23,8 @@ Treat snapshots as permanent configuration.
 
 ## Acceptance criteria
 
-Rebuild reproduces intended fix in disposable test environment.
+A rebuild reproduces the intended fix in a disposable test environment.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

@@ -13,9 +13,9 @@ ADR-0017 allows 1 MiB of output per collector. ADR-0006 gives the model a contex
 
 Each collector produces three layers:
 
-1. **Artifact:** the raw bytes, stored and hashed.
-2. **Facts:** typed, bounded JSON, made from the artifact by a pure parser.
-3. **Findings:** statements made by pure C# rules over facts. Each finding names its rule and its evidence.
+1. Artifact: the raw bytes, stored and hashed.
+2. Facts: typed, bounded JSON, made from the artifact by a pure parser.
+3. Findings: statements made by pure C# rules over facts. Each finding names its rule and its evidence.
 
 The report and the model read facts and findings, never raw artifacts. A quoted log line enters the facts cleaned of control and bidi characters, cut in length, and with a count of what was dropped. The prompt builder has a fixed budget: findings first, then facts in plan order, then a list of what did not fit.
 

@@ -1,6 +1,6 @@
 # LocalAI Diagnostics
 
-A diagnostic tool for one reproducible Ubuntu workstation. It takes a plan, collects evidence with registered read-only collectors, derives findings by rules, and writes a report. It works offline and without privileges. The operator decides what leaves the machine and what changes on it.
+LocalAI Diagnostics is a diagnostic tool for one reproducible Ubuntu workstation. The program is called `local-agent`. It reads a plan, collects evidence with registered read-only collectors, applies rules to derive findings, and writes a report. It works offline and without privileges. The operator decides what leaves the machine and what changes on it.
 
 **Status: design.** Nothing is implemented yet.
 
@@ -10,14 +10,16 @@ problem ─▶ Claude writes a plan ─▶ operator runs it ─▶ evidence, fin
                  └────────── reviewed, redacted export ◀────────┘
 ```
 
-| Read | For |
-|---|---|
-| [Review](docs/architecture/review.md) | what was decided, and what is still open: **start here** |
-| [Architecture](docs/architecture/overview.md) | parts, boundaries, sessions, repository |
-| [Contracts](docs/architecture/contracts.md), [command line](docs/architecture/cli.md) | the specification |
-| [Threat model](docs/security/threat-model.md) | what is protected, how, and what is not |
-| [Roadmap](docs/roadmap.md), [prompts](prompts/README.md) | milestones and their briefs |
-| [Decisions](docs/ADR/README.md) | the ADRs and when each is needed |
-| [Design questions](docs/architecture/design-questions.md), [verified facts](docs/architecture/verified-facts.md) | alternatives, and what was checked |
+Start with the review. The other documents give the details.
 
-The project has nothing to do with the inference server LocalAI. The program is called `local-agent`.
+| Document | Content |
+|---|---|
+| [Review](docs/architecture/review.md) | the decisions, and the questions that are still open |
+| [Architecture](docs/architecture/overview.md) | the parts, their boundaries, the sessions, and the repository |
+| [Contracts](docs/architecture/contracts.md), [command line](docs/architecture/cli.md) | the specification |
+| [Threat model](docs/security/threat-model.md) | what the design protects, how it does that, and what it does not protect |
+| [Roadmap](docs/roadmap.md), [prompts](prompts/README.md) | the milestones and their briefs |
+| [Decisions](docs/ADR/README.md) | the architecture decision records (ADRs), and when each one is necessary |
+| [Design questions](docs/architecture/design-questions.md), [verified facts](docs/architecture/verified-facts.md) | the alternatives, and the facts that we checked |
+
+The project has no connection with LocalAI, the inference server.

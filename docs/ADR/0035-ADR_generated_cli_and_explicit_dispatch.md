@@ -7,24 +7,27 @@
 
 ## Context
 
-Nkube contains generated command metadata, CommandActionDispatcher, CommandSupportPolicy and ICommandHandler. This provides an AOT-friendly way to keep help/completion and dispatch coherent.
+Nkube has generated command metadata, CommandActionDispatcher, CommandSupportPolicy and ICommandHandler. This way works well with AOT, and it keeps help, completion and dispatch consistent.
 
 ## Decision
 
-Evaluate build-time generated CLI metadata with explicit handler registration. Keep user-facing CLI command support separate from execution authorization. No reflection scanning or arbitrary command fallback for agent plans. Generate schema/metadata only from reviewed declarative sources.
+Evaluate CLI metadata that is generated at build time, with explicit registration of the handlers. Whether the CLI supports a command is separate from the authorization to execute something. Do not scan with reflection, and do not add a fallback that runs arbitrary commands for agent plans. Generate schemas and metadata only from declarative sources that a person reviewed.
 
 ## Consequences and risks
 
-Generation adds tooling and snapshot maintenance. Avoid importing Kubernetes-specific command grammar.
+Generation adds tooling, and the snapshots need maintenance. Avoid a command grammar that is specific to Kubernetes.
 
 ## Alternatives considered
 
-Reflection-driven discovery; mapping untrusted plan strings directly to shell.
+Discovery through reflection, and untrusted strings from a plan that go directly to a shell.
 
 ## Acceptance criteria
 
-Native AOT publish warning-free; generated help/completion snapshot tests; unsupported commands fail closed; handler-policy negative tests.
+- The Native AOT publish has no warnings.
+- Snapshot tests cover the generated help and completion.
+- Unsupported commands fail closed.
+- Negative tests cover the policy of the handlers.
 
 ## Verification boundary
 
-The supplied Nkube repository demonstrates an implementation pattern; this ADR does not assert LocalAI implementation, security validation, or broad feature parity. Nkube remains non-public; no proprietary code is included here.
+The Nkube repository that the maintainer supplied shows an implementation pattern. This ADR does not claim that LocalAI implements it, that its security was validated, or that the two projects have the same features. Nkube remains non-public, and this ADR includes no proprietary code.

@@ -7,24 +7,33 @@
 
 ## Context
 
-Nkube has kubectl capability matrices, fixture corpora and JIT versus Native AOT behavior comparisons. LocalAI has schemas, YAML scalar semantics, collectors and report output requiring comparable rigor.
+Nkube has capability matrices for kubectl, collections of fixtures, and comparisons between the behavior of JIT and Native AOT. LocalAI has schemas, YAML scalar semantics, collectors and report output that need comparable care.
 
 ## Decision
 
-Maintain deterministic fixture corpora and reference oracles: YAML/JSON parser parity against explicitly chosen profile, collector fixture contracts, report golden files, and JIT/AOT equivalence. Use negative and adversarial cases. Do not claim universal kubectl parity from bounded CRD POC results.
+Maintain deterministic collections of fixtures and these reference oracles:
+
+- Parity of the YAML and JSON parsers with an explicitly chosen profile
+- Fixture contracts for collectors
+- Golden files for reports
+- Equivalence of JIT and AOT
+
+Use negative and adversarial cases. Do not claim full parity with kubectl from the bounded results of the CRD POC.
 
 ## Consequences and risks
 
-Oracle fixtures must be versioned and reviewed; byte equality is not always semantic equality.
+The fixtures of an oracle must have versions and reviews. Equal bytes are not always equal semantics.
 
 ## Alternatives considered
 
-Unit tests only; undocumented compatibility assumptions.
+Unit tests only, and compatibility assumptions that nobody documented.
 
 ## Acceptance criteria
 
-CI runs corpus on published AOT binary; known divergences documented; performance and memory budgets recorded.
+- CI runs the collection on the published AOT binary.
+- Known differences are documented.
+- Performance and memory budgets are recorded.
 
 ## Verification boundary
 
-The supplied Nkube repository demonstrates an implementation pattern; this ADR does not assert LocalAI implementation, security validation, or broad feature parity. Nkube remains non-public; no proprietary code is included here.
+The Nkube repository that the maintainer supplied shows an implementation pattern. This ADR does not claim that LocalAI implements it, that its security was validated, or that the two projects have the same features. Nkube remains non-public, and this ADR includes no proprietary code.

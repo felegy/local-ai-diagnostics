@@ -7,24 +7,24 @@
 
 ## Context
 
-Nkube ADR-0001 chooses one executable for CLI, agent, tunnel and helper roles while warning that binary reuse must not merge privilege boundaries.
+Nkube ADR-0001 chooses one executable for the CLI, agent, tunnel and helper roles. It also warns that one binary for several roles must not merge the privilege boundaries.
 
 ## Decision
 
-Use one LocalAI Native AOT executable for CLI, diagnostics orchestration and optional narrowly scoped adapter roles where justified. Each role has a fixed entrypoint, explicit capability set and separate runtime identity where needed. The LLM runtime and privileged repair runner remain separate processes/security domains. Role selection never grants privileges.
+Use one Native AOT executable of LocalAI for the CLI and the diagnostics orchestration. Where it is justified, the same executable can have optional adapter roles with a narrow scope. Each role has a fixed entry point, an explicit set of capabilities and, where needed, a separate runtime identity. The LLM runtime and the privileged repair runner remain separate processes and security domains. The selection of a role never grants privileges.
 
 ## Consequences and risks
 
-One release identity simplifies packaging but increases code reachable in one artifact. Do not interpret multi-role as shared trust.
+One release identity simplifies packaging, but more code is reachable in one artifact. Several roles in one binary do not mean shared trust.
 
 ## Alternatives considered
 
-Separate executables for all roles; one long-running privileged daemon.
+Separate executables for all roles, and one privileged daemon that runs all the time.
 
 ## Acceptance criteria
 
-Tests prove invoking another role does not bypass policy; published binary exercises each supported role.
+Tests prove that the call of another role does not bypass the policy. The published binary exercises each supported role.
 
 ## Verification boundary
 
-The supplied Nkube repository demonstrates an implementation pattern; this ADR does not assert LocalAI implementation, security validation, or broad feature parity. Nkube remains non-public; no proprietary code is included here.
+The Nkube repository that the maintainer supplied shows an implementation pattern. This ADR does not claim that LocalAI implements it, that its security was validated, or that the two projects have the same features. Nkube remains non-public, and this ADR includes no proprietary code.

@@ -6,24 +6,24 @@
 
 ## Context
 
-Probabilistic model output is not a security decision or source of raw evidence.
+The output of a model is probabilistic. It is not a security decision and not a source of raw evidence.
 
 ## Decision
 
-Allow hypotheses, summaries and requests for registered collectors only. All requests pass deterministic policy validation. Never allow model-generated shell commands, file changes or privilege approvals.
+The local LLM may only give hypotheses, summaries and requests for registered collectors. A deterministic policy validates every request. Never allow shell commands, file changes or privilege approvals that a model generated.
 
 ## Consequences
 
-Core remains useful without AI; reasoning is constrained.
+The core is useful without AI. The reasoning of the model has limits.
 
 ## Alternatives considered
 
-Autonomous command-executing agent.
+An autonomous agent that runs commands.
 
 ## Acceptance criteria
 
-Disabling inference leaves collection and reporting functional.
+If inference is disabled, collection and reporting still work.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

@@ -7,24 +7,24 @@
 
 ## Context
 
-A network-capable developer sandbox and a local offline inference sandbox have different requirements.
+A developer sandbox with network access and a local sandbox for offline inference have different requirements.
 
 ## Decision
 
-Use `--unshare-net` and cleared environment for inference/collectors; enforce cgroup v2 CPU/memory/PIDs and time/output limits. Fail closed when required isolation unavailable.
+Use `--unshare-net` and a cleared environment for inference and collectors. Enforce cgroup v2 limits for CPU, memory and PIDs, and limits for time and output. If the required isolation is unavailable, fail closed.
 
 ## Consequences and risks
 
-Some system collectors need a separate host adapter; cgroup delegation must be verified.
+Some system collectors need a separate host adapter. The delegation of cgroups must be verified.
 
 ## Alternatives considered
 
-Only nftables UID filtering or `--unshare-cgroup-try`.
+Only UID filtering with nftables, or only `--unshare-cgroup-try`.
 
 ## Acceptance criteria
 
-Network-denial and resource-exhaustion tests on actual host.
+Tests on the actual host show that the network is denied and that resource exhaustion is stopped.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

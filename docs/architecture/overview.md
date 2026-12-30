@@ -1,6 +1,6 @@
 # Architecture
 
-LocalAI Diagnostics is one short-lived command line program that turns a plan into evidence, facts, findings and a report. It has no server, no database, no plugin loader and no network code. A local model is optional. Changes to the system are made by a separate root program that the operator starts.
+LocalAI Diagnostics is one short-lived command line program that turns a plan into evidence, facts, findings and a report. It has no server, no database, no plugin loader and no network code. A local model is optional. A separate root program, which the operator starts, makes changes to the system.
 
 Contents: [who decides what](#who-decides-what) · [trust boundaries](#trust-boundaries) · [pipeline](#diagnostic-pipeline) · [capabilities](#capabilities) · [modules](#modules) · [sessions](#sessions) · [budgets](#budgets) · [deployment](#deployment-on-the-image) · [repository](#repository)
 
@@ -8,10 +8,10 @@ Contents: [who decides what](#who-decides-what) · [trust boundaries](#trust-bou
 
 | | Decides | Sees | Can cause at most |
 |---|---|---|---|
-| **Core** (deterministic) | what is allowed, what is a fact | everything that was collected | read-only collection |
-| **Local model** | nothing | findings and facts within a token budget | a report section labelled as hypothesis; from M5 on a request that policy checks |
-| **Claude in the cloud** | nothing on the host | the text the operator exported | a plan or change set that the operator carries in |
-| **Operator** | consent, sharing, every change | everything | the only one who moves data out or changes the host |
+| Core (deterministic) | what is allowed, what is a fact | everything that was collected | read-only collection |
+| Local model | nothing | findings and facts within a token budget | a report section labeled as hypothesis. From M5 on also a request that policy checks |
+| Claude in the cloud | nothing on the host | the text the operator exported | a plan or change set that the operator carries in |
+| Operator | consent, sharing, every change | everything | the only one who moves data out or changes the host |
 
 Claude Code counts as cloud. An agent that develops this project must not run it against the live host or read the session store, because its context leaves the machine. It works with fixture roots. See [CLAUDE.md](../../CLAUDE.md).
 
@@ -68,25 +68,25 @@ flowchart TD
   llm -.->|hypotheses| report
 ```
 
-- `validate` runs the first two steps and prints the resolved plan: what would run, what it reads, how sensitive it is.
-- Collectors run in plan order, one at a time. There is no dependency graph and no parallelism; both would cost determinism and save almost nothing.
+- `validate` runs the first two steps and prints the resolved plan: what will run, what it reads, and how sensitive it is.
+- Collectors run in plan order, one at a time. There is no dependency graph and no parallelism, because both cost determinism and save almost nothing.
 - Artifacts are never changed. Facts, findings and the report can be rebuilt from them, byte for byte.
 - A failed collector does not stop the session. It becomes an entry under "Not collected", and the outcome is `partial`.
 
 ## Capabilities
 
-The brief names 23. M1 has three; the others are added when a real problem needs them, with the `add-collector` skill. Classes are defined in [ADR-0039](../ADR/0039-ADR_collector_execution_classes.md).
+The brief names 23. M1 has three. If a real problem needs another one, add it with the `add-collector` skill. Classes are defined in [ADR-0039](../ADR/0039-ADR_collector_execution_classes.md).
 
 | Capability | Class | Source | As the desktop user | Sensitivity | From |
 |---|---|---|---|---|---|
-| `system.kernel` | native | `/proc/sys/kernel/*`, `/etc/os-release`, `/proc/cmdline` | yes | personal: LUKS and filesystem UUIDs | **M1** |
-| `graphics.drm_connectors` | native | `/sys/class/drm/card*-*/` | yes | low | **M1** |
-| `graphics.edid` | native | `/sys/class/drm/card*-*/edid` | yes | personal: monitor serial number | **M1** |
+| `system.kernel` | native | `/proc/sys/kernel/*`, `/etc/os-release`, `/proc/cmdline` | yes | personal: LUKS and filesystem UUIDs | M1 |
+| `graphics.drm_connectors` | native | `/sys/class/drm/card*-*/` | yes | low | M1 |
+| `graphics.edid` | native | `/sys/class/drm/card*-*/edid` | yes | personal: monitor serial number | M1 |
 | `graphics.driver` | native | `/sys/class/drm/card*/device`, `/sys/module/i915/parameters` | mostly, some parameters are root-only | low | M3 |
 | `graphics.display_modes` | native | DRM get ioctls on `/dev/dri/card*` | for the user at the screen | low | M3 |
-| `logs.kernel`, `logs.drm`, `logs.systemd` | sandboxed | `journalctl` on the journal files | **no**, see [decision 3](review.md#decisions-for-the-maintainer) | personal | M3 |
+| `logs.kernel`, `logs.drm`, `logs.systemd` | sandboxed | `journalctl` on the journal files | no, see [decision 3](review.md#decisions-for-the-maintainer) | personal | M3 |
 | `system.mounts` | native | `/proc/self/mountinfo` | yes | personal | M3 |
-| `system.memory`, `system.cpu`, `system.hardware` | native | `/proc`, `/sys` | yes; serial numbers are root-only | low | on demand |
+| `system.memory`, `system.cpu`, `system.hardware` | native | `/proc`, `/sys` | yes, but serial numbers are root-only | low | on demand |
 | `system.boot` | native | `/sys/firmware/efi`, `/proc/cmdline` | mostly | personal | on demand |
 | `system.services` | host | `systemctl` over the system bus | yes | personal | on demand |
 | `session.display_server` | native | session variables | yes | low | on demand |
@@ -99,9 +99,9 @@ SysMon (ADR-0027) can become a `host` capability through `sysmon-mcp --check`, w
 
 ## Modules
 
-One executable for everything that runs without privileges ([ADR-0033](../ADR/0033-ADR_single_binary_multiple_roles.md)). It has one role today, the command line. An adapter role would get a fixed entry point and its own list of capabilities; no role grants a right. The model and the repair helper are separate processes, as ADR-0033 asks, and separate programs ([ADR-0044](../ADR/0044-ADR_change_transaction_and_repair_helper.md)).
+One executable does everything that runs without privileges ([ADR-0033](../ADR/0033-ADR_single_binary_multiple_roles.md)). It has one role today, the command line. If there is ever an adapter role, it gets a fixed entry point and its own list of capabilities. No role grants a right. The model and the repair helper are separate processes, as ADR-0033 asks, and separate programs ([ADR-0044](../ADR/0044-ADR_change_transaction_and_repair_helper.md)).
 
-One project, one namespace per module. A unit test reads the sources and enforces the last column.
+There is one project, with one namespace per module. A unit test reads the sources and enforces the last column.
 
 | Module | Does | From | Must not |
 |---|---|---|---|
@@ -109,7 +109,7 @@ One project, one namespace per module. A unit test reads the sources and enforce
 | `Documents` | strict YAML and JSON, contract types, limits | M1 | touch the file system |
 | `Policy` | registry lookup, limits, sensitivity, resolved plan | M1 | read anything from a plan as permission |
 | `Capabilities` | descriptors, native collectors, parsers | M1 | read a path that is not declared |
-| `Host` | root-prefixed reader; from M3 the only place that starts processes | M1 | use a shell, `PATH` or the inherited environment |
+| `Host` | root-prefixed reader. From M3 the only place that starts processes | M1 | use a shell, `PATH` or the inherited environment |
 | `Evidence` | session directory, states, hashes | M1 | change an artifact |
 | `Findings` | rules over facts | M1 | read files or the clock |
 | `Reports` | Markdown from stored data | M1 | read the clock or the live host |
@@ -142,7 +142,7 @@ stateDiagram-v2
   Completed --> [*]
 ```
 
-The session directory is created after the consent, so a refused plan leaves nothing behind. `Completed` carries an outcome: `complete` or `partial`. An interrupted diagnostic session is not resumed. Collection is cheap and read-only, so a new session is simpler and has consistent timestamps; the partial evidence stays readable. Change sessions have their own states, see [ADR-0044](../ADR/0044-ADR_change_transaction_and_repair_helper.md).
+The session directory is created after the consent, so a refused plan leaves nothing behind. `Completed` carries an outcome: `complete` or `partial`. An interrupted diagnostic session is not resumed. Collection is cheap and read-only, so a new session is simpler and has consistent timestamps. The partial evidence stays readable. Change sessions have their own states, see [ADR-0044](../ADR/0044-ADR_change_transaction_and_repair_helper.md).
 
 ```
 ~/.local/state/local-agent/sessions/20261230T101502Z-hdmi-resolution-7f3a/     0700
@@ -160,7 +160,7 @@ The session directory is created after the consent, so a refused plan leaves not
   export/                 M2: reviewed text, review record, local pseudonym table
 ```
 
-Files are written to a temporary name, flushed and renamed. Hashes show a change; they do not prove who made the files. The store is in `@home`, so it survives a rollback of the root file system.
+Files are written to a temporary name, flushed and renamed. Hashes show a change, but they do not prove who made the files. The store is in `@home`, so it survives a rollback of the root file system.
 
 ## Budgets
 
@@ -211,6 +211,6 @@ tests/host/                   checks that need the real system, started by a per
 tests/vm/                     checks that write to the system, only in a VM
 ```
 
-The brief proposes eleven source directories plus `config/{agents,prompts,policies}`. One project is enough: the modules share one release and one trust level, and separate assemblies would add nothing but project files. Prompt templates for the local model are embedded resources, because they are part of the tested behaviour.
+The brief proposes eleven source directories plus `config/{agents,prompts,policies}`. One project is enough: the modules share one release and one trust level, and separate assemblies add nothing but project files. Prompt templates for the local model are embedded resources, because they are part of the tested behavior.
 
 Build conventions follow [sysmon-mcp](https://github.com/felegy/sysmon-mcp) (same author, MIT): exact SDK in `global.json`, central package versions, lock files, warnings as errors, xUnit v3, fixture roots, an integration script against the published binary. Its `ProcFs`, `SystemCommand`, `MountInfoParser` and `JournalAccess` can be ported.

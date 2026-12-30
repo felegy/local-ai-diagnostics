@@ -10,20 +10,20 @@ Logs and configuration may contain personal or security-sensitive data.
 
 ## Decision
 
-Classify and assist redaction of usernames, hosts, IP/MAC, serials, email, secrets, keys and paths. Preserve raw and sanitized variants separately, require explicit human review, and never upload automatically.
+Classify usernames, hosts, IP and MAC addresses, serial numbers, email addresses, secrets, keys and paths, and help the user to redact them. Keep the raw and the sanitized variant separately. Require an explicit review by a person. Never upload automatically.
 
 ## Consequences
 
-Review effort remains; automatic redaction is not a guarantee.
+The review still takes effort. Automatic redaction is not a guarantee.
 
 ## Alternatives considered
 
-Automatic cloud submission.
+Automatic submission to the cloud.
 
 ## Acceptance criteria
 
-No diagnostic path initiates outbound uploads.
+No diagnostic path starts an upload.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

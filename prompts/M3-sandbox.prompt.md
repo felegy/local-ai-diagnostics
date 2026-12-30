@@ -53,17 +53,17 @@ Tests: endless output on both pipes, no output, a child that ignores SIGTERM, a 
 
 - `logs.kernel` and `logs.drm`: `journalctl` with a fixed template (`--directory`, `--system`, current boot, JSON, a line limit), journal directory and machine id bound read-only.
 - Keep time, priority, unit or subsystem and message. The message field is not always a string: null when it is too long, a list of numbers when it is not printable UTF-8, a list of strings when the field repeats. `logs.drm` filters in our parser, not with a pattern from the plan.
-- Without access the record is `denied` with the fix as decided in decision 3. The sign is exit code 1 with "insufficient permissions" on stderr, and it only comes with `--system`. Without that option JSON output hides the refusal: exit code 0 and no message. `JournalAccess` in sysmon-mcp knows this message; the other notice it looks for is never printed with JSON.
+- Without access the record is `denied` with the fix as decided in decision 3. The sign is exit code 1 with "insufficient permissions" on stderr, and it only comes with `--system`. Without that option JSON output hides the refusal: exit code 0 and no message. `JournalAccess` in sysmon-mcp knows this message. The other notice it looks for is never printed with JSON.
 - No kernel line at all for the running boot is `failed` with a reason, never "no messages": every boot logs something.
 - If decision 3 is "file from the operator": `diagnose --attach logs.kernel=FILE`, `origin: operator`, same parser.
 
 ### 3.5 More native capabilities
 
-`graphics.driver`, `graphics.display_modes` (DRM get ioctls; whoever opens the card while no compositor runs becomes master, so give that role up at once), `system.mounts`. Take first what `docs/first-loop.md` asked for. Use the `add-collector` skill for each, one pull request per capability.
+`graphics.driver`, `graphics.display_modes` (DRM get ioctls. Whoever opens the card while no compositor runs becomes master, so give that role up at once), `system.mounts`. Take first what `docs/first-loop.md` asked for. Use the `add-collector` skill for each, one pull request per capability.
 
 ### 3.6 In a VM
 
-Run L3 in the QEMU harness of the image repository, so that it can be repeated without the laptop. Propose the needed hook there as a patch; do not push to that repository.
+Run L3 in the QEMU harness of the image repository, so that it can be repeated without the laptop. Propose the needed hook there as a patch. Do not push to that repository.
 
 A smaller way was enough for the checks of 2026-12-30: a root file system made with `mmdebstrap` from the 26.04 archive, booted with its own kernel in QEMU, also without KVM. Profile, label and task limit behaved as on the laptop. Try it for CI before the image harness.
 

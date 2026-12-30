@@ -11,20 +11,20 @@ Cloud plans, collector output and model output are untrusted data.
 
 ## Decision
 
-Version each plan, tool request, evidence and report schema. Parse under size and depth bounds; reject duplicate keys and unknown execution fields. Typed immutable metadata + dynamic JsonNode payloads.
+Give each schema a version: plan, tool request, evidence and report. Parse within limits for size and depth. Reject duplicate keys and unknown execution fields. Metadata is typed and immutable, and payloads are dynamic JsonNode values.
 
 ## Consequences and risks
 
-Compatibility requires explicit migrations; rejects ambiguous documents.
+Compatibility requires explicit migrations. The parser rejects ambiguous documents.
 
 ## Alternatives considered
 
-Free-form instructions and permissive schema.
+Free-form instructions, and a permissive schema.
 
 ## Acceptance criteria
 
-Malformed, oversized and unknown-version documents fail before execution.
+A document that is malformed, too large or of an unknown version fails before execution.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

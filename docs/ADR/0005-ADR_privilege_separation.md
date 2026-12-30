@@ -6,24 +6,24 @@
 
 ## Context
 
-Diagnostic reads and system modifications require different authority.
+Diagnostic reads and changes to the system need different authority.
 
 ## Decision
 
-Run orchestrator unprivileged. Gate privileged collectors and repairs through narrowly scoped explicit authorization; never run the LLM as root. Do not require a persistent root daemon for MVP.
+Run the orchestrator without privileges. Privileged collectors and repairs need an explicit authorization with a narrow scope. Never run the LLM as root. The MVP does not require a persistent root daemon.
 
 ## Consequences
 
-Reduced blast radius; some host observations may be unavailable without approval.
+A fault can do less damage. Some observations of the host may be unavailable without approval.
 
 ## Alternatives considered
 
-sudo for the entire agent.
+`sudo` for the entire agent.
 
 ## Acceptance criteria
 
-MVP collectors run unprivileged and privileged requests cannot be silently escalated.
+The MVP collectors run without privileges, and a request cannot gain privileges silently.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

@@ -6,24 +6,24 @@
 
 ## Context
 
-Cloud-proposed scripts are untrusted and can alter the host.
+Scripts that the cloud proposes are untrusted, and they can alter the host.
 
 ## Decision
 
-Separate inspect, prepare, authorize, snapshot, apply, validate and compare. Hash artifacts; require explicit approval and privilege boundary. Prefer typed declarative changes when feasible; arbitrary scripts are higher risk.
+Keep these steps separate: inspect, prepare, authorize, snapshot, apply, validate and compare. Hash the artifacts. Require explicit approval and a privilege boundary. Prefer typed declarative changes when they are feasible, because arbitrary scripts have a higher risk.
 
 ## Consequences
 
-Safer workflow with more deliberate operator steps.
+The workflow is safer, and the operator has more deliberate steps.
 
 ## Alternatives considered
 
-Automatically running cloud-provided scripts.
+Automatic execution of scripts from the cloud.
 
 ## Acceptance criteria
 
-No repair executes without explicit human authorization.
+No repair runs without explicit authorization by a person.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

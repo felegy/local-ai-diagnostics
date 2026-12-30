@@ -5,9 +5,9 @@ description: Create, change or debug the Bubblewrap profiles and resource limits
 
 # Sandbox profiles
 
-The profiles and their invariants are in `docs/security/threat-model.md#sandbox-profiles`, the measured behaviour in `docs/architecture/verified-facts.md#sandbox`. The argument builder in module `Sandbox` is the only place that knows them.
+The profiles and their invariants are in `docs/security/threat-model.md#sandbox-profiles`, the measured behavior in `docs/architecture/verified-facts.md#sandbox`. The argument builder in module `Sandbox` is the only place that knows them.
 
-## Never
+## Never use
 
 - a writable bind, `--bind /`, `--ro-bind / /`, `/run`, `/run/user`, a home directory, all of `/etc`, `/dev` from the host
 - a mount destination below another bind. This keeps CVE-2026-87766 out of reach, which Ubuntu's build of Bubblewrap still has
@@ -27,7 +27,7 @@ The profiles and their invariants are in `docs/security/threat-model.md#sandbox-
 |---|---|
 | "No such file" for a program that exists | missing loader: `/lib64`, or a library outside `/usr` |
 | Empty or strange values, no error | the value belongs to the namespace: mounts, processes, network, hostname. Make it `native` |
-| "Read-only file system" | it wants a cache or state directory. Look for an option; `/tmp` is the only place |
+| "Read-only file system" | It wants a cache or state directory. Look for an option. `/tmp` is the only place |
 | Permission denied on a bound file | the user cannot read it outside either. Group rights survive the user namespace, new rights do not appear |
 | `setting up uid map: Permission denied` | AppArmor: `/usr/bin/bwrap` without its profile, or another binary |
 | Exit code 137 that we did not cause | memory limit of the scope. earlyoom and the operator can do the same, so the record does not claim it |

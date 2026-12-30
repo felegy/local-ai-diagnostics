@@ -6,24 +6,24 @@
 
 ## Context
 
-Existing @, @home and @flatpak architecture already provides rollback.
+The existing architecture with @, @home and @flatpak already provides rollback.
 
 ## Decision
 
-Discover actual mount/subvolume layout; validate snapshot targets, create and record pre-change snapshots, associate with sessions. Respect persistent subvolumes and record external state not captured by @. No automatic destructive rollback initially.
+Discover the actual layout of mounts and subvolumes. Validate the targets of a snapshot. Create and record snapshots before a change, and link them to the session. Respect persistent subvolumes, and record external state that @ does not contain. At first, there is no automatic destructive rollback.
 
 ## Consequences
 
-Compatible with current recovery model; root snapshots are not complete system snapshots.
+The design is compatible with the current recovery model. A snapshot of the root is not a snapshot of the complete system.
 
 ## Alternatives considered
 
-Independent snapshot scheme or automatic rollback.
+An independent snapshot scheme, and automatic rollback.
 
 ## Acceptance criteria
 
-Snapshot operations preserve existing deployment and recovery semantics.
+Snapshot operations preserve the existing semantics of deployment and recovery.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.

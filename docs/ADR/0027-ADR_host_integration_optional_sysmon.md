@@ -7,24 +7,24 @@
 
 ## Context
 
-An existing Native AOT SysMon MCP exposes read-only host telemetry via Unix socket, bridged to devcontainers.
+SysMon MCP is an existing Native AOT program. It gives read-only host telemetry through a Unix socket, and a bridge makes the telemetry available in devcontainers.
 
 ## Decision
 
-Treat SysMon as an optional versioned evidence adapter, not a mandatory service or implicit permission grant. Expose only a narrowly authorized socket and operations; keep diagnostics functional without it.
+Treat SysMon as an optional, versioned evidence adapter. It is not a mandatory service, and it does not grant any permission implicitly. Expose only one socket and only the operations that are narrowly authorized. Diagnostics must work without it.
 
 ## Consequences and risks
 
-Socket availability and authentication must be validated; no blanket `/run/user` bind.
+The availability of the socket and its authentication must be validated. Do not bind all of `/run/user`.
 
 ## Alternatives considered
 
-Embed SysMon or mount whole runtime dir.
+Embed SysMon, or mount the whole runtime directory.
 
 ## Acceptance criteria
 
-With/without integration tests; unauthorized socket access denied.
+Integration tests pass with and without SysMon. Unauthorized access to the socket is denied.
 
 ## Evidence and limitations
 
-These are proposed LocalAI design decisions. Existing SysMon MCP, private Kubernetes CRD POC, and `hvg-aidev-os-image` ai-code sources establish reusable patterns, **not** proof of LocalAI end-to-end security. Private code must not be copied into this repository without permission.
+This ADR is a proposal for the design of LocalAI. SysMon MCP, the private Kubernetes CRD POC and the ai-code sources of `hvg-aidev-os-image` show patterns that can be reused. They do not prove the end-to-end security of LocalAI. Do not copy private code into this repository without permission.

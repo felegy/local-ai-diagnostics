@@ -2,7 +2,7 @@
 
 **Objective:** Show on a VM and on the target that the whole way works, with one problem that has no repair and one that has.
 
-**Needs:** M2, M8; with M4 if it was kept
+**Needs:** M2, M8, and also M4 if it was kept
 
 ## Scenario A: the display
 
@@ -20,7 +20,7 @@ This scenario passes when the report proves the right one, and when neither Clau
 
 In a VM made from the image. Swap is zram, but the kernel still uses its defaults for disks (`vm.page-cluster` is 3, `vm.swappiness` is 60), because the image sets neither. That is a real gap, it is harmless, and it can be measured before and after.
 
-Problem description → plan → `diagnose` (`system.memory`, with both values and the swap devices as facts; add the capability first if it does not exist) → export → change set by Claude with one `write_file` for `/etc/sysctl.d/` → `change prepare` → `local-agent-apply` → restart → the `validate:` steps show the new values → `change diff` shows this one file → `change export` → patch for the image repository → new image → the values are right without the change set.
+Problem description → plan → `diagnose` (`system.memory`, with both values and the swap devices as facts. Add the capability first if it does not exist) → export → change set by Claude with one `write_file` for `/etc/sysctl.d/` → `change prepare` → `local-agent-apply` → restart → the `validate:` steps show the new values → `change diff` shows this one file → `change export` → patch for the image repository → new image → the values are right without the change set.
 
 Then once more with a fault: the change set has a wrong value, validation fails, the operator rolls back, the record is still there, and the next plan explains why.
 

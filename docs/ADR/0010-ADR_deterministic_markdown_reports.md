@@ -6,24 +6,24 @@
 
 ## Context
 
-Users must distinguish measured facts from model hypotheses.
+Users must be able to tell measured facts from hypotheses of the model.
 
 ## Decision
 
-Generate Markdown from structured evidence in C#, labeling verified observations, raw evidence references, LLM hypotheses, missing data, failures and privacy warnings. Never let the LLM rewrite evidence.
+Generate Markdown from structured evidence in C#. Label verified observations, references to raw evidence, LLM hypotheses, missing data, failures and privacy warnings. Never let the LLM rewrite evidence.
 
 ## Consequences
 
-Repeatable reports; templates need maintenance.
+Reports are repeatable. The templates need maintenance.
 
 ## Alternatives considered
 
-Free-form model-authored evidence reports.
+Evidence reports that the model writes in free form.
 
 ## Acceptance criteria
 
-Report regeneration works without model inference.
+The program can generate a report again without model inference.
 
 ## Review notes
 
-Validate this proposed decision against the actual Ubuntu 26.04-based build, LUKS2/Yip integration, host security policy and Btrfs layout before marking it Accepted. Changes require a superseding ADR.
+Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.
