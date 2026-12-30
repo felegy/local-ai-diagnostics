@@ -291,3 +291,8 @@ Start with architecture, not production code. Summarize the project, identify co
 Clearly separate deterministic collection, local LLM reasoning, cloud Claude reasoning, and human-controlled changes.
 
 End with recommended architecture, critical decisions, open questions, MVP scope, and concrete next steps. Do not begin implementation until reviewed.
+
+
+## Nkube-informed architecture addendum (ADRs 0033-0038)
+
+The maintainer supplied the non-public Nkube repository as architectural evidence, not reusable source or a required dependency. Consider Nkube ADR-0001 single executable with multiple runtime roles, ADR-0003 RID-specific Native AOT packaging, ADR-0004 protocol/transport separation, explicit CLI handler dispatch and support policy, and fixture/oracle-based JIT versus AOT verification. Keep LocalAI roles separated by privilege; capability authorization is independent of CLI dispatch or socket access. Do not introduce remote tunnels, Kubernetes semantics or shared infrastructure packages by default. Do not copy Nkube code or test PKI into this repository. See LocalAI ADR-0033 through ADR-0038.
