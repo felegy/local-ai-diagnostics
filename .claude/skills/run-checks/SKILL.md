@@ -5,14 +5,15 @@ description: Build and test LocalAI Diagnostics the way CI does, including the N
 
 # Run the checks
 
-The build exists from M0, slice 0.3, on. Before that only documents and scripts can be checked. Needs the exact SDK of `global.json`,
-`clang`, `zlib1g-dev`, `jq`, `strace` and `shellcheck`. The `Brewfile` installs a part of them and says where the others come from.
-From the repository root:
+The checks need the exact SDK of `global.json`, `clang`, `zlib1g-dev`, `jq`, `strace` and `shellcheck`. How to install the SDK and
+which variables to set: `docs/development.md`. The `Brewfile` installs a part of the tools and says where the others come from.
+`tests/integration.sh` comes with M0, slice 0.4. Until then, skip its line and `tests/*.sh`. From the repository root:
 
 ```bash
 dotnet build -c Release
 dotnet test -c Release --no-build
-dotnet publish src/LocalAgent/LocalAgent.csproj -c Release -r linux-x64 -o out/
+dotnet publish src/LocalAgent -c Release -r linux-x64 -o out
+git diff --exit-code -- '**/packages.lock.json'
 bash tests/integration.sh out/local-agent
 shellcheck -S style eng/*.sh eng/git-hooks/* tests/*.sh
 ```
