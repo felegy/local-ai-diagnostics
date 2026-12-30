@@ -16,7 +16,7 @@ In: decisions, host facts, build, CI, `--version` and `--help`. Out: any feature
 
 ### 0.1 Decisions
 
-- The maintainer accepts or changes the ADRs that M0 and M1 need, except ADR-0035. That one waits for its evaluation in slice 0.3. An agent prepares the edit and never sets `Accepted` itself.
+- The maintainer accepts or changes the ADRs that M0 and M1 need, except ADR-0035. That one waited for its evaluation in slice 0.3, and the maintainer accepted it on 2026-12-30. An agent prepares the edit and never sets `Accepted` itself.
 - Add `LICENSE` as decided.
 
 ### 0.2 Host facts
@@ -32,7 +32,7 @@ In: decisions, host facts, build, CI, `--version` and `--help`. Out: any feature
 - `tests/LocalAgent.Tests` with xUnit v3 on Microsoft.Testing.Platform.
 - YamlDotNet as the only run-time package, pinned, license noted in `docs/licences.md`.
 - One static command table with explicit handlers, `local-agent --version` (with the commit) and `--help` made from the table, with a snapshot test. An unknown command or option ends with code 2.
-- Evaluate this table against generated CLI metadata, and write the result into ADR-0035. State on 2026-12-30: written. The ADR proposes the table and says when to look at a generator again. The maintainer decides on the ADR in the same pull request.
+- Evaluate this table against generated CLI metadata, and write the result into ADR-0035. State on 2026-12-30: written. The ADR chooses the table and says when to look at a generator again. The maintainer accepted the ADR on 2026-12-30.
 
 ### 0.4 Gates
 

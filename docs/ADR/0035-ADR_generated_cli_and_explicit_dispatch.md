@@ -1,6 +1,6 @@
 # ADR-0035: Static Command Table and Explicit Handler Dispatch
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Scope:** LocalAI Diagnostics; Nkube-informed architecture
 - **Evidence:** Nkube src/Nkube.Cli/Dispatching/*, Program.cs, command-generation artifacts.
