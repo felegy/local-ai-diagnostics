@@ -10,7 +10,9 @@ internal static class ForeignText
 
     /// <summary>
     /// Keeps printable ASCII and writes every other UTF-16 unit as \uXXXX. So no control sequence, line break or
-    /// right-to-left override reaches the terminal. A long text is cut.
+    /// right-to-left override reaches the terminal. The quote is written as \u0027, because a message puts the text between
+    /// quotes and the text must not end them. A backslash is doubled, so that the text cannot fake such a form. A long text
+    /// is cut.
     /// </summary>
     public static string ForTerminal(string text)
     {
@@ -21,7 +23,7 @@ internal static class ForeignText
             {
                 shown.Append(@"\\");
             }
-            else if (c is >= ' ' and <= '~')
+            else if (c is >= ' ' and <= '~' && c != '\'')
             {
                 shown.Append(c);
             }
