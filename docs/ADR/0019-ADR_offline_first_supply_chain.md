@@ -10,7 +10,7 @@ Runtime must be network-independent and reproducible.
 
 ## Decision
 
-Pin Cargo.lock, reviewed llama.cpp revision and model checksums; record licenses and artifact versions. Acquire dependencies at build time, never at diagnostic runtime; disable telemetry and auto-updates.
+Pin `global.json`, `packages.lock.json`, a reviewed llama.cpp revision and model checksums; record licenses and artifact versions. Acquire dependencies at build time, never at diagnostic runtime; disable telemetry and auto-updates.
 
 ## Consequences
 

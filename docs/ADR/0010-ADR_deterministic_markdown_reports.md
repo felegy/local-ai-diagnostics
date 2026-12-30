@@ -10,7 +10,7 @@ Users must distinguish measured facts from model hypotheses.
 
 ## Decision
 
-Generate Markdown from structured evidence in Rust, labeling verified observations, raw evidence references, LLM hypotheses, missing data, failures and privacy warnings. Never let the LLM rewrite evidence.
+Generate Markdown from structured evidence in C#, labeling verified observations, raw evidence references, LLM hypotheses, missing data, failures and privacy warnings. Never let the LLM rewrite evidence.
 
 ## Consequences
 
