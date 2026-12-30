@@ -19,6 +19,7 @@ Use `/usr/bin/bwrap`, by absolute path, after checking that it belongs to root a
 2. Every mount destination lies on that tmpfs, never below another bind.
 3. No writable bind mounts. Output leaves through stdout and stderr only.
 4. No nested user namespaces, no capabilities, a new session, a cleared environment.
+5. Every argument reaches the program as it was built: no shell, and `systemd-run` with `--expand-environment=no`.
 
 If the host lacks the AppArmor profile or a profile cannot keep the invariants, use a pinned build of at least 0.12.0 with an AppArmor profile derived from Ubuntu's, never `flags=(unconfined)`.
 
@@ -36,4 +37,4 @@ Tests check the invariants on the generated argument list. Negative tests pass o
 
 ## Evidence and limitations
 
-Package versions, the shipped AppArmor profile and the changelog were read from the Ubuntu archive on 2026-12-30. The label itself is not verified: it needs a host with AppArmor.
+Package versions, the shipped AppArmor profile and the changelog were read from the Ubuntu archive on 2026-12-30. On the laptop the label of a sandboxed program is `bwrap//&unpriv_bwrap (enforce)`, with no capabilities ([host facts](../host-facts.md)). Invariant 5 comes from a test in a VM with the same versions: without the option a bind path with `${HOME}` in its name bound another directory.

@@ -30,15 +30,20 @@ The profiles and their invariants are in `docs/security/threat-model.md#sandbox-
 | "Read-only file system" | it wants a cache or state directory. Look for an option; `/tmp` is the only place |
 | Permission denied on a bound file | the user cannot read it outside either. Group rights survive the user namespace, new rights do not appear |
 | `setting up uid map: Permission denied` | AppArmor: `/usr/bin/bwrap` without its profile, or another binary |
-| Killed without a message | memory or task limit of the scope: `systemctl --user status`, `memory.events` |
+| Exit code 137 that we did not cause | memory limit of the scope. earlyoom and the operator can do the same, so the record does not claim it |
+| "Cannot fork" | task limit of the scope. Nothing is killed |
+| An argument or path arrives changed, empty or as several | `systemd-run` without `--expand-environment=no` rewrites every `$` |
+| Exit code 1, and it is not clear from whom | `systemd-run`, `bwrap` and the program all use it. Try the same chain with `/usr/bin/true` |
 | Hangs | it waits for stdin or a terminal. Stdin is closed or carries the seccomp filter |
 
 ## Limits
 
 - Order: `systemd-run --user --scope` with the limits, then `bwrap`, then the program. The scope starts the program in place, so our child is `bwrap`, and killing it ends the whole PID namespace.
+- `--expand-environment=no` always. It is what keeps the arguments as they were built.
 - `MemorySwapMax=0` always. Swap is zram here, so swapped memory is still memory.
+- `OOMPolicy=kill` always. The default ends with 143 or 137 by chance, and `continue` lets a pipeline go on without one of its parts.
 - File pages count against `MemoryMax`. For the model this includes the model file.
-- The user manager delegates `cpu`, `memory` and `pids`, not `io` and `cpuset`.
+- Rely on `cpu`, `memory` and `pids` only. The laptop also has `io` and `cpuset`, a plain installation does not.
 
 ## Seccomp
 

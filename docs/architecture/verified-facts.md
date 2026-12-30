@@ -1,30 +1,38 @@
 # Verified facts
 
-What was checked before the design was fixed, on 2026-12-30. Use these instead of guessing, and check a line again when its version changes. "Prototype" is a throwaway program that is not in this repository. It ran in a cloud VM (Ubuntu 24.04, 2 vCPUs), not on the target.
+What was checked before the design was fixed, on 2026-12-30. Use these instead of guessing, and check a line again when its version changes.
+
+- **Laptop** is the target. Its results are in [host facts](../host-facts.md), the output of `eng/host-facts.sh`.
+- **Test VM** is a throwaway Ubuntu 26.04 in QEMU with the same versions of kernel, systemd, glibc and Bubblewrap as the laptop. It is not in this repository.
+- **Prototype** is a throwaway program that is not in this repository. It ran in a cloud VM (Ubuntu 24.04, 2 vCPUs).
 
 ## Target system
 
-Sources: the Ubuntu 26.04 archive and the image repository [laptop-custom-ubuntu-26](https://github.com/felegy/laptop-custom-ubuntu-26) at `f670880`.
+Sources: the laptop, the Ubuntu 26.04 archive and the image repository [laptop-custom-ubuntu-26](https://github.com/felegy/laptop-custom-ubuntu-26) at `f670880`.
 
 | Fact | Affects |
 |---|---|
 | The disk is LUKS2 with the Btrfs subvolumes `@`, `@home`, `@log` (`/var/log`), `@flatpak` (`/var/lib/flatpak`), `@snapshots` (`/.snapshots`). `/boot` is ext4 and the ESP is vfat: no snapshot contains them | snapshots, change records |
 | `workstation-snapshot <label>` exits 0 without a snapshot when `/` is not Btrfs or `/.snapshots` is not mounted. It keeps the newest five per label | ADR-0044 |
+| A snapshot label is free text and nobody checks it. The laptop has one that starts with `manual,`, with the comma | M6 |
 | `workstation-rollback` replaces `@` and offers `/boot` and ESP backups only for a pre-reinstall snapshot | ADR-0044 |
-| The installer writes `/var/lib/workstation/etc-baseline.sha256`, a world-readable hash list of `/etc` | drift report, build export |
-| The installer puts the user into the group `sudo` only. The system journal is readable for `systemd-journal` and `adm`, and `kernel.dmesg_restrict` is 1 by default. So `logs.*` cannot read kernel messages without a decision | M3 |
+| Since 2026-12-07 the installer writes `/var/lib/workstation/etc-baseline.sha256`, a world-readable hash list of `/etc`. The laptop was installed on 2026-12-05/06 and has no readable one, so most likely none until it is reinstalled | drift report, build export |
+| The installer puts the user into the group `sudo` only. The system journal is readable for `systemd-journal` and `adm`, and `kernel.dmesg_restrict` is 1. On the laptop the user is in neither group and cannot read kernel messages | decision 3, M3 |
+| Membership in `systemd-journal` is enough to read them, also through scope and sandbox (test VM) | decision 3, M3 |
+| `journalctl` with JSON output hides a refusal: exit code 0, no line, nothing on stderr. JSON implies `--quiet`, and the user's own journal file can be opened. With `--system` it ends with 1 and a message (test VM) | M3 |
 | Swap is zram (half of the RAM). A swapped page still costs memory, so a memory limit needs `MemorySwapMax=0` | M3, M4 |
 | earlyoom kills at 5 % free RAM and 10 % free swap. It has no rule for this tool | M4 |
-| `user@.service` delegates `pids memory cpu` (systemd 259), so user scopes can carry these limits | M3 |
-| `sudo` is an alternative: `sudo-rs` has priority 50, the classic one 40. Which one is installed is open | M7 |
+| `user@.service` delegates `pids memory cpu` (systemd 259), so user scopes can carry these limits. The laptop shows `io` and `cpuset` too, the test VM does not: do not rely on them | M3 |
+| `sudo` on the laptop is the classic one (`sudo.ws`), not `sudo-rs` | M7 |
+| The laptop's card is `card1`, not `card0`. Its panel has 3840x2160. Nothing was connected to HDMI or DisplayPort: such a connector has no modes and an empty EDID | `graphics.*` |
 
 ## Sandbox
 
 | Fact | How | Affects |
 |---|---|---|
-| Ubuntu 26.04 enables an AppArmor profile for `/usr/bin/bwrap` that allows the user namespace and denies capabilities to the children | file `bwrap-userns-restrict` in apparmor 5.0.2 | ADR-0043 |
+| Ubuntu 26.04 enables an AppArmor profile for `/usr/bin/bwrap` that allows the user namespace and denies capabilities to the children. A sandboxed program has the label `bwrap//&unpriv_bwrap (enforce)` | file `bwrap-userns-restrict` in apparmor 5.0.2, laptop, test VM | ADR-0043 |
 | Bubblewrap 0.11.1-1ubuntu0.3 lacks the fix for CVE-2026-87766. Upstream fixed it in 0.12.0; Ubuntu [reverted](https://ubuntu.com/security/notices/USN-8779-2) its backport | package changelog | ADR-0043 |
-| The `collector` profile gives: no capabilities, no new privileges, only `lo`, no nested user namespace, no `/home`, `/root`, `/run`, `/etc`, `/sys`, a read-only root | run with that build, unprivileged, without AppArmor | [threat model](../security/threat-model.md#sandbox-profiles) |
+| The `collector` profile gives: no capabilities, no new privileges, only `lo`, no nested user namespace, no `/home`, `/root`, `/run`, `/etc`, `/sys`, a read-only root | run with that build: unprivileged without AppArmor, then on the laptop and in the test VM with it | [threat model](../security/threat-model.md#sandbox-profiles) |
 | Inside the sandbox `/proc/self/mountinfo` lists the mounts of the sandbox, while `/proc/cmdline` is still that of the host | same run | ADR-0039 |
 | Without `--remount-ro /` the root is a writable tmpfs without a size limit | same run | profile |
 | An inherited file descriptor stays open in the sandbox. .NET opens files close-on-exec, so none leaked from the prototype | same run | negative test |
@@ -32,6 +40,12 @@ Sources: the Ubuntu 26.04 archive and the image repository [laptop-custom-ubuntu
 | Killing the outer `bwrap` ends all processes in the PID namespace, also double-forked ones | same run, and from .NET after a timeout | timeouts |
 | `--seccomp 0` reads the filter from stdin. .NET cannot pass extra descriptors, so this is the way in | same run | M4 |
 | Binding `/sys/class/<x>` alone gives dangling links, because the entries point into `/sys/devices` | same run | profiles |
+| `systemd-run --scope` rewrites the arguments of the program: `${NAME}` is replaced anywhere in them, an argument `$NAME` becomes as many as its value has words, or none, and `$$` becomes `$`. A bind path with `${HOME}` in its name bound another directory. `--expand-environment=no` switches this off | source of systemd 259, test VM | [profile](../security/threat-model.md#collector) |
+| `systemd-run --user` needs `XDG_RUNTIME_DIR` and no other variable | test VM | process runner |
+| After a memory kill the default `OOMPolicy` ends with 143 or 137, by chance. With `continue` the rest of the sandbox goes on: a pipeline that lost a part ended with 0. With `kill` everything ends with 137 (30 of 30 runs) | test VM | profile |
+| Over `TasksMax` nothing is killed, the program sees a failed `fork` | test VM | limits |
+| Exit code 1 does not say who failed: `systemd-run` (no user manager, unknown limit, missing program), `bwrap` and the program all use it | test VM | process runner |
+| Scope, limits and sandbox work together with `journalctl`. A seccomp filter on stdin reaches `bwrap` through the scope | test VM | M3, M4 |
 
 ## .NET 10
 
@@ -81,9 +95,7 @@ llama.cpp at `b13809`, built with the options in [M4](../../prompts/M4-local-inf
 
 ## Not verified
 
-These need the real machine. [`eng/host-facts.sh`](../../eng/host-facts.sh) checks them without root and without identifying output:
+These need the laptop. A second run of [`eng/host-facts.sh`](../../eng/host-facts.sh) with the external display connected answers both:
 
-- the AppArmor label of a sandboxed process, and whether the profile is active
-- memory and process limits of a user scope
-- journal access of the user, the installed `sudo`, access to `/dev/dri/card*`
-- what the kernel shows for a connected display
+- the memory limit of a user scope. The first version of the script could not tell, because `systemd-run` had rewritten its test. The corrected one gives "yes" in the test VM
+- what the kernel shows for a connected external display

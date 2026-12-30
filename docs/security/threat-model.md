@@ -43,7 +43,7 @@ Out of scope: malware that already runs as the user. It can read the same source
 
 ## Sandbox profiles
 
-Both profiles were run with the Bubblewrap build of Ubuntu 26.04. AppArmor and the cgroup limits still have to be checked on the target.
+Both profiles were run with the Bubblewrap build of Ubuntu 26.04. The `collector` profile was also run with AppArmor and with its limits. What was run where is in [verified facts](../architecture/verified-facts.md#sandbox).
 
 ### Invariants
 
@@ -53,12 +53,13 @@ Both profiles were run with the Bubblewrap build of Ubuntu 26.04. AppArmor and t
 4. No capabilities, no nested user namespace, a new session, a cleared environment.
 5. `/usr/bin/bwrap` belongs to root and nobody else can write it. Version and AppArmor label go into the session.
 6. If anything of this cannot be had, the capability is `unavailable` (exit 6). There is no weaker second try.
+7. Every argument reaches the program as it was built. There is no shell, and `systemd-run` gets `--expand-environment=no`: without it a `$` in a path or argument is rewritten, and a bind can point to another directory.
 
 ### `collector`
 
 ```
-systemd-run --user --scope --quiet --collect
-    -p MemoryMax=256M -p MemorySwapMax=0 -p TasksMax=32 --
+/usr/bin/systemd-run --user --scope --quiet --collect --expand-environment=no
+    -p MemoryMax=256M -p MemorySwapMax=0 -p OOMPolicy=kill -p TasksMax=32 --
 /usr/bin/bwrap
     --unshare-user --unshare-pid --unshare-ipc --unshare-net --unshare-uts --unshare-cgroup-try
     --disable-userns --cap-drop ALL --new-session --die-with-parent
@@ -70,6 +71,8 @@ systemd-run --user --scope --quiet --collect
     --remount-ro / --chdir / --
 <absolute program> <fixed arguments>
 ```
+
+`OOMPolicy=kill` ends the whole sandbox when its memory is used up. Without it a pipeline can lose one part, go on, and look complete.
 
 A capability adds only its own read-only binds. For the journal these are the journal directory and `/etc/machine-id`.
 
@@ -94,6 +97,7 @@ Exceptions to the sandbox. Each needs an entry before it is merged.
 | Bubblewrap missing, blocked or not owned by root | sandboxed capabilities are `unavailable`, exit 6 or 5 |
 | User scope with limits cannot be created | the same |
 | Collector over its time or output limit | killed, record with `timeout` or `truncated` |
+| Collector killed by somebody else | record with `failed`. The warning names the memory limit as the likely cause, not as a fact: earlyoom and the operator can do the same |
 | Model missing, wrong hash, no memory, bad answer | the report is made without hypotheses |
 | Crash or power loss | `Interrupted`, never `Completed`; a change session offers only `diff` and the rollback steps |
 | Redaction finds nothing | the review is still required |

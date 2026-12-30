@@ -52,7 +52,7 @@ The design uses the recommendation until the maintainer says otherwise.
 |---|---|---|---|
 | 1 | Accept the ADRs that the [index](../ADR/README.md) lists for M0 and M1? | yes, after M0 has written down its result for ADR-0035 | M0 |
 | 2 | Licence? The repository is public and has none, so nobody else may reuse it | MIT, like the image and SysMon repositories | M0 |
-| 3 | How do `logs.*` read kernel messages? | Add the user to `systemd-journal` in the image. That is less than a stock Ubuntu gives its first user (`adm`), and it needs no root code here. The price: every program of the user can then read the system journal. The alternative is a file that the operator exports with `sudo` for each case | M3 |
+| 3 | How do `logs.*` read kernel messages? | Add the user to `systemd-journal` in the image. That is less than a stock Ubuntu gives its first user (`adm`), and it needs no root code here. The price: every program of the user can then read the system journal. The alternative is a file that the operator exports with `sudo` for each case. On the laptop the messages are not readable today. The group was tried in a VM with the same versions and is enough, also inside the sandbox | M3 |
 | 4 | Is the local model worth it? | Decide after the benchmark in M4, with the criteria written down before | M4 |
 | 5 | Model track or change track first after M3? They do not depend on each other | the model first, as in the brief; swap them if repairs are needed sooner | after M3 |
 | 6 | Is the repair helper a program of its own (ADR-0044), or a role of the same binary, which ADR-0033 would allow? | a program of its own: root then runs only the code that a change needs | M7 |
@@ -84,5 +84,5 @@ ADR-0033 to ADR-0038 came after this review. They fit the design; this is what t
 ## Next steps
 
 1. Read this page and answer decisions 1 and 2. Decision 3 can wait until M3.
-2. Run `eng/host-facts.sh` on the laptop. It takes a few seconds, needs no root and prints nothing identifying.
+2. Run `eng/host-facts.sh` on the laptop once more, with the external display connected. The first run confirmed the sandbox; the memory limit and a connected display are open ([verified facts](verified-facts.md#not-verified)).
 3. Start `/milestone M0` in Claude Code. It begins with the ADRs and that output.
