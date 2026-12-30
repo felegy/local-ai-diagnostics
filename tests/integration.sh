@@ -152,6 +152,34 @@ fi
 stream '1</dev/null' --version
 expect "stdout open only for reading" 1 "$TMP/empty" "$TMP/cannot-write"
 
+# Too few free descriptors. The runtime needs some for the first write, and without them the output or the message is lost. But
+# the program must still end with its own code, and it must not show an exception. How many the runtime needs can change, so the
+# check takes several limits and allows only these results: all of the right text with the right code, or no text with code 1,
+# or 2 for wrong usage. One of the runs must fail to write, or the limits are too high to show anything.
+why=()
+starved=0
+for limit in 6 7 8 9; do
+  for argument in --version frobnicate; do
+    for closed in '' '>&-'; do
+      reset_streams
+      "${CLEAN[@]}" "$BASH" -c "ulimit -c 0; ulimit -n $limit; exec \"\$0\" \"\$1\" $closed" "$BIN" "$argument" \
+        </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
+      code=1 message=$TMP/cannot-write
+      if [[ $argument == frobnicate ]]; then code=2 message=$TMP/unknown-command; fi
+      if [[ $RC == 0 && $argument$closed == --version && ! -s $TMP/err ]] && cmp -s -- "$TMP/version" "$TMP/out"; then
+        continue
+      elif [[ $RC == "$code" && ! -s $TMP/out ]] && { [[ ! -s $TMP/err ]] || cmp -s -- "$message" "$TMP/err"; }; then
+        if [[ $argument$closed == --version || ! -s $TMP/err ]]; then starved=$((starved + 1)); fi
+      else
+        why+=("limit $limit, $argument $closed: exit code $RC, stdout: '$(shown "$TMP/out")', stderr: '$(shown "$TMP/err")'")
+      fi
+    done
+  done
+done
+((starved > 0)) || why+=("every run could write, so this check shows nothing")
+name="too few free descriptors: the right exit code and no exception text"
+if ((${#why[@]} == 0)); then ok "$name"; else bad "$name" "${why[@]}"; fi
+
 # Sandboxes that lack something. The shell that closes a stream runs inside, so bwrap cannot change what the program gets.
 # sandboxed NAME TEST CODE STDOUT_FILE STDERR_FILE REDIRECTIONS BWRAP_ARGS...: runs --version. TEST is a shell command that
 # proves the sandbox without the program. A runner can forbid user namespaces, for example through AppArmor.
