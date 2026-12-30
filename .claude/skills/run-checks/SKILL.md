@@ -10,6 +10,8 @@ which variables to set: `docs/development.md`. The `Brewfile` installs a part of
 From the repository root:
 
 ```bash
+dotnet restore --force-evaluate -p:RestoreLockedMode=false
+git diff --exit-code -- '**/packages.lock.json'   # a difference that you did not intend is an error
 dotnet build -c Release
 dotnet test -c Release --no-build
 dotnet publish src/LocalAgent -c Release -r linux-x64 -o out

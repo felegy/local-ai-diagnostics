@@ -19,6 +19,16 @@ The runtime package has a file `THIRD-PARTY-NOTICES.TXT`. It names code from oth
 | Microsoft.DotNet.ILCompiler, runtime.linux-x64.Microsoft.DotNet.ILCompiler | 10.0.16 | MIT |
 | Microsoft.NET.ILLink.Tasks | 10.0.16 | MIT |
 
+## CI actions
+
+The [workflow](../.github/workflows/ci.yml) uses these actions. The license is the one that GitHub reports for the repository of the action.
+
+| Action | Version | License |
+|---|---|---|
+| actions/checkout | 7.0.1 | MIT |
+| actions/upload-artifact | 7.0.2 | MIT |
+| actions/download-artifact | 8.0.2 | MIT |
+
 ## Tests only
 
 These packages are not in the binary.
@@ -30,4 +40,4 @@ These packages are not in the binary.
 
 ## Adapted code
 
-`src/LocalAgent/PackageDownloads.targets` is adapted from [sysmon-mcp](https://github.com/felegy/sysmon-mcp) (MIT, Copyright (c) 2026 Gabor FELEGYHAZI). The build conventions also follow that repository. The `PASS` and `FAIL` helpers and the glibc check of `tests/integration.sh` are adapted from its `tests/integration.sh` and `tests/glibc.sh`.
+`src/LocalAgent/PackageDownloads.targets` is adapted from [sysmon-mcp](https://github.com/felegy/sysmon-mcp) (MIT, Copyright (c) 2026 Gabor FELEGYHAZI). The build conventions also follow that repository, and `.github/workflows/ci.yml` follows its workflow. The `PASS` and `FAIL` helpers and the glibc check of `tests/integration.sh` are adapted from its `tests/integration.sh` and `tests/glibc.sh`.

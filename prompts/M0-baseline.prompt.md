@@ -37,8 +37,8 @@ In: decisions, host facts, build, CI, `--version` and `--help`. Out: any feature
 ### 0.4 Gates
 
 - `tests/integration.sh BINARY`: version, help, code 2, `strace` shows no network system call, glibc requirement, size and peak memory printed. State on 2026-12-30: done.
-- CI on pull requests: build, test, publish, integration, locked restore. Actions pinned by commit, least permissions.
-- One artifact (ADR-0036): the publish job stores the binary with its SHA-256, the commit and the list of its dependencies. Tests, packages and the image take this file, nobody builds a second one. `tests/integration.sh` prints the hash of what it tested.
+- CI on pull requests: build, test, publish, integration, locked restore. Actions pinned by commit, least permissions. State on 2026-12-30: written in `.github/workflows/ci.yml`. Its shell steps ran in an Ubuntu 24.04 container. It has not run on GitHub.
+- One artifact (ADR-0036): the publish job stores the binary with its SHA-256, the commit and the list of its dependencies. Tests, packages and the image take this file, nobody builds a second one. `tests/integration.sh` prints the hash of what it tested. State on 2026-12-30: the workflow stores this artifact, and its integration job tests it. No run on GitHub has stored one yet.
 - Show each gate red once, on a branch that is thrown away: a reflection-based `JsonSerializer` call, a changed lock file, a socket in the program. A gate that was never red proves nothing.
 - Repair the lost error message when stdin and stdout are closed and stderr is open. One tested idea, not a decision: look at the descriptors first, then hold `/dev/null` in the closed ones among 0 to 2. State on 2026-12-30: done. The program holds the root directory `/` instead, because a chroot can lack `/dev/null`, and this way costs less.
 - Repair the missing output without a usable `/proc/self/fd`. One tested idea, not a decision: ask the descriptor itself with `fstat` (`File.GetUnixFileMode` on a `SafeFileHandle` that does not own it), so `/proc` is not necessary. State on 2026-12-30: done. The program uses this idea.
