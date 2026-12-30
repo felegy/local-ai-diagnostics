@@ -11,11 +11,11 @@ From the repository root:
 
 ```bash
 dotnet restore --force-evaluate -p:RestoreLockedMode=false
-git diff --exit-code -- '**/packages.lock.json'   # a difference that you did not intend is an error
+bash eng/check-locks.sh   # fails for a lock file that differs from git. After an intended change, commit it first
 dotnet build -c Release
 dotnet test -c Release --no-build
 dotnet publish src/LocalAgent -c Release -r linux-x64 -o out
-git diff --exit-code -- '**/packages.lock.json'
+bash eng/check-locks.sh
 bash tests/integration.sh out/local-agent
 shellcheck -S style eng/*.sh eng/git-hooks/* tests/*.sh
 ```

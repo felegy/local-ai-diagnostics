@@ -7,6 +7,7 @@ How to build and test `local-agent`. All commands run in the root of the reposit
 The build runs on Linux x64.
 
 - `git`, `curl`, `tar` and `sha512sum`
+- `jq` for [`eng/dependencies.sh`](../eng/dependencies.sh)
 - `clang`, `zlib1g-dev` and `libicu-dev` from the distribution. An administrator installs them with `sudo apt install clang zlib1g-dev libicu-dev`.
 - `strace`, `bwrap` (Bubblewrap), `readelf` and `shellcheck` for the [integration test](#integration-test)
 - the .NET SDK, see [SDK version](#sdk-version)
@@ -77,10 +78,12 @@ The job `build` runs on Ubuntu 24.04. The binary needs the glibc of the system t
 
 1. Run `shellcheck` on the scripts.
 2. Install the SDK version of `global.json` from the official archive, and check its hash.
-3. Restore in locked mode into an empty package folder. Then write the lock files again from the project files, and fail if they differ from the committed ones.
+3. Restore in locked mode into an empty package folder. Then write the lock files again from the project files, and run [`eng/check-locks.sh`](../eng/check-locks.sh).
 4. Build and test.
-5. Publish for `linux-x64`, and fail if the publish changed a lock file.
+5. Publish for `linux-x64`, and run `eng/check-locks.sh` again.
 6. Store the artifact.
+
+`eng/check-locks.sh` fails if a project has no committed `packages.lock.json` or does not use one. It also fails if a lock file is changed, deleted or new compared with git.
 
 If a unit test fails, the job still publishes and stores the binary, so that the integration test can run. The run fails in any case.
 
@@ -92,7 +95,7 @@ CI does not run `actionlint`. After a change of the workflow, run it yourself.
 
 ### The artifact
 
-The artifact `local-agent-linux-x64` is on the page of the workflow run, for 30 days.
+The artifact `local-agent-linux-x64` is on the page of the workflow run, for 30 days. Use it only from a green run. The job also stores it after a failed unit test.
 
 | File | Holds |
 |---|---|
@@ -102,7 +105,7 @@ The artifact `local-agent-linux-x64` is on the page of the workflow run, for 30 
 | `commit.txt` | the commit that was built |
 | `dependencies.txt` | name, version and content hash of each package in the lock file of the program and in `PackageDownloads.targets` |
 
-[`eng/dependencies.sh`](../eng/dependencies.sh) writes `dependencies.txt`. The list also has build tools. It does not name what the system toolchain links into the binary, for example the start code of glibc.
+[`eng/dependencies.sh`](../eng/dependencies.sh) writes `dependencies.txt`. It needs `jq` and a restore of the program, because MSBuild reads the pins and runs the target that checks them. The list also has build tools. It does not name what the system toolchain links into the binary, for example the start code of glibc.
 
 To check a downloaded artifact:
 
@@ -125,7 +128,7 @@ Two files pin the content of what a build downloads:
 | `packages.lock.json` of each project | the packages of the project and their dependencies | NuGet |
 | [`src/LocalAgent/PackageDownloads.targets`](../src/LocalAgent/PackageDownloads.targets) | what the SDK downloads for itself, for example the runtime that is linked into the binary and the native compiler | a target in that file, before compilation |
 
-If the environment has `CI=true`, a restore fails when a lock file does not match. Without it, a restore updates the lock file. A locked restore does not see each change: it accepts a changed `resolved` version and takes it. So CI also writes the lock files again and compares them. A publish for `linux-x64` does not change a lock file, because the project names that target in `RuntimeIdentifiers`. Do not use `dotnet restore -r`.
+If the environment has `CI=true`, a restore fails when a lock file does not match. Without it, a restore updates the lock file. A locked restore does not see each change: it accepts a changed `resolved` version and takes it. So CI also writes the lock files again and runs `eng/check-locks.sh`. A publish for `linux-x64` does not change a lock file, because the project names that target in `RuntimeIdentifiers`. Do not use `dotnet restore -r`.
 
 To update a package, change the version in `Directory.Packages.props`. Run `dotnet restore`, read the difference in the lock files, and update [licences](licences.md).
 
@@ -149,6 +152,7 @@ If a hash differs without a change of the version, stop and find out why.
 | `tests/integration.sh` | the [integration test](#integration-test) of the published binary |
 | `LocalAgent.slnx` | both projects |
 | `.github/workflows/ci.yml` | [CI](#ci) |
+| `eng/check-locks.sh` | the check of the lock files |
 | `eng/dependencies.sh` | the dependency list of the binary |
 | `global.json`, `Directory.*.props`, `nuget.config` | the SDK version, build rules and packages |
 | `docs/`, `prompts/`, `schemas/`, `examples/`, `eng/` | see [the repository](architecture/overview.md#repository) |
