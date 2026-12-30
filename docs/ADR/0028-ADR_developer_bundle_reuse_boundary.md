@@ -1,6 +1,6 @@
 # ADR-0028: Developer Bundle Reuse Boundary
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 - **Related:** ADR-0043 proposes to amend this one. It decides before M3 which build of Bubblewrap is used. Acceptance covers the reuse boundary, not that choice

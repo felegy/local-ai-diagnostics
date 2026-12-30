@@ -1,6 +1,6 @@
 # ADR-0039: Collector Execution Classes
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 - **Decision owners:** Project maintainers
 - **Related:** refines ADR-0003, ADR-0004, ADR-0025, ADR-0031

@@ -1,6 +1,6 @@
 # ADR-0008: Reflection-Free YAML, JSON DOM and Schema Validation
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 - **Related:** amended by ADR-0042: no JsonSchema.Net at run time, and YAML aliases are refused instead of limited

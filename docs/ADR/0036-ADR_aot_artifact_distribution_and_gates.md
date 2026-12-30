@@ -1,6 +1,6 @@
 # ADR-0036: Native AOT RID Artifact and Packaging Strategy
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Scope:** LocalAI Diagnostics; Nkube-informed architecture
 - **Evidence:** Nkube docs/ADR/0003-native-aot-distribution.md; README.md AOT restore/publish.

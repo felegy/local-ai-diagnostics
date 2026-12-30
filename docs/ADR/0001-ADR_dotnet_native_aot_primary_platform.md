@@ -1,6 +1,6 @@
 # ADR-0001: .NET 10 Native AOT as Primary Platform
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 - **Related:** LocalAI Diagnostics architecture baseline

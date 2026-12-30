@@ -1,6 +1,6 @@
 # ADR-0038: Nkube Reuse Boundary and Independent Evolution
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Scope:** LocalAI Diagnostics; Nkube-informed architecture
 - **Evidence:** Nkube ADR-0001 through ADR-0009; proprietary repository snapshot supplied by maintainer.

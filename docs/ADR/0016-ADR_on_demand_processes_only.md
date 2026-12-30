@@ -1,6 +1,6 @@
 # ADR-0016: On Demand Processes Only
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 

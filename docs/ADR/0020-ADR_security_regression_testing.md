@@ -1,6 +1,6 @@
 # ADR-0020: Security Regression Testing
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 

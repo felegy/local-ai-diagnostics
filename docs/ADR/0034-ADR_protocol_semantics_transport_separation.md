@@ -1,6 +1,6 @@
 # ADR-0034: Separate Capability Protocol from Transport
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Scope:** LocalAI Diagnostics; Nkube-informed architecture
 - **Evidence:** Nkube docs/ADR/0004-separate-protocol-semantics-from-transport.md; ADR-0002.

@@ -1,6 +1,6 @@
 # ADR-0010: Deterministic Markdown Reports
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 

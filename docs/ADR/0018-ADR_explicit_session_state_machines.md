@@ -1,6 +1,6 @@
 # ADR-0018: Explicit Session State Machines
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 - **Related:** ADR-0044 proposes to amend this one. Acceptance covers the diagnostic session only. ADR-0044 decides the states of the change session and their order, before M7

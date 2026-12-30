@@ -1,6 +1,6 @@
 # ADR-0021: Untrusted Document Contracts
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 - **Related:** LocalAI Diagnostics architecture baseline

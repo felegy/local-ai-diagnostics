@@ -1,6 +1,6 @@
 # ADR-0042: Strict Typed Contracts with Generated Schemas
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 - **Decision owners:** Project maintainers
 - **Related:** amends ADR-0008; refines ADR-0021, ADR-0023

@@ -1,6 +1,6 @@
 # ADR-0019: Offline First Supply Chain
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 
