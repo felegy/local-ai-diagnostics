@@ -54,7 +54,7 @@ An unknown option is an error. The program itself reads one environment variable
 | Code | Meaning |
 |---|---|
 | 0 | done, outcome `complete` |
-| 1 | internal error, a bug |
+| 1 | internal error, or the output cannot be written |
 | 2 | wrong usage |
 | 3 | document refused: syntax, contract, version, limit, unknown capability |
 | 4 | refused by policy, or the operator said no |
