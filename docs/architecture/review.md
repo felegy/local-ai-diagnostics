@@ -67,7 +67,7 @@ ADR-0033 to ADR-0038 came after this review. They fit the design. The table show
 |---|---|
 | 0033 One binary, several roles | One executable for all unprivileged work. For the repair runner it asks for a separate process, and ADR-0044 goes further with a second, small program: [decision 6](#decisions-for-the-maintainer) |
 | 0034 Protocol apart from transport | One request and one result type from M1 on, before there is a second way to run a collector. No socket until an adapter needs one |
-| 0035 CLI metadata and dispatch | One static command table with snapshot tests for help and completion. A generator only if the table becomes a burden |
+| 0035 Command table and dispatch | One static command table with snapshot tests for help and completion. A generator is looked at again above 30 commands, or when the sources need a second list |
 | 0036 AOT artifact and packaging | The file that was tested is the file that is packaged and installed, identified by its hash |
 | 0037 Tests against oracles | M1 names an independent reference for each parser and lists where we differ on purpose |
 | 0038 Nkube reuse boundary | Nkube is evidence only: no code, no test keys, no shared package |

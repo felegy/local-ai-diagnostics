@@ -32,7 +32,7 @@ In: decisions, host facts, build, CI, `--version` and `--help`. Out: any feature
 - `tests/LocalAgent.Tests` with xUnit v3 on Microsoft.Testing.Platform.
 - YamlDotNet as the only run-time package, pinned, license noted in `docs/licences.md`.
 - One static command table with explicit handlers, `local-agent --version` (with the commit) and `--help` made from the table, with a snapshot test. An unknown command or option ends with code 2.
-- ADR-0035 asks to *evaluate* generated CLI metadata. Write the result into that ADR: this table is enough for about 20 commands, or what speaks for a generator. The maintainer accepts the ADR in the same pull request.
+- Evaluate this table against generated CLI metadata, and write the result into ADR-0035. State on 2026-12-30: written. The ADR proposes the table and says when to look at a generator again. The maintainer decides on the ADR in the same pull request.
 
 ### 0.4 Gates
 
