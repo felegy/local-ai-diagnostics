@@ -34,4 +34,13 @@ public class TextOutputTests
 
         Assert.Equal("x\n"u8.ToArray(), stream.ToArray());
     }
+
+    [Fact]
+    public void A_descriptor_that_cannot_be_seen_gives_a_writer_that_fails_and_opens_nothing()
+    {
+        // As without /proc: the directory that would show the descriptor is not there.
+        var writer = TextOutput.ForDescriptor(1, () => throw new InvalidOperationException("must not open"), "/nonexistent/fd/");
+
+        Assert.Throws<IOException>(() => writer().WriteLine("x"));
+    }
 }

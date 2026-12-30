@@ -17,10 +17,10 @@ internal static class TextOutput
     /// a copy of its descriptor, and the copy takes the lowest free number. After "&gt;&amp;-" that is stdout, so without this
     /// look the output would go to stderr and count as written.
     /// </summary>
-    public static Func<TextWriter> ForDescriptor(int descriptor, Func<Stream> open)
+    public static Func<TextWriter> ForDescriptor(int descriptor, Func<Stream> open, string descriptors = "/proc/self/fd/")
     {
-        // Without /proc nothing can be seen. Then the stream is opened as it is.
-        var closed = Directory.Exists("/proc/self/fd") && !File.Exists(string.Create(CultureInfo.InvariantCulture, $"/proc/self/fd/{descriptor}"));
-        return () => closed ? new ClosedWriter() : Over(open());
+        // A descriptor that cannot be seen counts as closed, also when /proc is missing. There is no fallback.
+        var visible = File.Exists(string.Create(CultureInfo.InvariantCulture, $"{descriptors}{descriptor}"));
+        return () => visible ? Over(open()) : new ClosedWriter();
     }
 }
