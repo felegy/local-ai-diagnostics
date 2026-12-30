@@ -8,7 +8,7 @@ public class CommandLineTests
     {
         using var output = new StringWriter { NewLine = "\n" };
         using var error = new StringWriter { NewLine = "\n" };
-        var code = CommandLine.Run(table, args, output, error);
+        var code = CommandLine.Run(table, args, () => output, () => error);
         return (code, output.ToString(), error.ToString());
     }
 

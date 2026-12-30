@@ -2,17 +2,62 @@ namespace LocalAgent.Cli;
 
 internal static class CommandLine
 {
-    public static int Run(CommandTable table, IReadOnlyList<string> args, TextWriter output, TextWriter error)
+    /// <summary>
+    /// Runs one command line. The streams are opened here, inside the guarded part. So every run ends with an exit code, also
+    /// when a stream is closed or full, and no text of an exception is shown: it can hold foreign bytes.
+    /// </summary>
+    public static int Run(CommandTable table, IReadOnlyList<string> args, Func<TextWriter> openOutput, Func<TextWriter> openError)
     {
+        var error = Open(openError);
         try
         {
-            return Dispatch(table, args, output, error);
+            var output = Open(openOutput);
+            var code = Dispatch(table, args, output, error);
+            if (code == ExitCodes.Done)
+            {
+                output.Flush();
+            }
+
+            return code;
+        }
+        catch (Exception e) when (IsStreamFailure(e))
+        {
+            // Today a handler only writes. A handler that reads files must turn its own failures into its own errors.
+            Tell(error, w => w.WriteLine("local-agent: cannot write the output."));
+            return ExitCodes.InternalError;
         }
         catch (Exception)
         {
-            // The text of the exception can hold foreign bytes, so it is not shown.
-            error.WriteLine("local-agent: internal error. This is a bug.");
+            Tell(error, w => w.WriteLine("local-agent: internal error. This is a bug."));
             return ExitCodes.InternalError;
+        }
+    }
+
+    private static TextWriter Open(Func<TextWriter> open)
+    {
+        try
+        {
+            return open();
+        }
+        catch (Exception e) when (IsStreamFailure(e))
+        {
+            return new ClosedWriter();
+        }
+    }
+
+    // .NET reports a full disk as IOException, and a closed descriptor as UnauthorizedAccessException.
+    private static bool IsStreamFailure(Exception e) => e is IOException or UnauthorizedAccessException;
+
+    // A message that cannot be written is lost. It must not change the exit code.
+    private static void Tell(TextWriter error, Action<TextWriter> message)
+    {
+        try
+        {
+            message(error);
+            error.Flush();
+        }
+        catch (Exception e) when (IsStreamFailure(e))
+        {
         }
     }
 
@@ -20,8 +65,11 @@ internal static class CommandLine
     {
         if (args.Count == 0)
         {
-            error.WriteLine("local-agent: no arguments");
-            Help.Write(table, error);
+            Tell(error, w =>
+            {
+                w.WriteLine("local-agent: no arguments");
+                Help.Write(table, w);
+            });
             return ExitCodes.Usage;
         }
 
@@ -59,7 +107,7 @@ internal static class CommandLine
 
     private static int Refuse(TextWriter error, string what, string argument)
     {
-        error.WriteLine($"local-agent: {what} '{ForeignText.ForTerminal(argument)}'. See 'local-agent --help'.");
+        Tell(error, w => w.WriteLine($"local-agent: {what} '{ForeignText.ForTerminal(argument)}'. See 'local-agent --help'."));
         return ExitCodes.Usage;
     }
 }

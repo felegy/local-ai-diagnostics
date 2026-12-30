@@ -14,4 +14,24 @@ public class TextOutputTests
         // No flush here: a line must reach the stream at once, so that a failed write is seen where it happens.
         Assert.Equal([0xc3, 0xa9, 0x0a], stream.ToArray());
     }
+
+    [Fact]
+    public void A_descriptor_that_is_not_open_gives_a_writer_that_fails_and_opens_nothing()
+    {
+        var writer = TextOutput.ForDescriptor(1_000_000, () => throw new InvalidOperationException("must not open"));
+
+        Assert.Throws<IOException>(() => writer().WriteLine("x"));
+    }
+
+    [Fact]
+    public void An_open_descriptor_gives_a_writer_over_its_stream()
+    {
+        using var file = File.OpenRead(typeof(TextOutputTests).Assembly.Location);
+        using var stream = new MemoryStream();
+
+        var writer = TextOutput.ForDescriptor((int)file.SafeFileHandle.DangerousGetHandle(), () => stream);
+        writer().WriteLine("x");
+
+        Assert.Equal("x\n"u8.ToArray(), stream.ToArray());
+    }
 }
