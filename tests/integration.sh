@@ -227,6 +227,8 @@ CHANGES=execve,mkdir,mkdirat,mknod,mknodat,rmdir,unlink,unlinkat,rename,renameat
 CHANGES+=',chmod,fchmod,fchmodat,?fchmodat2,chown,fchown,lchown,fchownat,truncate,ftruncate,fallocate'
 CHANGES+=',setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr,?setxattrat,?removexattrat,?file_setattr'
 CHANGES+=,utime,utimes,futimesat,utimensat
+# Mounts change what the file system shows.
+CHANGES+=',mount,umount2,pivot_root,?move_mount,?mount_setattr,?open_tree,?fsmount'
 # -qq and signal=none leave only system calls in the trace.
 trace() { # SYSCALLS COMMAND...: the trace goes to $TMP/trace
   local calls=$1

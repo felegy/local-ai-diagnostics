@@ -70,7 +70,7 @@ Some checks need an empty `/proc`, an empty `/dev` or an unreadable root directo
 
 The script holds a list of the files that the program may open. If the program opens another path, a check fails. Add a path only with its reason, and never with a wildcard. The root directory `/` is not in the list, because the program opens it only if a standard stream is closed. A separate check covers that case. It also fails if the program opens a file before it looks at the descriptors of the closed streams.
 
-For `--version`, `--help` and an unknown command, the script also fails on a system call that changes the file system without an open, for example `mkdir`, `unlink`, `rename` or `chmod`. It does not cover a write through a file that was already open, such as stdout, a change through a memory mapping, or what the other commands and runs do.
+For `--version`, `--help` and an unknown command, the script also fails on a system call that changes the file system without an open, for example `mkdir`, `unlink`, `rename` or `chmod`. It does not cover a write through a file that was already open, such as stdout, a change through a memory mapping, a change through `ioctl` (for example file attributes), or what the other commands and runs do.
 
 ## CI
 
