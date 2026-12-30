@@ -1,6 +1,6 @@
 # Review of the brief and the ADRs
 
-This page is the result of the first task in [`BASE.prompt.md`](../../BASE.prompt.md) (§15), from 2026-12-30. The brief and its 32 ADRs are consistent in their main idea. The split into a deterministic core, an advisory model and a repair path that a person controls is right, and it stays. This page lists what did not fit, what we removed, and what the maintainer must decide. Nothing is implemented yet.
+This page is the result of the first task in [`BASE.prompt.md`](../../BASE.prompt.md) (§15), from 2026-12-30. The brief and its 32 ADRs are consistent in their main idea. The split into a deterministic core, an advisory model and a repair path that a person controls is right, and it stays. This page lists what did not fit, what we removed, and what the maintainer must decide. At that time, nothing was implemented.
 
 ## In short
 
