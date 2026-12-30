@@ -2,7 +2,7 @@
 
 **Objective:** `diagnose --analyze` adds hypotheses of a small local model to the report, and a benchmark says whether that is worth keeping.
 
-**Needs:** M3 · **ADRs:** 0006, 0007, 0019, 0024, 0034 · **Unlocks:** M5, if the benchmark is passed
+**Needs:** M3 · **ADRs:** 0006, 0007, 0019, 0024, 0040 · **Unlocks:** M5, if the benchmark is passed
 
 ## Read first
 

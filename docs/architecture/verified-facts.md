@@ -9,8 +9,8 @@ Sources: the Ubuntu 26.04 archive and the image repository [laptop-custom-ubuntu
 | Fact | Affects |
 |---|---|
 | The disk is LUKS2 with the Btrfs subvolumes `@`, `@home`, `@log` (`/var/log`), `@flatpak` (`/var/lib/flatpak`), `@snapshots` (`/.snapshots`). `/boot` is ext4 and the ESP is vfat: no snapshot contains them | snapshots, change records |
-| `workstation-snapshot <label>` exits 0 without a snapshot when `/` is not Btrfs or `/.snapshots` is not mounted. It keeps the newest five per label | ADR-0038 |
-| `workstation-rollback` replaces `@` and offers `/boot` and ESP backups only for a pre-reinstall snapshot | ADR-0038 |
+| `workstation-snapshot <label>` exits 0 without a snapshot when `/` is not Btrfs or `/.snapshots` is not mounted. It keeps the newest five per label | ADR-0044 |
+| `workstation-rollback` replaces `@` and offers `/boot` and ESP backups only for a pre-reinstall snapshot | ADR-0044 |
 | The installer writes `/var/lib/workstation/etc-baseline.sha256`, a world-readable hash list of `/etc` | drift report, build export |
 | The installer puts the user into the group `sudo` only. The system journal is readable for `systemd-journal` and `adm`, and `kernel.dmesg_restrict` is 1 by default. So `logs.*` cannot read kernel messages without a decision | M3 |
 | Swap is zram (half of the RAM). A swapped page still costs memory, so a memory limit needs `MemorySwapMax=0` | M3, M4 |
@@ -22,10 +22,10 @@ Sources: the Ubuntu 26.04 archive and the image repository [laptop-custom-ubuntu
 
 | Fact | How | Affects |
 |---|---|---|
-| Ubuntu 26.04 enables an AppArmor profile for `/usr/bin/bwrap` that allows the user namespace and denies capabilities to the children | file `bwrap-userns-restrict` in apparmor 5.0.2 | ADR-0037 |
-| Bubblewrap 0.11.1-1ubuntu0.3 lacks the fix for CVE-2026-87766. Upstream fixed it in 0.12.0; Ubuntu [reverted](https://ubuntu.com/security/notices/USN-8779-2) its backport | package changelog | ADR-0037 |
+| Ubuntu 26.04 enables an AppArmor profile for `/usr/bin/bwrap` that allows the user namespace and denies capabilities to the children | file `bwrap-userns-restrict` in apparmor 5.0.2 | ADR-0043 |
+| Bubblewrap 0.11.1-1ubuntu0.3 lacks the fix for CVE-2026-87766. Upstream fixed it in 0.12.0; Ubuntu [reverted](https://ubuntu.com/security/notices/USN-8779-2) its backport | package changelog | ADR-0043 |
 | The `collector` profile gives: no capabilities, no new privileges, only `lo`, no nested user namespace, no `/home`, `/root`, `/run`, `/etc`, `/sys`, a read-only root | run with that build, unprivileged, without AppArmor | [threat model](../security/threat-model.md#sandbox-profiles) |
-| Inside the sandbox `/proc/self/mountinfo` lists the mounts of the sandbox, while `/proc/cmdline` is still that of the host | same run | ADR-0033 |
+| Inside the sandbox `/proc/self/mountinfo` lists the mounts of the sandbox, while `/proc/cmdline` is still that of the host | same run | ADR-0039 |
 | Without `--remount-ro /` the root is a writable tmpfs without a size limit | same run | profile |
 | An inherited file descriptor stays open in the sandbox. .NET opens files close-on-exec, so none leaked from the prototype | same run | negative test |
 | Access through a supplementary group survives the user namespace | same run | `logs.*` |
@@ -39,14 +39,14 @@ Prototype with SDK 10.0.116 (runtime 10.0.16).
 
 | Fact | Affects |
 |---|---|
-| YamlDotNet.Core.Parser 18.1.2 (from source) with source-generated `System.Text.Json` publishes under Native AOT without IL warnings | ADR-0036 |
+| YamlDotNet.Core.Parser 18.1.2 (from source) with source-generated `System.Text.Json` publishes under Native AOT without IL warnings | ADR-0042 |
 | 4.3 MB binary. `validate` on a small plan: 9.5 MiB peak RSS, 5 ms median from start to exit | budgets |
-| It rejected unknown and duplicate fields, a wrong type or case, aliases, tags, null, deep nesting, two documents and large input | ADR-0036 |
+| It rejected unknown and duplicate fields, a wrong type or case, aliases, tags, null, deep nesting, two documents and large input | ADR-0042 |
 | Invalid UTF-8 throws `DecoderFallbackException`, which is easy to miss in the list of expected errors | M1 test |
 | `UseSystemResourceKeys` saves 16 KB and replaces messages by names such as `UnmappedJsonProperty` | keep it off |
-| `JsonSchemaExporter` works under Native AOT and can read limits from attributes. It marks optional members as nullable, which the parser refuses: remove `null` in the transform | ADR-0036 |
+| `JsonSchemaExporter` works under Native AOT and can read limits from attributes. It marks optional members as nullable, which the parser refuses: remove `null` in the transform | ADR-0042 |
 | `strace` shows no network system call for `validate`, and the list of opened files is short enough for an allow-list. The runtime links `socket` and `connect` although nothing uses them, so looking at symbols proves nothing | tests |
-| JsonSchema.Net brings three more packages, and its NuGet binaries carry a [maintenance-fee EULA](https://github.com/json-everything/json-everything/blob/master/OSMFEULA.txt) | ADR-0036 |
+| JsonSchema.Net brings three more packages, and its NuGet binaries carry a [maintenance-fee EULA](https://github.com/json-everything/json-everything/blob/master/OSMFEULA.txt) | ADR-0042 |
 
 ## Kernel interfaces
 

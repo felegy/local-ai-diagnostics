@@ -5,7 +5,7 @@ description: Change a document contract of local-agent safely, that is the plan,
 
 # Change a contract
 
-The rules are in `docs/architecture/contracts.md`, the reasons in ADR-0034 to ADR-0036. The C# type is the source. `schemas/*.json` is output.
+The rules are in `docs/architecture/contracts.md`, the reasons in ADR-0040 to ADR-0042. The C# type is the source. `schemas/*.json` is output.
 
 ## 1. What kind of change?
 
@@ -17,7 +17,7 @@ The rules are in `docs/architecture/contracts.md`, the reasons in ADR-0034 to AD
 | Fact with another meaning or unit | new version of the capability |
 | Limit of the parser (size, depth, nodes) | stays, but threat model T10 and the tests change |
 
-A document that comes from outside gets **no field that grants something**: no model, limit, path for output, sensitivity, redaction, program or privilege. If a field would do that, it belongs into local policy (ADR-0035).
+A document that comes from outside gets **no field that grants something**: no model, limit, path for output, sensitivity, redaction, program or privilege. If a field would do that, it belongs into local policy (ADR-0041).
 
 ## 2. Change it
 

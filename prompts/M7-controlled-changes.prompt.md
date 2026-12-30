@@ -2,13 +2,13 @@
 
 **Objective:** Apply a reviewed, declarative change set in one root transaction, with a verified snapshot before it and a record that survives a rollback.
 
-**Needs:** M3, M6 · **ADRs:** 0005, 0013, 0018, 0029, 0038 · **Unlocks:** M8, M9
+**Needs:** M3, M6 · **ADRs:** 0005, 0013, 0018, 0029, 0044 · **Unlocks:** M8, M9
 
 This is the most dangerous milestone. Refine this brief and have it reviewed before any code.
 
 ## Read first
 
-`docs/architecture/contracts.md` (change set draft), `docs/security/threat-model.md` T13 to T16, `docs/ADR/0038-…`, and the snapshot and rollback scripts of the image repository.
+`docs/architecture/contracts.md` (change set draft), `docs/security/threat-model.md` T13 to T16, `docs/ADR/0044-…`, and the snapshot and rollback scripts of the image repository.
 
 ## Scope
 
@@ -18,7 +18,7 @@ In: the change set contract, `change prepare`, `change show`, `change diff`, the
 
 1. **Contract.** Freeze change set v1. Paths: absolute, normalized, only below `/etc`, never `sudoers*`, `pam.d`, `shadow`, `passwd`, `crypttab`, `fstab`, `apparmor.d`, `local-agent`. The deny list lives in the helper, not only in the core.
 2. **`change prepare`.** Copy, hash, inspect. Show for each operation: before, after, what it touches outside `@`, how it is undone, and where it would go in the image repository. Print the command for the operator. Exit code 10.
-3. **`local-agent-apply`.** Second project, second binary, as small as possible. Steps in the order of ADR-0038. It treats the session directory of the user as hostile: opened without following links, one copy, hash of the copy, everything after that from the copy. It asks on the terminal for the change id, typed.
+3. **`local-agent-apply`.** Second project, second binary, as small as possible. Steps in the order of ADR-0044. It treats the session directory of the user as hostile: opened without following links, one copy, hash of the copy, everything after that from the copy. It asks on the terminal for the change id, typed.
 4. **Snapshot.** Call the image's script with a label that is unique to the change, then look for the new snapshot and check read-only flag and parent. No valid snapshot: stop before the first change. An operation that touches `/boot` also needs a verified copy of `/boot`; until that exists, `kernel_parameter` is refused.
 5. **Operations,** one pull request each, `write_file` first. Each has: dry run, apply, check, undo. Write to a temporary name in the same directory, then rename, and keep owner, mode and extended attributes.
 6. **Record and diff.** Second snapshot, full comparison from M6 with root rights, the plan in `validate:` run again by the core as the user. Records below `/var/log/local-agent/changes/`, root, 0700, and a copy without contents for the user.

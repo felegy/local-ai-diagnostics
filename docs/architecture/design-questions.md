@@ -22,7 +22,7 @@ Security: no code generation and no plugin loading at run time. A fix in the .NE
 | External tools for everything | a sandbox before the first result, output formats that change |
 | Native for everything | own parsers for the journal format, D-Bus and Podman |
 
-Security: native parsers are trusted code that reads hostile bytes, so they are fuzzed. Complexity: medium, one parser per capability. ADR-0033.
+Security: native parsers are trusted code that reads hostile bytes, so they are fuzzed. Complexity: medium, one parser per capability. ADR-0039.
 
 ## 3. Where are the sandbox boundaries?
 
@@ -34,7 +34,7 @@ Security: native parsers are trusted code that reads hostile bytes, so they are 
 | systemd service sandboxing | works, but user services cannot use all of it without privileges, and the output path is longer |
 | Seccomp or Landlock only | does not hide what exists |
 
-Security: see the [invariants](../security/threat-model.md#invariants). Complexity: medium, most of it is testing. ADR-0037.
+Security: see the [invariants](../security/threat-model.md#invariants). Complexity: medium, most of it is testing. ADR-0043.
 
 ## 4. May the model request collectors?
 
@@ -56,7 +56,7 @@ Security: the worst case is a permitted read-only collector that nobody needed. 
 | A policy language or engine | a second language to review, for one user |
 | A file in the home directory | anything that runs as the user can widen it |
 
-Security: a limit cannot be raised without a new build. Complexity: low. ADR-0022, ADR-0035.
+Security: a limit cannot be raised without a new build. Complexity: low. ADR-0022, ADR-0041.
 
 ## 6. How is JSON validated?
 
@@ -67,7 +67,7 @@ Security: a limit cannot be raised without a new build. Complexity: low. ADR-002
 | JsonSchema.Net at run time | four packages in the path of untrusted input, a licence term to track, schema and types can drift |
 | Hand-written checks on a DOM | easy to forget a field |
 
-Security: one definition of what is accepted. Complexity: low, prototype exists. ADR-0036.
+Security: one definition of what is accepted. Complexity: low, prototype exists. ADR-0042.
 
 ## 7. Evidence without a database?
 
@@ -88,7 +88,7 @@ Security: ordinary file permissions, 0700. Complexity: low. ADR-0009.
 |---|---|
 | Resume after a crash | evidence with two timestamps, and a second path through every state |
 
-Security: no half-applied change is repeated. Complexity: removed. ADR-0018, ADR-0038.
+Security: no half-applied change is repeated. Complexity: removed. ADR-0018, ADR-0044.
 
 ## 9. How does redaction work?
 
@@ -100,7 +100,7 @@ Security: no half-applied change is repeated. Complexity: removed. ADR-0018, ADR
 | Blacking out | Claude can no longer see that two lines mean the same device |
 | The local model redacts | cannot be tested, and rewrites evidence |
 
-Security: help, not a guarantee; the export needs a confirmed review. Complexity: medium. ADR-0030, ADR-0035.
+Security: help, not a guarantee; the export needs a confirmed review. Complexity: medium. ADR-0030, ADR-0041.
 
 ## 10. Are Btrfs snapshots a safe baseline?
 
@@ -112,7 +112,7 @@ Security: help, not a guarantee; the export needs a confirmed review. Complexity
 | Snapshot all subvolumes | restoring `@home` would undo the user's work |
 | An own snapshot scheme | two tools that delete each other's snapshots |
 
-Security: `/boot`, the ESP and firmware variables need their own copy or a clear "not covered". Complexity: medium. ADR-0012, ADR-0038.
+Security: `/boot`, the ESP and firmware variables need their own copy or a clear "not covered". Complexity: medium. ADR-0012, ADR-0044.
 
 ## 11. How are snapshots compared?
 
@@ -135,7 +135,7 @@ Security: read-only mounts, no link following. Complexity: medium; the stream st
 | polkit action or a root service | a permanent attack surface |
 | Setuid helper | the most dangerous of all |
 
-Security: the hash is checked on a root-owned copy, the security key touch of `sudo` proves that a person is there. Complexity: medium. ADR-0038.
+Security: the hash is checked on a root-owned copy, the security key touch of `sudo` proves that a person is there. Complexity: medium. ADR-0044.
 
 ## 13. Shell scripts or declarative changes?
 

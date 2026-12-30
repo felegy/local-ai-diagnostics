@@ -1,4 +1,4 @@
-# ADR-0037: Distribution Bubblewrap and Profile Invariants
+# ADR-0043: Distribution Bubblewrap and Profile Invariants
 
 - **Status:** Proposed
 - **Date:** 2026-12-30

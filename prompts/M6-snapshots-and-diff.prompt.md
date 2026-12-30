@@ -2,7 +2,7 @@
 
 **Objective:** Show what changed between two snapshots of `@`, and what differs from the installed image. Read-only.
 
-**Needs:** M1 · **ADRs:** 0012, 0014, 0029, 0038 · **Unlocks:** M7
+**Needs:** M1 · **ADRs:** 0012, 0014, 0029, 0044 · **Unlocks:** M7
 
 ## Read first
 

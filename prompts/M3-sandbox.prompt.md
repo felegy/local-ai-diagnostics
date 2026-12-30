@@ -2,7 +2,7 @@
 
 **Objective:** External programs run in Bubblewrap with hard limits, or not at all. The first use is the journal.
 
-**Needs:** M1 · decision 3 of [the review](../docs/architecture/review.md#decisions-for-the-maintainer) · **ADRs:** 0004, 0020, 0025, 0026, 0031, 0033, 0037 · **Unlocks:** M4, M7
+**Needs:** M1 · decision 3 of [the review](../docs/architecture/review.md#decisions-for-the-maintainer) · **ADRs:** 0004, 0020, 0025, 0026, 0031, 0039, 0043 · **Unlocks:** M4, M7
 
 ## Read first
 

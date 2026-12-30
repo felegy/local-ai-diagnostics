@@ -1,4 +1,4 @@
-# ADR-0038: Change Transaction Order and Repair Helper
+# ADR-0044: Change Transaction Order and Repair Helper
 
 - **Status:** Proposed
 - **Date:** 2026-12-30

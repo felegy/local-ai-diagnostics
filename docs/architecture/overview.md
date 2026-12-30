@@ -75,7 +75,7 @@ flowchart TD
 
 ## Capabilities
 
-The brief names 23. M1 has three; the others are added when a real problem needs them, with the `add-collector` skill. Classes are defined in [ADR-0033](../ADR/0033-ADR_collector_execution_classes.md).
+The brief names 23. M1 has three; the others are added when a real problem needs them, with the `add-collector` skill. Classes are defined in [ADR-0039](../ADR/0039-ADR_collector_execution_classes.md).
 
 | Capability | Class | Source | As the desktop user | Sensitivity | From |
 |---|---|---|---|---|---|
@@ -140,7 +140,7 @@ stateDiagram-v2
   Completed --> [*]
 ```
 
-The session directory is created after the consent, so a refused plan leaves nothing behind. `Completed` carries an outcome: `complete` or `partial`. An interrupted diagnostic session is not resumed. Collection is cheap and read-only, so a new session is simpler and has consistent timestamps; the partial evidence stays readable. Change sessions have their own states, see [ADR-0038](../ADR/0038-ADR_change_transaction_and_repair_helper.md).
+The session directory is created after the consent, so a refused plan leaves nothing behind. `Completed` carries an outcome: `complete` or `partial`. An interrupted diagnostic session is not resumed. Collection is cheap and read-only, so a new session is simpler and has consistent timestamps; the partial evidence stays readable. Change sessions have their own states, see [ADR-0044](../ADR/0044-ADR_change_transaction_and_repair_helper.md).
 
 ```
 ~/.local/state/local-agent/sessions/20261230T101502Z-hdmi-resolution-7f3a/     0700

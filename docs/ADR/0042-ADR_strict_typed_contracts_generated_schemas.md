@@ -1,4 +1,4 @@
-# ADR-0036: Strict Typed Contracts with Generated Schemas
+# ADR-0042: Strict Typed Contracts with Generated Schemas
 
 - **Status:** Proposed
 - **Date:** 2026-12-30

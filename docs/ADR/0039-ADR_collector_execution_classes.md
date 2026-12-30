@@ -1,4 +1,4 @@
-# ADR-0033: Collector Execution Classes
+# ADR-0039: Collector Execution Classes
 
 - **Status:** Proposed
 - **Date:** 2026-12-30

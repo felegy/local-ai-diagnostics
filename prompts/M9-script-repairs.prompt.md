@@ -2,7 +2,7 @@
 
 **Objective:** Run a reviewed shell script through the same transaction, for the rare repair that no operation covers.
 
-**Needs:** M7 · **ADRs:** 0013, 0029, 0038
+**Needs:** M7 · **ADRs:** 0013, 0029, 0044
 
 Start this only when at least two real repairs could not be expressed as a change set. The first question for each of them is whether a new operation is the better answer.
 

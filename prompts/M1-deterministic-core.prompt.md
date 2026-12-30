@@ -2,7 +2,7 @@
 
 **Objective:** `local-agent diagnose --plan examples/hdmi-resolution.yaml` collects with three native collectors, stores the evidence, derives findings by rules, and writes a local report that can be rebuilt byte for byte.
 
-**Needs:** M0 · **ADRs:** 0001, 0002, 0003, 0005, 0008, 0009, 0010, 0016, 0018, 0021, 0022, 0023, 0033, 0034, 0035, 0036 · **Unlocks:** M2, M3, M6
+**Needs:** M0 · **ADRs:** 0001, 0002, 0003, 0005, 0008, 0009, 0010, 0016, 0018, 0021, 0022, 0023, 0039, 0040, 0041, 0042 · **Unlocks:** M2, M3, M6
 
 ## Read first
 

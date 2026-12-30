@@ -2,7 +2,7 @@
 
 **Objective:** The model may ask for a few more registered collectors, and policy decides.
 
-**Needs:** M4, with its benchmark passed · **ADRs:** 0017, 0024, 0035
+**Needs:** M4, with its benchmark passed · **ADRs:** 0017, 0024, 0041
 
 Refine this brief with the results of M4 before any code.
 

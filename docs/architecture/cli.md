@@ -24,8 +24,8 @@
 
 Differences from the brief, with the reason:
 
-- `diagnose` has no `--output`. The report is unreviewed at that point, `report export` is the way out (ADR-0035).
-- `change apply fix.sh` is gone. A path can change after the review, an id with a hash cannot (ADR-0038).
+- `diagnose` has no `--output`. The report is unreviewed at that point, `report export` is the way out (ADR-0041).
+- `change apply fix.sh` is gone. A path can change after the review, an id with a hash cannot (ADR-0044).
 - `change diff` and `change export` take an id. "The last one" is a guess that costs too much when it is wrong.
 
 ## Consent

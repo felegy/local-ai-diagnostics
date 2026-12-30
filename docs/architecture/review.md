@@ -15,13 +15,13 @@ Result of the first task in [`BASE.prompt.md`](../../BASE.prompt.md) (§15), 202
 |---|---|---|
 | 1 | ADR-0010 generates reports "in Rust", ADR-0019 pins `Cargo.lock`; ADR-0001 fixes C# | leftovers, see the [errata](../ADR/README.md#errata) |
 | 2 | "LIOS2" in the brief and in 17 ADRs; the image has LUKS2 with Btrfs and nothing called LIOS2 | read as LUKS2 |
-| 3 | Collectors come before the sandbox, but ADR-0004 and ADR-0031 require isolation and fail closed | the first milestone has only native collectors, no foreign program runs: ADR-0033 |
-| 4 | The example plan chooses the model and can switch redaction off; ADR-0022 lets no plan grant rights | these fields are removed: ADR-0035 |
-| 5 | `diagnose --output` writes an unreviewed report anywhere; ADR-0030 exports only reviewed text | `report export` is the only way out: ADR-0035 |
-| 6 | Up to 1 MiB per collector (ADR-0017), but 4096 tokens of context (ADR-0006) | a layer of typed facts and findings: ADR-0034 |
-| 7 | Snapshot before authorization (ADR-0018), after it (ADR-0013, ADR-0029), or during `prepare` (brief) | authorize, snapshot, apply, in one root transaction: ADR-0038 |
-| 8 | `change apply fix.sh` names a path, ADR-0029 approves a hash | apply by id from a root-owned copy: ADR-0038 |
-| 9 | One executable (ADR-0002), but a separate repair domain (ADR-0013) | a second, small one from the change milestone on: ADR-0038 |
+| 3 | Collectors come before the sandbox, but ADR-0004 and ADR-0031 require isolation and fail closed | the first milestone has only native collectors, no foreign program runs: ADR-0039 |
+| 4 | The example plan chooses the model and can switch redaction off; ADR-0022 lets no plan grant rights | these fields are removed: ADR-0041 |
+| 5 | `diagnose --output` writes an unreviewed report anywhere; ADR-0030 exports only reviewed text | `report export` is the only way out: ADR-0041 |
+| 6 | Up to 1 MiB per collector (ADR-0017), but 4096 tokens of context (ADR-0006) | a layer of typed facts and findings: ADR-0040 |
+| 7 | Snapshot before authorization (ADR-0018), after it (ADR-0013, ADR-0029), or during `prepare` (brief) | authorize, snapshot, apply, in one root transaction: ADR-0044 |
+| 8 | `change apply fix.sh` names a path, ADR-0029 approves a hash | apply by id from a root-owned copy: ADR-0044 |
+| 9 | One executable (ADR-0002), but a separate repair domain (ADR-0013) | a second, small one from the change milestone on: ADR-0044 |
 | 10 | The brief knows `@`, `@home`, `@flatpak`; the image also has `@log`, `@snapshots`, ext4 `/boot` and the ESP | records go to `@log`; `/boot` needs its own backup |
 | 11 | MVP collectors are unprivileged (ADR-0005), but the installed user cannot read kernel messages | [decision 3](#decisions-for-the-maintainer) |
 | 12 | A dry run is required for repairs (ADR-0029); a shell script has none | declarative changes first, scripts later and without that promise |
@@ -50,7 +50,7 @@ The design uses the recommendation until the maintainer says otherwise.
 
 | # | Question | Recommendation | Needed by |
 |---|---|---|---|
-| 1 | Accept ADR-0033 to ADR-0036 and the other ADRs that the [index](../ADR/README.md) lists for M1? | yes | M0 |
+| 1 | Accept ADR-0039 to ADR-0042 and the other ADRs that the [index](../ADR/README.md) lists for M1? | yes | M0 |
 | 2 | Licence? The repository is public and has none, so nobody else may reuse it | MIT, like the image and SysMon repositories | M0 |
 | 3 | How do `logs.*` read kernel messages? | Add the user to `systemd-journal` in the image. That is less than a stock Ubuntu gives its first user (`adm`), and it needs no root code here. The price: every program of the user can then read the system journal. The alternative is a file that the operator exports with `sudo` for each case | M3 |
 | 4 | Is the local model worth it? | Decide after the benchmark in M4, with the criteria written down before | M4 |

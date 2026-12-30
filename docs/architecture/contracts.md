@@ -1,6 +1,6 @@
 # Contracts
 
-Documents that cross a trust boundary. The schemas are in [`schemas/`](../../schemas), valid samples in [`examples/`](../../examples). Reasons are in ADR-0034, ADR-0035 and ADR-0036.
+Documents that cross a trust boundary. The schemas are in [`schemas/`](../../schemas), valid samples in [`examples/`](../../examples). Reasons are in ADR-0040, ADR-0041 and ADR-0042.
 
 ## Rules for all documents
 

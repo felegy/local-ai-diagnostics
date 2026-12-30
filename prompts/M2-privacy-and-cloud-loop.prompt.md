@@ -2,7 +2,7 @@
 
 **Objective:** The operator can turn a local report into a file that is safe to show to Claude, and Claude can write the next plan. After this milestone the project is useful.
 
-**Needs:** M1, used once on a real problem · **ADRs:** 0011, 0030, 0035 · **Unlocks:** M10
+**Needs:** M1, used once on a real problem · **ADRs:** 0011, 0030, 0041 · **Unlocks:** M10
 
 ## Read first
 

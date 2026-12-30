@@ -1,4 +1,4 @@
-# ADR-0035: Plans Request, Local Policy Decides
+# ADR-0041: Plans Request, Local Policy Decides
 
 - **Status:** Proposed
 - **Date:** 2026-12-30

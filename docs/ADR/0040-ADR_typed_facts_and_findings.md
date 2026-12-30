@@ -1,4 +1,4 @@
-# ADR-0034: Typed Facts and Deterministic Findings
+# ADR-0040: Typed Facts and Deterministic Findings
 
 - **Status:** Proposed
 - **Date:** 2026-12-30
