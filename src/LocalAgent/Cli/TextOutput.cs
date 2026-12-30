@@ -19,8 +19,10 @@ internal static class TextOutput
     /// </summary>
     public static Func<TextWriter> ForDescriptor(int descriptor, Func<Stream> open, string descriptors = "/proc/self/fd/")
     {
+        // The check must not open anything, or the runtime takes the free descriptor before the look at it. So the path is a plain
+        // concatenation: string.Create and interpolation made the runtime open /dev/urandom first. strace shows the order.
         // A descriptor that cannot be seen counts as closed, also when /proc is missing. There is no fallback.
-        var visible = File.Exists(string.Create(CultureInfo.InvariantCulture, $"{descriptors}{descriptor}"));
+        var visible = File.Exists(descriptors + descriptor.ToString(CultureInfo.InvariantCulture));
         return () => visible ? Over(open()) : new ClosedWriter();
     }
 }
