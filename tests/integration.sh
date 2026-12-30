@@ -129,8 +129,18 @@ reset_streams
   </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
 expect "a closed stream arrives closed at a control command" 0 "$TMP/empty" "$TMP/empty"
 
-stream '>&-' --version
-expect "stdout closed" 1 "$TMP/empty" "$TMP/cannot-write"
+# All eight combinations of open and closed streams, for a run that writes to stdout and for one that writes to stderr.
+# A closed stdout is a failed write with code 1. Wrong usage keeps code 2. A closed stream gets nothing, and an open one gets
+# only its own text.
+for closed in '' '<&-' '>&-' '2>&-' '<&- >&-' '<&- 2>&-' '>&- 2>&-' '<&- >&- 2>&-'; do
+  code=0 out=$TMP/version err=$TMP/empty usage=$TMP/unknown-command
+  if [[ $closed == *' >&-'* || $closed == '>&-'* ]]; then code=1 out=$TMP/empty err=$TMP/cannot-write; fi
+  if [[ $closed == *'2>&-'* ]]; then err=$TMP/empty usage=$TMP/empty; fi
+  stream "$closed" --version
+  expect "closed: ${closed:-nothing}, --version" "$code" "$out" "$err"
+  stream "$closed" frobnicate
+  expect "closed: ${closed:-nothing}, wrong usage" 2 "$TMP/empty" "$usage"
+done
 
 if [[ -c /dev/full ]]; then
   stream '>/dev/full' --version
@@ -139,36 +149,43 @@ else
   bad "stdout on /dev/full" "/dev/full is missing"
 fi
 
-stream '2>&-' --version
-expect "stderr closed" 0 "$TMP/version" "$TMP/empty"
-stream '2>&-' frobnicate
-expect "stderr closed, wrong usage keeps code 2" 2 "$TMP/empty" "$TMP/empty"
+stream '1</dev/null' --version
+expect "stdout open only for reading" 1 "$TMP/empty" "$TMP/cannot-write"
 
-stream '<&- >&-' --version
-expect "stdin and stdout closed" 1 "$TMP/empty" "$TMP/cannot-write"
-
-stream '<&- >&- 2>&-' --version
-expect "all streams closed" 1 "$TMP/empty" "$TMP/empty"
-stream '<&- >&- 2>&-' frobnicate
-expect "all streams closed, wrong usage keeps code 2" 2 "$TMP/empty" "$TMP/empty"
-
-# The sandbox has an empty /proc. The shell that closes stdout runs inside it, so bwrap cannot change what the program gets.
-SANDBOX=("$BWRAP" --die-with-parent --ro-bind / / --dev /dev --tmpfs /proc)
-# First see that the sandbox works without the program. A runner can forbid user namespaces, for example through AppArmor.
-# shellcheck disable=SC2016 # the shell in the sandbox expands this
-if "${CLEAN[@]}" "${SANDBOX[@]}" /bin/sh -c 'set -- /proc/* /proc/.[!.]*; [ ! -e "$1" ] && [ ! -e "$2" ] && [ -x "$0" ]' "$BIN" \
-  </dev/null >/dev/null 2>"$TMP/bwrap"; then
-  reset_streams; "${CLEAN[@]}" "${SANDBOX[@]}" "$BIN" --version </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
-  expect "empty /proc, open streams" 0 "$TMP/version" "$TMP/empty"
-  # shellcheck disable=SC2016
-  reset_streams; "${CLEAN[@]}" "${SANDBOX[@]}" /bin/sh -c 'exec "$0" --version >&-' "$BIN" </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
-  expect "empty /proc, stdout closed" 1 "$TMP/empty" "$TMP/cannot-write"
-else
-  for name in "empty /proc, open streams" "empty /proc, stdout closed"; do
+# Sandboxes that lack something. The shell that closes a stream runs inside, so bwrap cannot change what the program gets.
+# sandboxed NAME TEST CODE STDOUT_FILE STDERR_FILE REDIRECTIONS BWRAP_ARGS...: runs --version. TEST is a shell command that
+# proves the sandbox without the program. A runner can forbid user namespaces, for example through AppArmor.
+sandboxed() {
+  local name=$1 test=$2 code=$3 out=$4 err=$5 redirections=$6
+  local -a sandbox=("$BWRAP" --die-with-parent "${@:7}")
+  if "${CLEAN[@]}" "${sandbox[@]}" /bin/sh -c "[ -x \"\$0\" ] && $test" "$BIN" </dev/null >/dev/null 2>"$TMP/bwrap"; then
+    reset_streams
+    "${CLEAN[@]}" "${sandbox[@]}" /bin/sh -c "exec \"\$0\" --version $redirections" "$BIN" \
+      </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
+    expect "$name" "$code" "$out" "$err"
+  else
     bad "$name" "NO SANDBOX: bwrap cannot create it here. This says nothing about local-agent, and the check did not run." \
       "Unprivileged user namespaces may be blocked, for example by AppArmor." "bwrap: $(shown "$TMP/bwrap")"
-  done
-fi
+  fi
+}
+# shellcheck disable=SC2016 # the shell in the sandbox expands it
+nothing_in() { printf 'set -- %s/* %s/.[!.]* && [ ! -e "$1" ] && [ ! -e "$2" ]' "$1" "$1"; }
+no_proc=(--ro-bind / / --dev /dev --tmpfs /proc)
+sandboxed "empty /proc, open streams" "$(nothing_in /proc)" 0 "$TMP/version" "$TMP/empty" '' "${no_proc[@]}"
+sandboxed "empty /proc, stdout closed" "$(nothing_in /proc)" 1 "$TMP/empty" "$TMP/cannot-write" '>&-' "${no_proc[@]}"
+sandboxed "empty /proc, stdin and stdout closed" "$(nothing_in /proc)" 1 "$TMP/empty" "$TMP/cannot-write" '<&- >&-' "${no_proc[@]}"
+# A chroot can lack /dev/null, so the program must not need it.
+no_dev=(--ro-bind / / --tmpfs /dev)
+sandboxed "empty /dev, open streams" "$(nothing_in /dev)" 0 "$TMP/version" "$TMP/empty" '' "${no_dev[@]}"
+sandboxed "empty /dev, stdin and stdout closed" "$(nothing_in /dev)" 1 "$TMP/empty" "$TMP/cannot-write" '<&- >&-' "${no_dev[@]}"
+# The known limit in docs/architecture/cli.md: the program cannot hold the closed streams, so the message is lost. The exit
+# code is still correct, and no text goes to a wrong stream. The root is the one that bwrap makes, because only that one can
+# get another mode.
+no_root=(--ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --ro-bind /proc /proc
+  --dev /dev --ro-bind "$BIN" "$BIN" --chmod 0111 /)
+sandboxed "unreadable root directory, stdin closed" '[ ! -r / ]' 0 "$TMP/version" "$TMP/empty" '<&-' "${no_root[@]}"
+sandboxed "unreadable root directory, stdin and stdout closed: only the code" '[ ! -r / ]' \
+  1 "$TMP/empty" "$TMP/empty" '<&- >&-' "${no_root[@]}"
 
 # --- 6. Network and files ---------------------------------------------------------------------------------------------
 # io_uring can open sockets without a network system call, so its setup counts as one.
@@ -264,6 +281,46 @@ traced() { # NAME CODE ARGS...
 traced "--version" 0 --version
 traced "--help" 0 --help
 traced "an unknown command" 2 frobnicate
+
+# The order at closed streams. An open takes the lowest free number, so a file that is opened before the look can stand where a
+# standard stream belongs, and the program would take it for that stream. So the program must first see every closed descriptor
+# as closed, and its next opens must be the root directory, once for each of them, with their numbers. The reason for that
+# path: it holds the numbers, see StandardDescriptors.HoldClosed. It is not in the list above, because a run with open streams
+# must not open it.
+# Without -f there is one thread, the main one, and no call is split over two lines. The last execve is the program.
+held_order() { # REDIRECTIONS CLOSED_DESCRIPTORS
+  local redirections=$1 closed=$2 name="closed: $1: looks at the descriptors before it opens a file"
+  local line number seen='' opened='' want=''
+  reset_streams
+  : >"$TMP/trace"
+  "${CLEAN[@]}" "$STRACE" -qq -e signal=none -o "$TMP/trace" \
+    -e trace=execve,fstat,newfstatat,open,openat,openat2,creat,dup,dup2,dup3,fcntl \
+    "$BASH" -c "exec \"\$0\" --version $redirections" "$BIN" </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
+  # seen: the descriptors that a look found closed before the first new descriptor. opened: path and number of the new ones.
+  # What the runtime opens before the first look does not count here. If it stayed open, the look would not find a closed one.
+  while IFS= read -r line; do
+    if [[ $line == "execve(\"$BIN\", "* ]]; then
+      seen='' opened=''
+    elif [[ -z $opened && $line =~ ^(fstat|newfstatat)\(([0-2]),.*\ =\ -1\ EBADF ]]; then
+      [[ $seen == *"${BASH_REMATCH[2]}"* ]] || seen+=${BASH_REMATCH[2]}
+    elif [[ -n $seen && $line =~ ^(open|openat|openat2|creat|dup|dup2|dup3|fcntl)\(([^\"]*\"([^\"]*)\")?.*\ =\ ([0-9]+) ]]; then
+      opened+="${BASH_REMATCH[3]:-${BASH_REMATCH[1]}}=${BASH_REMATCH[4]} "
+    fi
+  done <"$TMP/trace"
+  for number in $closed; do
+    [[ $seen == *"$number"* ]] || seen+=" but not $number"
+    want+="/=$number "
+  done
+  if [[ $RC == 1 && $seen != *not* && $opened == "$want"* ]] && ! grep -qE '^(creat\(|open.*"/".*O_(WRONLY|RDWR|CREAT))' "$TMP/trace"; then
+    ok "$name"
+  else
+    bad "$name" "exit code $RC, want 1" "found closed before the first open: $seen, want: $closed" "opened: $opened" "want first: $want"
+  fi
+}
+held_order '<&- >&- 2>&-' '0 1 2'
+held_order '<&- >&-' '0 1'
+held_order '>&-' '1'
+
 printf 'INFO  files that the program opened:\n'
 sort -u "$TMP/opened-all" | cat -v | sed 's/^/        /'
 
