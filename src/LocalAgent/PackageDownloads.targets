@@ -1,0 +1,40 @@
+<Project>
+
+  <!--
+    packages.lock.json does not cover the packages that the SDK downloads for itself (PackageDownload). Among them are the runtime
+    that Native AOT links into the binary and the native compiler. Their content hashes are pinned here and checked before they are
+    used. After an SDK update, change the pins as docs/development.md#packages says.
+
+    Adapted from src/SysMon/PackageDownloads.targets of https://github.com/felegy/sysmon-mcp (MIT, Copyright (c) 2026 Gabor
+    FELEGYHAZI), here for linux-x64 only.
+  -->
+  <ItemGroup>
+    <PackageDownloadPin Include="Microsoft.NETCore.App.Host.linux-x64|10.0.16|+zcCO+hWQE3xkvBVl8RFSZOj1UKRCZlnlQrRrjfsVYbfrjvK86OzcHh2OMRY9tEj893O99lZ8wZ76bigkBE/mQ==" />
+    <PackageDownloadPin Include="Microsoft.NETCore.App.Runtime.linux-x64|10.0.16|3syINan1HKExE5mbPRnds9dC38vMgZgntwspDiAd0w0z7tjxleLY+qQ9KSde/bviK+RzwKTDH/aG8JRy1W0XzA==" />
+    <PackageDownloadPin Include="Microsoft.NETCore.App.Runtime.NativeAOT.linux-x64|10.0.16|YBAR1MU4X7+29KjFnu97QJR+3jvUGC9TI/Biyw+V+IA5R67NBApncHVRVQ2pPeChDSIjKkmIKcKJdWKNvTn0rw==" />
+    <PackageDownloadPin Include="runtime.linux-x64.Microsoft.DotNet.ILCompiler|10.0.16|HZDFJFmqu0yDankHU23o/qepDztPWjm0N0GUYeVMHvCncwACUe754MRNF1k4+Wh3PmZSYdyZXARjtBXhvC3hkA==" />
+  </ItemGroup>
+
+  <Target Name="CheckPackageDownloads" BeforeTargets="ResolveFrameworkReferences" DependsOnTargets="ProcessFrameworkReferences">
+    <ItemGroup>
+      <_CheckedDownload Include="@(PackageDownload)">
+        <Number>$([System.String]::Copy('%(PackageDownload.Version)').Trim('[]').Split(',')[0])</Number>
+      </_CheckedDownload>
+      <_CheckedDownload Update="@(_CheckedDownload)">
+        <Metadata>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$([System.String]::Copy('%(Identity)').ToLowerInvariant())/%(Number)/.nupkg.metadata</Metadata>
+      </_CheckedDownload>
+      <_MissingDownload Include="@(_CheckedDownload)" Condition="!Exists('%(Metadata)')" />
+    </ItemGroup>
+    <Error Condition="'@(_MissingDownload)' != ''" Text="Restore first. Not found: @(_MissingDownload->'%(Metadata)', ' ')" />
+    <ItemGroup>
+      <_CheckedDownload Update="@(_CheckedDownload)">
+        <Hash>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(Metadata)')), '"contentHash": *"([^"]+)"').Groups[1].Value)</Hash>
+      </_CheckedDownload>
+      <_FoundDownload Include="@(_CheckedDownload->'%(Identity)|%(Number)|%(Hash)')" />
+      <_UnpinnedDownload Include="@(_FoundDownload)" Exclude="@(PackageDownloadPin)" />
+    </ItemGroup>
+    <Error Condition="'@(_UnpinnedDownload)' != ''"
+           Text="Downloaded packages that PackageDownloads.targets does not pin. After an SDK update, see docs/development.md#packages. Without an update, find out why the content changed. Found:%0A@(_UnpinnedDownload, '%0A')" />
+  </Target>
+
+</Project>
