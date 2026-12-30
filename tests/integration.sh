@@ -19,7 +19,7 @@ cannot_run() { printf 'integration.sh: %s\n' "$1" >&2; exit 2; }
 if (($# == 2)) && [[ ! $2 =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
   cannot_run "COMMIT is not 40 or 64 lowercase hex digits: '$2'"
 fi
-for tool in bwrap cat cmp cp dirname env grep head mktemp readelf realpath rm sed sha256sum sleep sort stat strace tail timeout tr uname; do
+for tool in bwrap cat cmp cp dirname env grep head mkdir mktemp readelf realpath rm sed sha256sum sleep sort stat strace tail timeout tr uname; do
   command -v "$tool" >/dev/null || cannot_run "$tool is required"
 done
 [[ $(uname -m) == x86_64 ]] || cannot_run "only x86-64 is supported"
@@ -190,6 +190,11 @@ sandboxed "unreadable root directory, stdin and stdout closed: only the code" '[
 # --- 6. Network and files ---------------------------------------------------------------------------------------------
 # io_uring can open sockets without a network system call, so its setup counts as one.
 NETWORK=execve,%network,io_uring_setup
+# The system calls that change the file system without an open. A "?" lets an older strace skip a name that it does not know.
+CHANGES=execve,mkdir,mkdirat,mknod,mknodat,rmdir,unlink,unlinkat,rename,renameat,renameat2,link,linkat,symlink,symlinkat
+CHANGES+=',chmod,fchmod,fchmodat,?fchmodat2,chown,fchown,lchown,fchownat,truncate,ftruncate,fallocate'
+CHANGES+=',setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr,?setxattrat,?removexattrat,?file_setattr'
+CHANGES+=,utime,utimes,futimesat,utimensat
 # -qq and signal=none leave only system calls in the trace.
 trace() { # SYSCALLS COMMAND...: the trace goes to $TMP/trace
   local calls=$1
@@ -205,6 +210,17 @@ if grep -qE '^[0-9]+ +socket\(' "$TMP/trace" && grep -qE '^[0-9]+ +connect\(' "$
   ok "the network trace sees a socket and a connect of a control command"
 else
   bad "the network trace sees a socket and a connect of a control command" "trace: $(shown "$TMP/trace")" "stderr: $(shown "$TMP/err")"
+fi
+
+# The same for the changes. mkdir and rm make the calls, and they work on files of this script only.
+: >"$TMP/to-remove"
+# shellcheck disable=SC2016 # the shell that is traced expands this
+trace "$CHANGES" "$BASH" -c '"$0" "$2/made" && "$1" "$2/to-remove"' "$(command -v mkdir)" "$(command -v rm)" "$TMP"
+if [[ $RC == 0 ]] && grep -qE '^[0-9]+ +mkdir(at)?\(' "$TMP/trace" && grep -qE '^[0-9]+ +unlink(at)?\(' "$TMP/trace"; then
+  ok "the change trace sees a new directory and a removed file of a control command"
+else
+  bad "the change trace sees a new directory and a removed file of a control command" \
+    "exit code $RC" "trace: $(shown "$TMP/trace")" "stderr: $(shown "$TMP/err")"
 fi
 
 # True if the trace holds the successful execve of the binary. Without it, an empty trace would look clean.
@@ -306,6 +322,8 @@ traced() { # NAME CODE ARGS...
   shift 2
   judged "$NETWORK" nothing_but_execve "$code" "$@"
   verdict "$name: no network system call"
+  judged "$CHANGES" nothing_but_execve "$code" "$@"
+  verdict "$name: no system call that changes the file system"
   judged execve,open,openat,openat2,creat listed_opens "$code" "$@"
   verdict "$name: opens only listed files, read-only"
 }

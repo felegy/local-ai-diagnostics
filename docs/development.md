@@ -70,6 +70,8 @@ Some checks need an empty `/proc`, an empty `/dev` or an unreadable root directo
 
 The script holds a list of the files that the program may open. If the program opens another path, a check fails. Add a path only with its reason, and never with a wildcard. The root directory `/` is not in the list, because the program opens it only if a standard stream is closed. A separate check covers that case. It also fails if the program opens a file before it looks at the descriptors of the closed streams.
 
+For `--version`, `--help` and an unknown command, the script also fails on a system call that changes the file system without an open, for example `mkdir`, `unlink`, `rename` or `chmod`. It does not cover a write through a file that was already open, such as stdout, a change through a memory mapping, or what the other commands and runs do.
+
 ## CI
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs for each pull request to `main` and for each push to `main`. It has a read-only token and no secrets. Each action is pinned by a full commit SHA.
