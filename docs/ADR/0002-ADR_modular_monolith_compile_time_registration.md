@@ -1,9 +1,9 @@
 # ADR-0002: Modular Monolith and Compile-Time Registration
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
-- **Related:** LocalAI Diagnostics architecture baseline
+- **Related:** ADR-0044 proposes to amend this one: a second executable from M7 on. Until it is accepted, this ADR stands as written
 
 ## Context
 

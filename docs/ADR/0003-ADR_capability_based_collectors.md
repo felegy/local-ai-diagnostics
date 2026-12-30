@@ -1,6 +1,6 @@
 # ADR-0003: Capability Based Collectors
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 
@@ -26,4 +26,4 @@ The program rejects requests for unknown executables and malformed parameters be
 
 ## Review notes
 
-Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.
+Compared on 2026-12-30 with the [host facts](../host-facts.md) and the [verified facts](../architecture/verified-facts.md). The sources of the display collectors in M1 are readable for the desktop user. The sandbox that external tools need works on the target. Not checked: a real collector, because none exists yet. After acceptance, a change requires a superseding ADR.

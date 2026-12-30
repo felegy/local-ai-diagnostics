@@ -1,6 +1,6 @@
 # ADR-0041: Plans Request, Local Policy Decides
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 - **Decision owners:** Project maintainers
 - **Related:** refines ADR-0021, ADR-0022, ADR-0030

@@ -1,6 +1,6 @@
 # ADR-0034: Separate Capability Protocol from Transport
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Scope:** LocalAI Diagnostics; Nkube-informed architecture
 - **Evidence:** Nkube docs/ADR/0004-separate-protocol-semantics-from-transport.md; ADR-0002.
@@ -24,8 +24,8 @@ Use UDS as the protocol, or introduce gRPC or a remote tunnel by default.
 ## Acceptance criteria
 
 - Contract tests do not depend on the transport.
-- Tests cover the identity and the authorization of the peer.
-- Tests cover stale sockets and limits against DoS.
+- As soon as an adapter uses a socket, tests cover the identity and the authorization of the peer.
+- As soon as an adapter uses a socket, tests cover stale sockets and limits against DoS.
 
 ## Verification boundary
 

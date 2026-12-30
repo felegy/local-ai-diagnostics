@@ -1,6 +1,6 @@
 # ADR-0040: Typed Facts and Deterministic Findings
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 - **Decision owners:** Project maintainers
 - **Related:** refines ADR-0009, ADR-0010, ADR-0017, ADR-0024

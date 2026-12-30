@@ -23,3 +23,5 @@ Start with the review. The other documents give the details.
 | [Design questions](docs/architecture/design-questions.md), [verified facts](docs/architecture/verified-facts.md) | the alternatives, and the facts that we checked |
 
 The project has no connection with LocalAI, the inference server.
+
+The license is [MIT](LICENSE).

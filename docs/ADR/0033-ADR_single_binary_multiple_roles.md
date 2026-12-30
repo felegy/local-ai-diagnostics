@@ -1,6 +1,6 @@
 # ADR-0033: Single Native AOT Binary with Explicit Runtime Roles
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Scope:** LocalAI Diagnostics; Nkube-informed architecture
 - **Evidence:** Nkube docs/ADR/0001-one-binary-multiple-runtime-roles.md; ADR-0003.

@@ -1,6 +1,6 @@
 # ADR-0016: On Demand Processes Only
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
 
@@ -26,4 +26,4 @@ No agent process remains after completion.
 
 ## Review notes
 
-Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.
+Compared on 2026-12-30 with the [host facts](../host-facts.md) and the [verified facts](../architecture/verified-facts.md). The target has 15.3 GiB of RAM, swap in zram and an active earlyoom. Limits for user scopes work there, so short-lived processes can be bounded without a daemon. Not checked: the memory use and the start time of the model (M4). After acceptance, a change requires a superseding ADR.

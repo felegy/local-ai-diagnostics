@@ -1,6 +1,6 @@
 # ADR-0037: Oracle-Based Behavioral and AOT Parity Testing
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Scope:** LocalAI Diagnostics; Nkube-informed architecture
 - **Evidence:** Nkube docs/kubectl-get-capability-matrix.md, docs/command-implementation.md, ADR-0007.

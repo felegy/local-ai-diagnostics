@@ -1,9 +1,9 @@
 # ADR-0008: Reflection-Free YAML, JSON DOM and Schema Validation
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
-- **Related:** LocalAI Diagnostics architecture baseline
+- **Related:** amended by ADR-0042: no JsonSchema.Net at run time, and YAML aliases are refused instead of limited
 
 ## Context
 
@@ -31,7 +31,7 @@ Serializers that use reflection, `Dictionary<string,object>`, and YAML loaders w
 - The AOT publish has no warnings.
 - JIT and native builds have the same semantics in tests.
 - Fuzz tests and tests with malicious YAML pass.
-- An unknown schema keyword fails closed.
+- An unknown schema keyword fails closed. This applies only if JsonSchema.Net comes back (ADR-0042).
 - Where it is required, tests show that a numeric token survives a round trip exactly.
 
 ## Evidence and limitations
