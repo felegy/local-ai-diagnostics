@@ -54,6 +54,7 @@ Tests: endless output on both pipes, no output, a child that ignores SIGTERM, a 
 - `logs.kernel` and `logs.drm`: `journalctl` with a fixed template (`--directory`, `--system`, current boot, JSON, a line limit), journal directory and machine id bound read-only.
 - Keep time, priority, unit or subsystem and message. The message field is not always a string: null when it is too long, a list of numbers when it is not printable UTF-8, a list of strings when the field repeats. `logs.drm` filters in our parser, not with a pattern from the plan.
 - Without access the record is `denied` with the fix as decided in decision 3. The sign is exit code 1 with "insufficient permissions" on stderr, and it only comes with `--system`. Without that option JSON output hides the refusal: exit code 0 and no message. `JournalAccess` in sysmon-mcp knows this message. The other notice it looks for is never printed with JSON.
+- Add one rule that joins two sources: if `display.mode_filtered` is true and `logs.drm` has `Unexpected DP dual mode adaptor ID` for the same boot, the likely reason is the 165 MHz limit of a misread converter chip. The finding links both records. Use an invented log line as the fixture.
 - No kernel line at all for the running boot is `failed` with a reason, never "no messages": every boot logs something.
 - If decision 3 is "file from the operator": `diagnose --attach logs.kernel=FILE`, `origin: operator`, same parser.
 

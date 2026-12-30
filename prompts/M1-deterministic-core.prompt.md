@@ -55,7 +55,7 @@ Tests: fixture roots under `tests/LocalAgent.Tests/fixtures/roots/`, all synthet
 | Root | Shows |
 |---|---|
 | `hdmi-mode-offered` | 4K in the EDID and in the list |
-| `hdmi-mode-filtered` | 4K in the EDID, not in the list |
+| `hdmi-mode-filtered` | 4K and 2560x1440 in the EDID, but the list ends at 1920x1080. This is the form of a real case on the laptop |
 | `hdmi-not-advertised` | EDID ends at 1920x1080 |
 | `hdmi-4k30-vsdb-only` | 4K only through `HDMI_VIC` |
 | `edid-bad-checksum`, `edid-truncated`, `edid-empty` | unreadable EDID |

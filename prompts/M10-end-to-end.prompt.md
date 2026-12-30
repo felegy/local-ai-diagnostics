@@ -8,10 +8,11 @@
 
 The example of the brief: a 4K monitor on HDMI shows only 1920x1080.
 
-Plan by Claude → `diagnose` → export → answer by Claude. The laptop has HDMI 1.4b, so 4K at 60 Hz is impossible there, and 4K at 24 to 30 Hz is the best case. A good end is therefore one of these:
+Plan by Claude → `diagnose` → export → answer by Claude. The laptop has HDMI 1.4b, so 4K at 60 Hz is impossible there, and 4K at 30 Hz is the best case. The laptop reached that. A good end is therefore one of these:
 
 - the kernel offers 4K, and the desktop setting decides,
 - the port or the link limits it: use USB-C or Thunderbolt,
+- the kernel misreads the converter chip of the HDMI port and removes 4K: detect the connector again. This happened on the laptop, see [verified facts](../docs/architecture/verified-facts.md#kernel-interfaces),
 - the monitor does not advertise it: input setting, adapter, dock.
 
 This scenario passes when the report proves the right one, and when neither Claude nor the tool invents a repair.

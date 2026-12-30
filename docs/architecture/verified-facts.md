@@ -25,7 +25,8 @@ Sources: the laptop, the Ubuntu 26.04 archive and the image repository [laptop-c
 | `user@.service` delegates `pids memory cpu` (systemd 259), so user scopes can carry these limits. The laptop shows `io` and `cpuset` too, the test VM does not: do not rely on them | M3 |
 | `sudo` on the laptop is the classic one (`sudo.ws`), not `sudo-rs` | M7 |
 | The laptop's card is `card1`, not `card0`. Its panel has 3840x2160. A connector without a display has no modes and an empty EDID. A display can be `connected` and `disabled` at the same time: the panel was, while two external displays were in use | `graphics.*` |
-| With displays on both connectors, `card1-HDMI-A-1` has 20 modes and no 3840x2160, and `card1-DP-2` has 20 modes with 3840x2160. Each has an EDID of 256 bytes. The script does not decode it, so it is unknown whether the display on HDMI offers 4K | M1, end-to-end scenario |
+| With displays on both connectors, `card1-HDMI-A-1` has 20 modes and no 3840x2160, and `card1-DP-2` has 20 modes with 3840x2160. Each has an EDID of 256 bytes. The display on HDMI offers 4K in its EDID, so the kernel removed the mode | M1, end-to-end scenario |
+| The HDMI port of the laptop has a converter chip that i915 identifies over I2C. If the kernel reads a garbled identifier, it assumes a type 1 adaptor, limits the TMDS clock to 165 MHz and removes 3840x2160 and 2560x1440. The kernel log then has `Unexpected DP dual mode adaptor ID`. The error is intermittent: after a new detection of the connector, the 4K mode was there again | M1, M3, end-to-end scenario |
 
 ## Sandbox
 
@@ -76,7 +77,7 @@ Read from the kernel sources of 2026-12-28.
 
 ## Hardware
 
-Lenovo's [specification](https://psref.lenovo.com/syspool/Sys/PDF/ThinkPad/ThinkPad_X1_Carbon_7th_Gen/ThinkPad_X1_Carbon_7th_Gen_Spec.PDF) for the X1 Carbon 7th Gen lists HDMI 1.4b with up to 4K at 24 Hz, and Thunderbolt with up to 5K at 60 Hz. The example problem of the brief (4K over HDMI) can therefore end with "no repair possible". The end-to-end test needs a second scenario that has one.
+Lenovo's [specification](https://psref.lenovo.com/syspool/Sys/PDF/ThinkPad/ThinkPad_X1_Carbon_7th_Gen/ThinkPad_X1_Carbon_7th_Gen_Spec.PDF) for the X1 Carbon 7th Gen lists HDMI 1.4b with up to 4K at 24 Hz. In use, the laptop reached 3840x2160 at 30 Hz over HDMI. The specification also lists Thunderbolt with up to 5K at 60 Hz. The example problem of the brief (4K over HDMI) can therefore end with "no repair possible". The end-to-end test needs a second scenario that has one.
 
 ## Inference
 
@@ -96,6 +97,4 @@ llama.cpp at `b13809`, built with the options in [M4](../../prompts/M4-local-inf
 
 ## Not verified
 
-The second run of [`eng/host-facts.sh`](../../eng/host-facts.sh) on the laptop answered the open questions about the memory limit and a connected display. This is still open:
-
-- whether the display on HDMI offers 4K in its EDID. `graphics.edid` from M1 answers that
+- why the identifier of the HDMI converter chip is sometimes garbled, and how often this happens
