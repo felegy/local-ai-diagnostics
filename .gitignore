@@ -4,3 +4,9 @@
 .claude/worktrees/
 .claude/agent-memory-local/
 CLAUDE.local.md
+
+# Build and publish output
+bin/
+obj/
+out/
+TestResults/
