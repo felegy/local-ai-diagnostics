@@ -11,6 +11,7 @@ The design is fixed in `docs/`; read [the overview](docs/architecture/overview.m
 - **Use `sudo`, or change snapshots, mounts, packages or services** on this machine. Tests that write to the system run in a VM, started by a person.
 - **Copy from private repositories** such as Nkube, or name more of their files than the ADRs already do (ADR-0028, ADR-0038). `sysmon-mcp` and `laptop-custom-ubuntu-26` are public, MIT, by the same author, and may be reused with a note.
 - **Accept an ADR, push, open a pull request or an issue** without being asked for it.
+- **Use the git configuration of the user, or change it,** the one of `gh` or the one of this clone. `.claude/settings.json` gives a session its own (`git` skill).
 - **Weaken** a limit, a test, a profile or an acceptance criterion to get to green. Say what fails and stop.
 
 ## Always
@@ -22,6 +23,7 @@ The design is fixed in `docs/`; read [the overview](docs/architecture/overview.m
 - Unknown is not zero: `null` and a reason.
 - A new decision becomes an ADR before it becomes code (`adr` skill).
 - Name what you did not verify. A number that was not measured is not written down.
+- Commit as `felegy <felegy@gmail.com>`, with a message `<sign> <CODE> <message>` such as `~ FIX Handle null summary in forecast endpoint`. Read the `git` skill before the first commit of a session.
 
 ## Code
 
@@ -43,5 +45,6 @@ The design is fixed in `docs/`; read [the overview](docs/architecture/overview.m
 | `change-contract` | plan, evidence, facts, model answer, change set |
 | `sandbox-profile` | Bubblewrap arguments, limits, negative tests |
 | `run-checks` | build, tests, AOT publish, integration |
+| `git` | commits, branches, push and pull requests: name, sign-in, message format |
 | `security-audit` | review in a fresh context |
 | `adr` | writing or changing a decision |

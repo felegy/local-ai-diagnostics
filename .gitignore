@@ -1,0 +1,2 @@
+# Personal. Listed here so that Claude Code does not add it to the global ignore list of the user.
+.claude/settings.local.json

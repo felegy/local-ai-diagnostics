@@ -43,5 +43,5 @@ Show in at most one page: what the slice delivers, the files, the tests that com
 ## 5. Close
 
 - Documentation in the same change: overview, contracts, CLI, threat model row with its test, the brief itself if it was wrong.
-- Prepare the commit and the text for the pull request: what changes, **Checked** with output, **Not checked**, open points from step 3. Push only when the user asked for it.
+- Commit as the `git` skill says. Prepare the pull request: a title in the format of a commit message, and a text with what changes, **Checked** with output, **Not checked**, open points from step 3. Push only when the user asked for it.
 - Report in a few lines what works now that did not work before, and name the next slice. Stop.

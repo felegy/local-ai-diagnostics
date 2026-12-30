@@ -13,7 +13,7 @@ dotnet build -c Release
 dotnet test -c Release --no-build
 dotnet publish src/LocalAgent/LocalAgent.csproj -c Release -r linux-x64 -o out/
 bash tests/integration.sh out/local-agent
-shellcheck -S style eng/*.sh tests/*.sh
+shellcheck -S style eng/*.sh eng/git-hooks/* tests/*.sh
 ```
 
 | Changed | Run |
