@@ -249,34 +249,65 @@ done
 printf '%s\n' "${allowed[@]}" >"$TMP/allowed"
 
 : >"$TMP/opened-all"
+
+# A trace with -f of a correct binary can hold a line without the name of the call: "PID ???( <detached ...>". The order of
+# events: the runtime has threads beside the main one. The main thread calls exit_group while another thread enters a system
+# call. The kernel kills that thread, and it is gone before strace can read which call it was. It is rare and needs a busy
+# machine. The line must not count as a pass, because the call behind it is unknown, and it is no proof of a forbidden call.
+# So the trace is made again. A forbidden call in any trace fails at once, and so does a run of traces without a clean one.
+ATTEMPTS=5
+LOST='^[0-9]+ +\?\?\?\( <detached \.\.\.>$'
+
+# judged SYSCALLS JUDGE CODE ARGS...: traces the binary. JUDGE reads $TMP/calls, the trace without such lines, and adds what
+# is wrong to WHY. An empty WHY after this function is a pass.
+judged() {
+  local calls=$1 judge=$2 code=$3 attempt
+  shift 3
+  for ((attempt = 1; attempt <= ATTEMPTS; attempt++)); do
+    trace "$calls" "$BIN" "$@"
+    WHY=()
+    if ! traced_binary || [[ $RC != "$code" ]]; then
+      WHY=("the trace did not work: exit code $RC, want $code" "stderr: $(shown "$TMP/err")")
+      return 0
+    fi
+    grep -vE "$LOST" "$TMP/trace" >"$TMP/calls" || true
+    "$judge"
+    ((${#WHY[@]} == 0)) || return 0
+    grep -qE "$LOST" "$TMP/trace" || return 0
+  done
+  WHY=("each of $ATTEMPTS traces holds a call without a name: $(grep -E "$LOST" "$TMP/trace" | head -n 3 | tr '\n' ' ')")
+}
+
+nothing_but_execve() {
+  if grep -vF -- "execve(\"$BIN\", " "$TMP/calls" >"$TMP/found"; then WHY=("$(shown "$TMP/found")"); fi
+}
+
+listed_opens() {
+  local unlisted written
+  # An interrupted call has its path on the first line, so the "resumed" line is not needed.
+  sed -nE 's/^[0-9]+ +(open|openat|openat2|creat)\([^"]*"([^"]*)".*/\2/p' "$TMP/calls" |
+    sed -E 's|//+|/|g' | sort -u >"$TMP/opened"
+  cat -- "$TMP/opened" >>"$TMP/opened-all"
+  unlisted=$(grep -vxF -f "$TMP/allowed" "$TMP/opened" || true)
+  written=$(grep -E '^[0-9]+ +(creat\(|open.*O_(WRONLY|RDWR|CREAT))' "$TMP/calls" || true)
+  if ! grep -qxE '(/usr)?/lib/x86_64-linux-gnu/libc\.so\.6' "$TMP/opened"; then
+    WHY=("the trace did not work: it does not show that the loader opened libc")
+  elif [[ -n $unlisted || -n $written ]]; then
+    WHY=("not listed: $(tr '\n' ' ' <<<"$unlisted")" ${written:+"opened to write: $written"})
+  fi
+}
+
+verdict() { # NAME: after judged
+  if ((${#WHY[@]} == 0)); then ok "$1"; else bad "$1" "${WHY[@]}"; fi
+}
+
 traced() { # NAME CODE ARGS...
   local name=$1 code=$2
   shift 2
-
-  trace "$NETWORK" "$BIN" "$@"
-  if ! traced_binary || [[ $RC != "$code" ]]; then
-    bad "$name: no network system call" "the trace did not work: exit code $RC, want $code" "stderr: $(shown "$TMP/err")"
-  elif grep -vF -- "execve(\"$BIN\", " "$TMP/trace" >"$TMP/network"; then
-    bad "$name: no network system call" "$(shown "$TMP/network")"
-  else
-    ok "$name: no network system call"
-  fi
-
-  trace execve,open,openat,openat2,creat "$BIN" "$@"
-  # An interrupted call has its path on the first line, so the "resumed" line is not needed.
-  sed -nE 's/^[0-9]+ +(open|openat|openat2|creat)\([^"]*"([^"]*)".*/\2/p' "$TMP/trace" |
-    sed -E 's|//+|/|g' | sort -u >"$TMP/opened"
-  cat -- "$TMP/opened" >>"$TMP/opened-all"
-  local unlisted written
-  unlisted=$(grep -vxF -f "$TMP/allowed" "$TMP/opened" || true)
-  written=$(grep -E '^[0-9]+ +(creat\(|open.*O_(WRONLY|RDWR|CREAT))' "$TMP/trace" || true)
-  if ! traced_binary || [[ $RC != "$code" ]] || ! grep -qxE '(/usr)?/lib/x86_64-linux-gnu/libc\.so\.6' "$TMP/opened"; then
-    bad "$name: opens only listed files, read-only" "the trace did not work: exit code $RC, want $code" "stderr: $(shown "$TMP/err")"
-  elif [[ -n $unlisted || -n $written ]]; then
-    bad "$name: opens only listed files, read-only" "not listed: $(tr '\n' ' ' <<<"$unlisted")" ${written:+"opened to write: $written"}
-  else
-    ok "$name: opens only listed files, read-only"
-  fi
+  judged "$NETWORK" nothing_but_execve "$code" "$@"
+  verdict "$name: no network system call"
+  judged execve,open,openat,openat2,creat listed_opens "$code" "$@"
+  verdict "$name: opens only listed files, read-only"
 }
 traced "--version" 0 --version
 traced "--help" 0 --help
@@ -288,6 +319,7 @@ traced "an unknown command" 2 frobnicate
 # path: it holds the numbers, see StandardDescriptors.HoldClosed. It is not in the list above, because a run with open streams
 # must not open it.
 # Without -f there is one thread, the main one, and no call is split over two lines. The last execve is the program.
+# No other thread is traced, so none can leave a call without a name here. The peak memory below reads no trace.
 held_order() { # REDIRECTIONS CLOSED_DESCRIPTORS
   local redirections=$1 closed=$2 name="closed: $1: looks at the descriptors before it opens a file"
   local line number seen='' opened='' want=''
