@@ -64,3 +64,5 @@ An unknown option is an error. The program itself reads one environment variable
 | 8 | the session is missing or in a state that does not allow this |
 | 10 | a person has to decide: no terminal, or the printed command has to be run |
 | 130 | interrupted |
+
+Two known limits remain until slice 0.4 of M0 removes them. Without a usable `/proc/self/fd`, the program writes nothing, also if its streams are open, and it ends with 1, or with 2 for wrong usage. If stdin and stdout are closed and stderr is open, the error message on stderr can be lost, but the exit code stays correct.
