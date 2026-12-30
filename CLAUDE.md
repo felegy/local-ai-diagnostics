@@ -9,7 +9,7 @@ The design is fixed in `docs/`; read [the overview](docs/architecture/overview.m
 - **Run `local-agent` against the live system, or read `~/.local/state/local-agent`.** Your context goes to the cloud, and raw evidence must not. Use `--host-root tests/LocalAgent.Tests/fixtures/roots/<name>`. When real output is needed, ask the user to run the command and to decide what to show.
 - **Put real machine output into the repository.** It is public. Fixtures are synthetic.
 - **Use `sudo`, or change snapshots, mounts, packages or services** on this machine. Tests that write to the system run in a VM, started by a person.
-- **Copy from private repositories,** or name their files (ADR-0028). `sysmon-mcp` and `laptop-custom-ubuntu-26` are public, MIT, by the same author, and may be reused with a note.
+- **Copy from private repositories** such as Nkube, or name more of their files than the ADRs already do (ADR-0028, ADR-0038). `sysmon-mcp` and `laptop-custom-ubuntu-26` are public, MIT, by the same author, and may be reused with a note.
 - **Accept an ADR, push, open a pull request or an issue** without being asked for it.
 - **Weaken** a limit, a test, a profile or an acceptance criterion to get to green. Say what fails and stop.
 
@@ -27,6 +27,7 @@ The design is fixed in `docs/`; read [the overview](docs/architecture/overview.m
 
 - One project, a namespace per module, dependencies as in [the module table](docs/architecture/overview.md#modules).
 - No reflection, no `System.Net`, no shell. Processes start in `Host` only. JSON through the source-generated context.
+- Commands come from one static table with explicit handlers. Nothing in a plan can select a command or a handler.
 - A new run-time package needs an ADR.
 - Warnings are errors. A new `IL` warning is fixed at its cause, not suppressed.
 - Paths, ids and formats are checked as whole strings (`\z`, not `$`). Culture-invariant everywhere.

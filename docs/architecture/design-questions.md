@@ -131,7 +131,7 @@ Security: read-only mounts, no link following. Complexity: medium; the stream st
 
 | Alternative | Price |
 |---|---|
-| `sudo local-agent` | root for the plan parser and everything it reads |
+| A role of the same binary, started with `sudo` | one file less, and ADR-0033 would allow it as a separate process. But root then runs a program that also holds the plan parser, all collectors and the report |
 | polkit action or a root service | a permanent attack surface |
 | Setuid helper | the most dangerous of all |
 

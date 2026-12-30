@@ -2,7 +2,7 @@
 
 **Objective:** External programs run in Bubblewrap with hard limits, or not at all. The first use is the journal.
 
-**Needs:** M1 · decision 3 of [the review](../docs/architecture/review.md#decisions-for-the-maintainer) · **ADRs:** 0004, 0020, 0025, 0026, 0031, 0039, 0043 · **Unlocks:** M4, M7
+**Needs:** M1 · decision 3 of [the review](../docs/architecture/review.md#decisions-for-the-maintainer) · **ADRs:** 0004, 0020, 0025, 0026, 0031, 0034, 0039, 0043 · **Unlocks:** M4, M7
 
 ## Read first
 
@@ -19,7 +19,7 @@ In: process runner, `collector` profile, limits, `logs.kernel` and `logs.drm`, t
 - In module `Host`, the only place that starts a process. A unit test searches the sources for others.
 - Absolute path, argument list, empty environment except what the caller names, `/` as working directory, stdin closed or a given byte array.
 - Reads stdout and stderr at the same time, keeps up to the limit and drains the rest, so that the child does not block. Ends the child at the time limit and waits for it.
-- Result: exit code or reason, bytes, `truncated`, duration.
+- Gives the same result type as a native collector (ADR-0034): status or reason, bytes, `truncated`, duration, exit code, program version.
 
 Tests: endless output on both pipes, no output, a child that ignores SIGTERM, a double-forked grandchild, a missing program.
 

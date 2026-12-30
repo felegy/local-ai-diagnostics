@@ -1,6 +1,6 @@
 # Review of the brief and the ADRs
 
-Result of the first task in [`BASE.prompt.md`](../../BASE.prompt.md) (§15), 2026-12-30. The brief and the 32 ADRs hold together: the split into a deterministic core, an advisory model and a human-controlled repair path is right and stays. This page lists what did not fit, what was cut, and what the maintainer has to decide. Nothing is implemented yet.
+Result of the first task in [`BASE.prompt.md`](../../BASE.prompt.md) (§15), 2026-12-30. The brief and its 32 ADRs hold together: the split into a deterministic core, an advisory model and a human-controlled repair path is right and stays. This page lists what did not fit, what was cut, and what the maintainer has to decide. Nothing is implemented yet.
 
 ## In short
 
@@ -13,8 +13,8 @@ Result of the first task in [`BASE.prompt.md`](../../BASE.prompt.md) (§15), 202
 
 | # | Conflict | Resolution |
 |---|---|---|
-| 1 | ADR-0010 generates reports "in Rust", ADR-0019 pins `Cargo.lock`; ADR-0001 fixes C# | leftovers, see the [errata](../ADR/README.md#errata) |
-| 2 | "LIOS2" in the brief and in 17 ADRs; the image has LUKS2 with Btrfs and nothing called LIOS2 | read as LUKS2 |
+| 1 | ADR-0010 generates reports "in Rust", ADR-0019 pins `Cargo.lock`; ADR-0001 fixes C# | leftovers, corrected |
+| 2 | "LIOS2" in the brief and in 17 ADRs; the image has LUKS2 with Btrfs and nothing called LIOS2 | a typing error for LUKS2, corrected |
 | 3 | Collectors come before the sandbox, but ADR-0004 and ADR-0031 require isolation and fail closed | the first milestone has only native collectors, no foreign program runs: ADR-0039 |
 | 4 | The example plan chooses the model and can switch redaction off; ADR-0022 lets no plan grant rights | these fields are removed: ADR-0041 |
 | 5 | `diagnose --output` writes an unreviewed report anywhere; ADR-0030 exports only reviewed text | `report export` is the only way out: ADR-0041 |
@@ -50,13 +50,27 @@ The design uses the recommendation until the maintainer says otherwise.
 
 | # | Question | Recommendation | Needed by |
 |---|---|---|---|
-| 1 | Accept ADR-0039 to ADR-0042 and the other ADRs that the [index](../ADR/README.md) lists for M1? | yes | M0 |
+| 1 | Accept the ADRs that the [index](../ADR/README.md) lists for M0 and M1? | yes, after M0 has written down its result for ADR-0035 | M0 |
 | 2 | Licence? The repository is public and has none, so nobody else may reuse it | MIT, like the image and SysMon repositories | M0 |
 | 3 | How do `logs.*` read kernel messages? | Add the user to `systemd-journal` in the image. That is less than a stock Ubuntu gives its first user (`adm`), and it needs no root code here. The price: every program of the user can then read the system journal. The alternative is a file that the operator exports with `sudo` for each case | M3 |
 | 4 | Is the local model worth it? | Decide after the benchmark in M4, with the criteria written down before | M4 |
 | 5 | Model track or change track first after M3? They do not depend on each other | the model first, as in the brief; swap them if repairs are needed sooner | after M3 |
+| 6 | Is the repair helper a program of its own (ADR-0044), or a role of the same binary, which ADR-0033 would allow? | a program of its own: root then runs only the code that a change needs | M7 |
 
 Smaller defaults that are easy to change now and hard later: the program is called `local-agent` as in the brief, the namespace is `LocalAgent`. "LocalAI" is not used in code or paths, because an established project for local inference has that name.
+
+## The Nkube ADRs
+
+ADR-0033 to ADR-0038 came after this review. They fit the design; this is what they changed in it:
+
+| ADR | Effect |
+|---|---|
+| 0033 One binary, several roles | One executable for all unprivileged work. For the repair runner it asks for a separate process; ADR-0044 goes further with a second, small program: [decision 6](#decisions-for-the-maintainer) |
+| 0034 Protocol apart from transport | One request and one result type from M1 on, before there is a second way to run a collector. No socket until an adapter needs one |
+| 0035 CLI metadata and dispatch | One static command table with snapshot tests for help and completion. A generator only if the table becomes a burden |
+| 0036 AOT artifact and packaging | The file that was tested is the file that is packaged and installed, identified by its hash |
+| 0037 Tests against oracles | M1 names an independent reference for each parser and lists where we differ on purpose |
+| 0038 Nkube reuse boundary | Nkube is evidence only: no code, no test keys, no shared package |
 
 ## Risks
 

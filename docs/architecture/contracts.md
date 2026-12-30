@@ -69,6 +69,18 @@ Compiled in, printed by `collectors show`. It is the only source for the registr
 | `params` | record with limits |
 | `timeout`, `stdout_limit`, `memory_limit`, `tasks_limit` | at most the global limits |
 
+### Request and result
+
+All three classes take the same request and give the same result, as C# types that do not know how the work was done ([ADR-0034](../ADR/0034-ADR_protocol_semantics_transport_separation.md)). For `native` this is a call, for the others an argument list and stdout. No collector uses a socket; if an adapter ever needs one, a connection is still no permission.
+
+| Request | Result |
+|---|---|
+| capability id and version, checked parameters | `status`, warnings |
+| limits: time, bytes, memory, processes | artifacts, `truncated`, duration, exit code |
+| cancellation, root of the host | origin, version of the program that ran |
+
+The evidence record is the stored form of the result.
+
 ## Evidence record
 
 One per executed step, see [the sample](../../examples/evidence-record.json).

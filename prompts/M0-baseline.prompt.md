@@ -2,7 +2,7 @@
 
 **Objective:** Checked facts about the target, accepted decisions, and an empty program that passes every gate the real one will have to pass.
 
-**Needs:** decisions 1 and 2 of [the review](../docs/architecture/review.md#decisions-for-the-maintainer) · **ADRs:** the M1 rows of [the index](../docs/ADR/README.md) · **Unlocks:** M1
+**Needs:** decisions 1 and 2 of [the review](../docs/architecture/review.md#decisions-for-the-maintainer) · **ADRs:** the M0 and M1 rows of [the index](../docs/ADR/README.md) · **Unlocks:** M1
 
 ## Read first
 
@@ -10,14 +10,13 @@
 
 ## Scope
 
-In: errata, host facts, build, CI, `--version` and `--help`. Out: any feature. No plan parser, no placeholder commands.
+In: decisions, host facts, build, CI, `--version` and `--help`. Out: any feature. No plan parser, no placeholder commands.
 
 ## Slices
 
 ### 0.1 Decisions
 
-- The maintainer accepts or changes the ADRs that M1 needs. An agent prepares the edit and never sets `Accepted` itself.
-- Correct the [errata](../docs/ADR/README.md#errata) in place, after the maintainer has confirmed that "LIOS2" means LUKS2, and then remove that section.
+- The maintainer accepts or changes the ADRs that M0 and M1 need. An agent prepares the edit and never sets `Accepted` itself.
 - Add `LICENSE` as decided.
 
 ### 0.2 Host facts
@@ -27,29 +26,31 @@ In: errata, host facts, build, CI, `--version` and `--help`. Out: any feature. N
 
 ### 0.3 Build
 
-- Take over the conventions of sysmon-mcp: exact SDK with `rollForward: disable`, central package versions, lock files, nuget.org only, warnings as errors, pinned hashes for the packages that the SDK downloads for itself.
+- Take over the conventions of sysmon-mcp: exact SDK with `rollForward: disable`, central package versions, lock files, nuget.org only, warnings as errors, pinned hashes for the packages that the SDK downloads for itself. A publish for `linux-x64` must not change the lock files (ADR-0036); `PackageDownloads.targets` shows one way.
 - `src/LocalAgent/LocalAgent.csproj`: assembly `local-agent`, Native AOT, invariant globalization, size optimization, stripped symbols, the 4 MB gen0 budget. **Different from sysmon-mcp:** only `linux-x64`, and `UseSystemResourceKeys` stays off.
 - `tests/LocalAgent.Tests` with xUnit v3 on Microsoft.Testing.Platform.
 - YamlDotNet as the only run-time package, pinned, licence noted in `docs/licences.md`.
-- `local-agent --version` (with the commit) and `--help`; an unknown command or option ends with code 2.
+- One static command table with explicit handlers, `local-agent --version` (with the commit) and `--help` made from the table, with a snapshot test. An unknown command or option ends with code 2.
+- ADR-0035 asks to *evaluate* generated CLI metadata. Write the result into that ADR: this table is enough for about 20 commands, or what speaks for a generator.
 
 ### 0.4 Gates
 
 - `tests/integration.sh BINARY`: version, help, code 2, `strace` shows no network system call, glibc requirement, size and peak memory printed.
 - CI on pull requests: build, test, publish, integration, locked restore. Actions pinned by commit, least permissions.
+- One artifact (ADR-0036): the publish job stores the binary with its SHA-256, the commit and the list of its dependencies. Tests, packages and the image take this file, nobody builds a second one. `tests/integration.sh` prints the hash of what it tested.
 - Show each gate red once, on a branch that is thrown away: a reflection-based `JsonSerializer` call, a changed lock file, a socket in the program. A gate that was never red proves nothing.
 
 ## Acceptance
 
-- [ ] The ADRs for M1 are Accepted, `LICENSE` exists, no "Rust", "Cargo" or "LIOS2" is left in the ADRs except where they describe history.
+- [ ] The ADRs for M0 and M1 are Accepted, `LICENSE` exists, and ADR-0035 has the result of its evaluation.
 - [ ] `docs/host-facts.md` is from the target and holds nothing that identifies a person or a machine.
 - [ ] A fresh clone builds with the documented commands only. `dotnet publish` prints no `IL` warning.
-- [ ] CI is green, and the pull request links the three red runs.
+- [ ] CI is green, and the pull request links the three red runs. The hash in the test log is the hash of the stored artifact.
 - [ ] `docs/development.md` has the commands, the SDK rule and the layout.
 
 ## Security notes
 
-The repository is public. No output from a real machine goes into it except `docs/host-facts.md`, and that only after the maintainer has read it. Nothing from private repositories, not even names of their files (ADR-0028).
+The repository is public. No output from a real machine goes into it except `docs/host-facts.md`, and that only after the maintainer has read it. Nothing from private repositories: no code, no keys, no test certificates, no further file names (ADR-0028, ADR-0038). The maintainer switches on GitHub's secret scanning with push protection.
 
 ## Stop and ask when
 

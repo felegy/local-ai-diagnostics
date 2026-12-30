@@ -15,7 +15,8 @@ Read `docs/ADR/README.md` first. Is it covered? Is it covered twice? The higher 
 
 - **Proposed:** correct it in place. **Accepted:** never change the decision. Write a new ADR that says `amends` or `supersedes`, and add one line to the old one that points to it.
 - **Only the maintainer accepts.** Prepare the change of the status and ask.
-- File name `NNNN-ADR_short_name_in_snake_case.md`, next free number. One decision per file, about 300 words.
+- File name `NNNN-ADR_short_name_in_snake_case.md`. One decision per file, about 300 words.
+- The next free number, counted after `git fetch` over `main` and open branches. `ls docs/ADR | cut -c1-4 | grep -E '^[0-9]+$' | sort | uniq -d` must print nothing.
 
 ```markdown
 # ADR-NNNN: Title

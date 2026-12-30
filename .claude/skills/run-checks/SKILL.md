@@ -18,7 +18,7 @@ shellcheck -S style eng/*.sh tests/*.sh
 
 | Changed | Run |
 |---|---|
-| Only Markdown | links and anchors of the changed pages |
+| Only Markdown | links and anchors of the changed pages; no ADR number twice: `ls docs/ADR \| cut -c1-4 \| grep -E '^[0-9]+$' \| sort \| uniq -d` prints nothing |
 | `src/`, `tests/`, `schemas/`, `examples/` | everything |
 | `eng/`, shell scripts | `shellcheck`, and the script itself in a harmless way |
 | Sandbox, limits, helper | everything, and the L3 or L4 script by the user |

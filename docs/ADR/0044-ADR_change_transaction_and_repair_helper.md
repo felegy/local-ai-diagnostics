@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-30
 - **Decision owners:** Project maintainers
-- **Related:** amends ADR-0002, ADR-0018; refines ADR-0012, ADR-0013, ADR-0029
+- **Related:** amends ADR-0002, ADR-0018; refines ADR-0012, ADR-0013, ADR-0029, ADR-0033
 
 ## Context
 

@@ -10,6 +10,7 @@
 | `report verify SESSION` | compare all files with the manifest and rebuild facts, findings and report | M1 |
 | `collectors list` / `collectors show ID` | the registry | M1 |
 | `sessions list` | id, plan, state, outcome, size | M1 |
+| `completion zsh` / `completion bash` | print the completion script | M1 |
 | `report export SESSION --to FILE` | redacted draft, review, confirmation, then the shareable file | M2 |
 | `collectors catalog` | the registry and the plan contract as Markdown for Claude | M2 |
 | `diagnose … --analyze` | add the local model's hypotheses | M4 |
@@ -21,6 +22,8 @@
 | `change export ID` | proposal for the image repository as a patch file | M8 |
 
 `sudo local-agent-apply ID --sha256 HASH` is a separate program (M7). `local-agent` prints this line; it never runs it.
+
+One static table describes every command: name, options, help text and handler ([ADR-0035](../ADR/0035-ADR_generated_cli_and_explicit_dispatch.md)). Dispatch, `--help` and completion all come from it, and snapshot tests show each change. The table says which commands exist. What a plan may do is decided by the registry and policy, and nothing in a plan can select a command or a handler.
 
 Differences from the brief, with the reason:
 

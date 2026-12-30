@@ -2,7 +2,7 @@
 
 **Objective:** `local-agent diagnose --plan examples/hdmi-resolution.yaml` collects with three native collectors, stores the evidence, derives findings by rules, and writes a local report that can be rebuilt byte for byte.
 
-**Needs:** M0 · **ADRs:** 0001, 0002, 0003, 0005, 0008, 0009, 0010, 0016, 0018, 0021, 0022, 0023, 0039, 0040, 0041, 0042 · **Unlocks:** M2, M3, M6
+**Needs:** M0 · **ADRs:** 0001, 0002, 0003, 0005, 0008, 0009, 0010, 0016, 0018, 0020, 0021, 0022, 0023, 0033, 0034, 0035, 0037, 0039, 0040, 0041, 0042 · **Unlocks:** M2, M3, M6
 
 ## Read first
 
@@ -10,7 +10,7 @@
 
 ## Scope
 
-In: `validate`, `diagnose`, `report show`, `report verify`, `collectors list`, `collectors show`, `sessions list`; `system.kernel`, `graphics.drm_connectors`, `graphics.edid`; the five display rules. Out: child processes, sandbox, redaction, export, model, policy file. A command of a later milestone is an unknown command.
+In: `validate`, `diagnose`, `report show`, `report verify`, `collectors list`, `collectors show`, `sessions list`, `completion`; `system.kernel`, `graphics.drm_connectors`, `graphics.edid`; the five display rules. Out: child processes, sandbox, redaction, export, model, policy file. A command of a later milestone is an unknown command.
 
 ## Slices
 
@@ -38,8 +38,10 @@ Then a mutation test: 20 000 seeded byte changes of valid plans. Each ends in a 
 
 - Static table of descriptors, no discovery. A test checks: unique ids, one class, native entries declare `reads`, every limit is within the global one.
 - Resolved plan: steps with descriptor version, parameters, limits, sensitivity. An unknown id refuses the whole plan and lists the known ids.
+- Request and result types as in `contracts.md`, the same for every class (ADR-0034). Native collectors use them from the first one on.
 - Consent as a pure function of sensitivity, `--yes` and terminal, tested against the table in `cli.md`.
 - `collectors list`, `collectors show`, and the resolved plan in `validate`.
+- Negative test: a plan whose `tool` is the name of a command, an option or a handler is an unknown capability, nothing else (ADR-0035).
 
 ### 1.3 Reader and collectors
 
@@ -84,8 +86,22 @@ Test: a line in foreign text with a longer run of backticks than the fence, a he
 ### 1.6 `diagnose` and gates
 
 - Put it together with consent, exit codes and `--json`.
+- `completion zsh` and `completion bash` from the command table. Snapshot tests for help and completion.
 - `tests/integration.sh`: all of `cli.md` that exists, against the fixture roots; `strace` proves no network call and no opened host path outside the declared ones and the runtime's own (keep that list in the script, with a reason per line); peak memory and time against the budgets.
 - Measure on the target and replace the starting limits in `overview.md`.
+
+## Oracles
+
+A parser is not tested against its own output (ADR-0037). The tools run in CI or once by hand, never in the program. Differences that we want are listed next to the test.
+
+| Part | Reference |
+|---|---|
+| YAML structure and scalar text | an independent parser without type rules (PyYAML `BaseLoader`), for every accepted plan |
+| YAML types | the table in `contracts.md`: a fixed list of spellings with the expected type |
+| Schemas and examples | an independent JSON Schema validator |
+| EDID | `edid-decode`, once per fixture; the reviewed values stay in the test |
+| Report | golden files that a person has read |
+| JIT and Native AOT | the same corpus gives the same verdicts, facts and bytes |
 
 ## Acceptance
 

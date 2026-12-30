@@ -99,11 +99,13 @@ SysMon (ADR-0027) can become a `host` capability through `sysmon-mcp --check`, w
 
 ## Modules
 
+One executable for everything that runs without privileges ([ADR-0033](../ADR/0033-ADR_single_binary_multiple_roles.md)). It has one role today, the command line. An adapter role would get a fixed entry point and its own list of capabilities; no role grants a right. The model and the repair helper are separate processes, as ADR-0033 asks, and separate programs ([ADR-0044](../ADR/0044-ADR_change_transaction_and_repair_helper.md)).
+
 One project, one namespace per module. A unit test reads the sources and enforces the last column.
 
 | Module | Does | From | Must not |
 |---|---|---|---|
-| `Cli` | arguments, consent, exit codes | M1 | contain rules or parsing |
+| `Cli` | command table, arguments, consent, exit codes | M1 | contain rules or parsing |
 | `Documents` | strict YAML and JSON, contract types, limits | M1 | touch the file system |
 | `Policy` | registry lookup, limits, sensitivity, resolved plan | M1 | read anything from a plan as permission |
 | `Capabilities` | descriptors, native collectors, parsers | M1 | read a path that is not declared |
@@ -186,7 +188,7 @@ ADR-0017 has one limit of ten collector calls. The example plan already uses eig
 | Policy (M3, optional) | `/etc/local-agent/policy.json`, root-owned |
 | Change records (M7) | `/var/log/local-agent/changes/`, root, 0700, on `@log` |
 
-They come in as files of the image build (`overlay/` or a build stage). This repository never writes to the image repository.
+They come in as files of the image build (`overlay/` or a build stage). The image takes the very file that passed the checks, identified by its SHA-256, and does not build a second one ([ADR-0036](../ADR/0036-ADR_aot_artifact_distribution_and_gates.md)). This repository never writes to the image repository.
 
 ## Repository
 
