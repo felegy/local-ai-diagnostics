@@ -85,7 +85,7 @@ The job `build` runs on Ubuntu 24.04. The binary needs the glibc of the system t
 5. Publish for `linux-x64`, and run `eng/check-locks.sh` again.
 6. Store the artifact.
 
-`eng/check-locks.sh` fails if a project has no committed `packages.lock.json` or does not use one. It also fails if a lock file is changed, deleted or new compared with git.
+`eng/check-locks.sh` fails if a project has no committed `packages.lock.json`, or if NuGet does not use that file. NuGet uses another file if `NuGetLockFilePath` is set or if a `packages.<project name>.lock.json` exists. The script also fails if a lock file is changed, deleted or new compared with git. It reads what the last restore used, so restore first.
 
 If a unit test fails, the job still publishes and stores the binary, so that the integration test can run. The run fails in any case.
 
