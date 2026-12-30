@@ -26,4 +26,4 @@ Every claim in a report references an evidence record and a content hash.
 
 ## Review notes
 
-Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.
+Compared on 2026-12-30 with the [host facts](../host-facts.md) and the [verified facts](../architecture/verified-facts.md). The store is in the home directory. On the target that is the subvolume `@home`, so a rollback of `@` does not remove it. Not checked: atomic writes when the process is killed. Slice 1.4 of M1 tests that. After acceptance, a change requires a superseding ADR.

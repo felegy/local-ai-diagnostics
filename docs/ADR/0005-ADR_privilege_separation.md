@@ -26,4 +26,4 @@ The MVP collectors run without privileges, and a request cannot gain privileges 
 
 ## Review notes
 
-Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.
+Compared on 2026-12-30 with the [host facts](../host-facts.md) and the [verified facts](../architecture/verified-facts.md). The desktop user can read the EDID and the display modes, but not the kernel messages. That gap is [decision 3](../architecture/review.md#decisions-for-the-maintainer) and concerns M3, not the MVP. Not checked: a run of the MVP collectors. After acceptance, a change requires a superseding ADR.

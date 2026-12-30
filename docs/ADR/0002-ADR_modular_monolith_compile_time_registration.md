@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
-- **Related:** LocalAI Diagnostics architecture baseline
+- **Related:** ADR-0044 proposes to amend this one: a second executable from M7 on. Until it is accepted, this ADR stands as written
 
 ## Context
 

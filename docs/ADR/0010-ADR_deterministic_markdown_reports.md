@@ -26,4 +26,4 @@ The program can generate a report again without model inference.
 
 ## Review notes
 
-Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.
+Compared on 2026-12-30 with the [host facts](../host-facts.md) and the [verified facts](../architecture/verified-facts.md). The decision does not depend on the disk layout or on the security policy of the host. Not checked: a real report, because none exists yet. After acceptance, a change requires a superseding ADR.

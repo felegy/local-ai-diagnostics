@@ -34,4 +34,4 @@ Every security-sensitive feature has negative regression tests.
 
 ## Review notes
 
-Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.
+Compared on 2026-12-30 with the [host facts](../host-facts.md) and the [verified facts](../architecture/verified-facts.md). The sandbox and the limits work on the target. A hosted CI runner has another AppArmor setup, so the sandbox tests run on the target or in a VM (level L3 in the [roadmap](../roadmap.md#test-levels)). Not checked: the tests themselves, because none exist yet. After acceptance, a change requires a superseding ADR.

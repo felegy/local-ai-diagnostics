@@ -24,8 +24,8 @@ Use UDS as the protocol, or introduce gRPC or a remote tunnel by default.
 ## Acceptance criteria
 
 - Contract tests do not depend on the transport.
-- Tests cover the identity and the authorization of the peer.
-- Tests cover stale sockets and limits against DoS.
+- As soon as an adapter uses a socket, tests cover the identity and the authorization of the peer.
+- As soon as an adapter uses a socket, tests cover stale sockets and limits against DoS.
 
 ## Verification boundary
 

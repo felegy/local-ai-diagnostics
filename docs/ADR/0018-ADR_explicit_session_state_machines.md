@@ -3,6 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-29
 - **Decision owners:** Project maintainers
+- **Related:** ADR-0044 proposes to amend this one. Acceptance covers the diagnostic session only. ADR-0044 decides the states of the change session and their order, before M7
 
 ## Context
 
@@ -29,4 +30,4 @@ An interrupted operation never appears as Completed.
 
 ## Review notes
 
-Before you mark this ADR as Accepted, validate it against the actual build based on Ubuntu 26.04, the LUKS2/Yip integration, the security policy of the host, and the Btrfs layout. Changes require a superseding ADR.
+Compared on 2026-12-30 with the [host facts](../host-facts.md) and the [verified facts](../architecture/verified-facts.md). The session store is in `@home`, so the states survive a rollback of `@`. Not checked: recovery after a kill. Slice 1.4 of M1 tests that. After acceptance, a change requires a superseding ADR.
