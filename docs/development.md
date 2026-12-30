@@ -65,9 +65,9 @@ The script does not build anything, so it can test a downloaded binary. The file
 
 The script prints one `PASS` or `FAIL` line for each check. It also prints the hash, the size, the run time and the peak memory of the binary. The numbers have no limit yet. The exit code is 0 if all checks passed, 1 if a check failed, and 2 if the test cannot run, for example because a tool is missing.
 
-Two checks need an empty `/proc`, so they run the binary in a `bwrap` sandbox. If `bwrap` cannot create the sandbox, they fail with `NO SANDBOX`. That line says nothing about the program. A system can block unprivileged user namespaces, for example through AppArmor.
+Some checks need an empty `/proc`, an empty `/dev` or an unreadable root directory, so they run the binary in a `bwrap` sandbox. If `bwrap` cannot create the sandbox, they fail with `NO SANDBOX`. That line says nothing about the program. A system can block unprivileged user namespaces, for example through AppArmor.
 
-The script holds a list of the files that the program may open. If the program opens another path, a check fails. Add a path only with its reason, and never with a wildcard.
+The script holds a list of the files that the program may open. If the program opens another path, a check fails. Add a path only with its reason, and never with a wildcard. The root directory `/` is not in the list, because the program opens it only if a standard stream is closed. A separate check covers that case. It also fails if the program opens a file before it looks at the descriptors of the closed streams.
 
 ## Packages
 

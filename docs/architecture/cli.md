@@ -47,7 +47,7 @@ Differences from the brief, with the reason:
 - `--host-root DIR`: read `/proc`, `/sys` and `/etc` below `DIR`, for tests and for a mounted snapshot. Every record gets `origin: host_root`, and the report carries a banner.
 - `--version`, `--help`.
 
-An unknown option is an error. The program itself reads one environment variable, `XDG_STATE_HOME`, for the store. The .NET runtime inside the binary also reads `DOTNET_*` variables, and they can change how the runtime works. For example, `DOTNET_GCHeapHardLimit=1` stops the program before it starts, with exit code 255. If stdin or stdout is a terminal, or if stdout is closed and stderr is a terminal, the runtime also reads the terminfo entry that `TERM` names, and it writes the set-up sequences of that terminal. The locale does not change the output: it is always UTF-8.
+An unknown option is an error. The program itself reads one environment variable, `XDG_STATE_HOME`, for the store. The .NET runtime inside the binary also reads `DOTNET_*` variables, and they can change how the runtime works. For example, `DOTNET_GCHeapHardLimit=1` stops the program before it starts, with exit code 255. If stdin or stdout is a terminal, the runtime also reads the terminfo entry that `TERM` names, and it writes the set-up sequences of that terminal. The locale does not change the output: it is always UTF-8.
 
 ## Exit codes
 
@@ -65,4 +65,4 @@ An unknown option is an error. The program itself reads one environment variable
 | 10 | a person has to decide: no terminal, or the printed command has to be run |
 | 130 | interrupted |
 
-Two known limits remain until slice 0.4 of M0 removes them. Without a usable `/proc/self/fd`, the program writes nothing, also if its streams are open, and it ends with 1, or with 2 for wrong usage. If stdin and stdout are closed and stderr is open, the error message on stderr can be lost, but the exit code stays correct.
+If a caller closes stdin, stdout or stderr, the program first looks at all three. Then it opens the root directory `/` once for each closed one, so that no other file or stream can take its place. The program does not need `/proc` or `/dev/null` for this. One limit remains: if the program cannot open `/`, and stdin and stdout are closed, the error message on stderr is lost. The exit code stays correct, and no text goes to a wrong stream.
