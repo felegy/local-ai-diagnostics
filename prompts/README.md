@@ -10,6 +10,8 @@ Claude Code:
 
 The skill checks the entry criteria, proposes the next slice and waits for the go-ahead. `/milestone M1 1.2` asks for one slice.
 
+To work with subagents, start `/orchestrate M1 1.2`. The main session then only leads. It proposes a model for each task and waits for your approval.
+
 Other agents, or without the skill:
 
 ```

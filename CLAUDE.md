@@ -41,6 +41,7 @@ The design is fixed in `docs/`. Read [the overview](docs/architecture/overview.m
 | Skill | For |
 |---|---|
 | `milestone` | Working through a brief. Started by the user |
+| `orchestrate` | leading larger work with at most three subagents. Started by the user |
 | `add-collector` | a new capability |
 | `change-contract` | plan, evidence, facts, model answer, change set |
 | `sandbox-profile` | Bubblewrap arguments, limits, negative tests |
