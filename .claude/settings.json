@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(~/.local/state/local-agent/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.password-store/**)",
+      "Read(~/.local/share/gopass/**)",
+      "Read(~/.local/share/keyrings/**)"
+    ],
+    "ask": [
+      "Bash(sudo *)",
+      "Bash(run0 *)",
+      "Bash(pkexec *)",
+      "Bash(btrfs *)",
+      "Bash(mount *)",
+      "Bash(umount *)",
+      "Bash(workstation-snapshot *)",
+      "Bash(workstation-rollback *)",
+      "Bash(git push *)",
+      "Bash(gh pr create *)",
+      "Bash(gh issue create *)"
+    ]
+  }
+}

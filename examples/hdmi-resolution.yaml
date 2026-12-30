@@ -1,0 +1,13 @@
+# The external 4K monitor only works at 1920x1080 over HDMI.
+version: 1
+diagnostic:
+  id: hdmi-resolution
+  description: Find out whether the monitor, the link or the desktop limits the resolution.
+collect:
+  - tool: system.kernel
+  - tool: graphics.drm_connectors
+  - tool: graphics.edid
+analysis:
+  questions:
+    - Which modes does the monitor advertise?
+    - Which of them does the kernel offer on that connector?

@@ -1,0 +1,89 @@
+# Verified facts
+
+What was checked before the design was fixed, on 2026-12-30. Use these instead of guessing, and check a line again when its version changes. "Prototype" is a throwaway program that is not in this repository. It ran in a cloud VM (Ubuntu 24.04, 2 vCPUs), not on the target.
+
+## Target system
+
+Sources: the Ubuntu 26.04 archive and the image repository [laptop-custom-ubuntu-26](https://github.com/felegy/laptop-custom-ubuntu-26) at `f670880`.
+
+| Fact | Affects |
+|---|---|
+| The disk is LUKS2 with the Btrfs subvolumes `@`, `@home`, `@log` (`/var/log`), `@flatpak` (`/var/lib/flatpak`), `@snapshots` (`/.snapshots`). `/boot` is ext4 and the ESP is vfat: no snapshot contains them | snapshots, change records |
+| `workstation-snapshot <label>` exits 0 without a snapshot when `/` is not Btrfs or `/.snapshots` is not mounted. It keeps the newest five per label | ADR-0038 |
+| `workstation-rollback` replaces `@` and offers `/boot` and ESP backups only for a pre-reinstall snapshot | ADR-0038 |
+| The installer writes `/var/lib/workstation/etc-baseline.sha256`, a world-readable hash list of `/etc` | drift report, build export |
+| The installer puts the user into the group `sudo` only. The system journal is readable for `systemd-journal` and `adm`, and `kernel.dmesg_restrict` is 1 by default. So `logs.*` cannot read kernel messages without a decision | M3 |
+| Swap is zram (half of the RAM). A swapped page still costs memory, so a memory limit needs `MemorySwapMax=0` | M3, M4 |
+| earlyoom kills at 5 % free RAM and 10 % free swap. It has no rule for this tool | M4 |
+| `user@.service` delegates `pids memory cpu` (systemd 259), so user scopes can carry these limits | M3 |
+| `sudo` is an alternative: `sudo-rs` has priority 50, the classic one 40. Which one is installed is open | M7 |
+
+## Sandbox
+
+| Fact | How | Affects |
+|---|---|---|
+| Ubuntu 26.04 enables an AppArmor profile for `/usr/bin/bwrap` that allows the user namespace and denies capabilities to the children | file `bwrap-userns-restrict` in apparmor 5.0.2 | ADR-0037 |
+| Bubblewrap 0.11.1-1ubuntu0.3 lacks the fix for CVE-2026-87766. Upstream fixed it in 0.12.0; Ubuntu [reverted](https://ubuntu.com/security/notices/USN-8779-2) its backport | package changelog | ADR-0037 |
+| The `collector` profile gives: no capabilities, no new privileges, only `lo`, no nested user namespace, no `/home`, `/root`, `/run`, `/etc`, `/sys`, a read-only root | run with that build, unprivileged, without AppArmor | [threat model](../security/threat-model.md#sandbox-profiles) |
+| Inside the sandbox `/proc/self/mountinfo` lists the mounts of the sandbox, while `/proc/cmdline` is still that of the host | same run | ADR-0033 |
+| Without `--remount-ro /` the root is a writable tmpfs without a size limit | same run | profile |
+| An inherited file descriptor stays open in the sandbox. .NET opens files close-on-exec, so none leaked from the prototype | same run | negative test |
+| Access through a supplementary group survives the user namespace | same run | `logs.*` |
+| Killing the outer `bwrap` ends all processes in the PID namespace, also double-forked ones | same run, and from .NET after a timeout | timeouts |
+| `--seccomp 0` reads the filter from stdin. .NET cannot pass extra descriptors, so this is the way in | same run | M4 |
+| Binding `/sys/class/<x>` alone gives dangling links, because the entries point into `/sys/devices` | same run | profiles |
+
+## .NET 10
+
+Prototype with SDK 10.0.116 (runtime 10.0.16).
+
+| Fact | Affects |
+|---|---|
+| YamlDotNet.Core.Parser 18.1.2 (from source) with source-generated `System.Text.Json` publishes under Native AOT without IL warnings | ADR-0036 |
+| 4.3 MB binary. `validate` on a small plan: 9.5 MiB peak RSS, 5 ms median from start to exit | budgets |
+| It rejected unknown and duplicate fields, a wrong type or case, aliases, tags, null, deep nesting, two documents and large input | ADR-0036 |
+| Invalid UTF-8 throws `DecoderFallbackException`, which is easy to miss in the list of expected errors | M1 test |
+| `UseSystemResourceKeys` saves 16 KB and replaces messages by names such as `UnmappedJsonProperty` | keep it off |
+| `JsonSchemaExporter` works under Native AOT and can read limits from attributes. It marks optional members as nullable, which the parser refuses: remove `null` in the transform | ADR-0036 |
+| `strace` shows no network system call for `validate`, and the list of opened files is short enough for an allow-list. The runtime links `socket` and `connect` although nothing uses them, so looking at symbols proves nothing | tests |
+| JsonSchema.Net brings three more packages, and its NuGet binaries carry a [maintenance-fee EULA](https://github.com/json-everything/json-everything/blob/master/OSMFEULA.txt) | ADR-0036 |
+
+## Kernel interfaces
+
+Read from the kernel sources of 2026-12-28.
+
+| Fact | Affects |
+|---|---|
+| `/sys/class/drm/*/modes` prints mode names without refresh rates. `edid` is world-readable | `graphics.drm_connectors`, `graphics.edid` |
+| Refresh rates need the DRM ioctls or the compositor. The get calls need no master, but opening the card while no compositor runs makes the caller master | `graphics.display_modes` |
+| i915 limits HDMI on this GPU generation to a TMDS clock of 300 MHz: 3840x2160 at 30 Hz fits, at 60 Hz it does not | end-to-end scenario |
+| Listing Btrfs subvolumes through the tree search needs `CAP_SYS_ADMIN`. The info call for one subvolume and `/sys/fs/btrfs` do not | `btrfs.*` |
+
+## Hardware
+
+Lenovo's [specification](https://psref.lenovo.com/syspool/Sys/PDF/ThinkPad/ThinkPad_X1_Carbon_7th_Gen/ThinkPad_X1_Carbon_7th_Gen_Spec.PDF) for the X1 Carbon 7th Gen lists HDMI 1.4b with up to 4K at 24 Hz, and Thunderbolt with up to 5K at 60 Hz. The example problem of the brief (4K over HDMI) can therefore end with "no repair possible". The end-to-end test needs a second scenario that has one.
+
+## Inference
+
+llama.cpp at `b13809`, built with the options in [M4](../../prompts/M4-local-inference.prompt.md). Tested with a tiny model with random weights, so nothing here says anything about quality.
+
+| Fact | Affects |
+|---|---|
+| The one-shot tool is `llama-completion`. `llama-cli` is now part of the server build | ADR-0006 |
+| `--log-disable` also suppresses the generated text, with exit code 0. `--verbosity 1` keeps stderr quiet and the text on stdout | M4 |
+| The binary keeps an HTTP client (cpp-httplib) also without server and TLS. With `--offline` it made no network call | M4, T7 |
+| The text ends with `[end of text]` after the JSON | M4 |
+| When `--predict` is reached, the JSON is cut off and the exit code is still 0 | M4 |
+| The schema constraint works inside the sandbox with a seccomp filter that denies `socket` | M4 |
+| The official [Qwen3-1.7B GGUF](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF) has Q8_0 only (1.83 GB). Q4_K_M means a third party or our own quantization | ADR-0006, ADR-0019 |
+| Qwen3 thinks by default. With 512 output tokens the thinking has to be off | M4 |
+| [Qwen3.5](https://huggingface.co/Qwen/Qwen3.5-2B) has newer models of the same size (0.8B, 2B, Apache 2.0) | benchmark candidates |
+
+## Not verified
+
+These need the real machine. [`eng/host-facts.sh`](../../eng/host-facts.sh) checks them without root and without identifying output:
+
+- the AppArmor label of a sandboxed process, and whether the profile is active
+- memory and process limits of a user scope
+- journal access of the user, the installed `sudo`, access to `/dev/dri/card*`
+- what the kernel shows for a connected display

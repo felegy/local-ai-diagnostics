@@ -1,0 +1,107 @@
+# Threat model
+
+This page is the promise to check: a statement here that the code does not keep is a finding. Design reasons are in the [ADRs](../ADR/README.md), measured facts in [verified facts](../architecture/verified-facts.md).
+
+## What is protected
+
+1. **The host:** nothing changes without the operator's explicit approval of the exact content.
+2. **Private data:** nothing leaves the machine without the operator's review.
+3. **The truth of the evidence:** what the report calls a fact was measured, and it says how.
+
+## Who is trusted
+
+| Trusted | Not trusted |
+|---|---|
+| the kernel, root, the installed system packages | plans, change sets and scripts, whoever wrote them |
+| the operator and the operator's running session | output of every program, log text, device names, EDID strings |
+| this program and its pinned dependencies | the model file, llama.cpp, everything the model writes |
+| | Claude in the cloud, and Claude Code during development |
+
+Out of scope: malware that already runs as the user. It can read the same sources and change the store. Hashes show a change, they do not prove an author.
+
+## Threats and controls
+
+| # | Threat | Control | Proof | From |
+|---|---|---|---|---|
+| T1 | A plan asks for something harmful, by malice or by mistake | strict contract, registry, local policy, resolved plan shown before consent | hostile corpus; tests for valid but unauthorized plans | M1 |
+| T2 | A parameter injects a command or an option | argument lists, no shell; a parameter fills one whole argument; a leading `-` is refused | parameter tests per capability | M1, M3 |
+| T3 | Path traversal or symlinks | ids checked as a whole string; the reader allows only declared paths; `--host-root` resolves inside its root; store opened without following links | traversal and symlink tests; trace of opened files | M1 |
+| T4 | Hostile text in evidence (log line, network name, monitor name) attacks the report or the local model | clean, cut, long fence; the model gets facts, not logs | log line that closes a fence or forges a heading | M1, M4 |
+| T5 | The same text reaches Claude with the report and steers the next plan or change | the report marks foreign text as data; whatever comes back passes T1 or T13 again | report fixture with instructions inside a log line | M2 |
+| T6 | Wrong or hostile model output | no authority; contract check; ids checked again; failure means "analysis unavailable" | malformed, cut off and lying outputs | M4, M5 |
+| T7 | A manipulated model file or a parser bug in llama.cpp | pinned hash, root-owned file, inference sandbox with a seccomp filter, no network | changed hash; socket and file access from inside | M4 |
+| T8 | Private data leaves with a report | sensitivity per capability, known values replaced first, patterns second, review gate, no upload code | secret fixtures; network trace stays empty | M2 |
+| T9 | The coding agent reads live evidence and so sends it to the cloud | fixture roots only, deny rules, no live runs by the agent | rule in `CLAUDE.md`, settings | M0 |
+| T10 | Resource exhaustion by a collector or the model | time, output, memory, task and disk limits; no swap for limited processes; the model is the first victim when memory runs out | endless output, fork bomb and memory tests | M1, M3, M4 |
+| T11 | Escape from the sandbox, or a profile that is weaker than it looks | [invariants](#invariants), Bubblewrap checks, fail closed | negative tests on the target | M3 |
+| T12 | A host collector becomes the easy way around the sandbox | exception list below, consent by typing the id | registry test: every `host` entry is in the list | M3 |
+| T13 | A change does something other than what was reviewed | declarative operations; approval of a hash; the root-owned copy is hashed again before use | swapped file between review and use | M7 |
+| T14 | The root helper is abused | tiny, separate binary; treats the user's session directory as hostile; no plan, no model, no network | symlink, ownership and race tests in a VM | M7 |
+| T15 | No usable baseline although the snapshot command succeeded | check of existence, read-only flag and parent; label unique to the change | snapshot script that does nothing and exits 0 | M6, M7 |
+| T16 | A rollback erases the record of the change | records on `@log` | rollback test in a VM | M7 |
+| T17 | Compromised package, SDK, llama.cpp or model | exact versions, lock files, content hashes, a reviewed commit, own quantization, no downloads at run time | locked restore in CI; run without network | M1, M4 |
+
+## Sandbox profiles
+
+Both profiles were run with the Bubblewrap build of Ubuntu 26.04. AppArmor and the cgroup limits still have to be checked on the target.
+
+### Invariants
+
+1. The root is a new tmpfs, read-only after setup.
+2. Every mount destination lies on that tmpfs, never below another bind. This also keeps CVE-2026-87766 out of reach.
+3. No writable bind. Output leaves through stdout and stderr.
+4. No capabilities, no nested user namespace, a new session, a cleared environment.
+5. `/usr/bin/bwrap` belongs to root and nobody else can write it. Version and AppArmor label go into the session.
+6. If anything of this cannot be had, the capability is `unavailable` (exit 6). There is no weaker second try.
+
+### `collector`
+
+```
+systemd-run --user --scope --quiet --collect
+    -p MemoryMax=256M -p MemorySwapMax=0 -p TasksMax=32 --
+/usr/bin/bwrap
+    --unshare-user --unshare-pid --unshare-ipc --unshare-net --unshare-uts --unshare-cgroup-try
+    --disable-userns --cap-drop ALL --new-session --die-with-parent
+    --clearenv --setenv LC_ALL C.UTF-8 --setenv PATH /usr/bin --hostname sandbox
+    --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64
+    --proc /proc --dev /dev
+    --size 1048576 --tmpfs /dev/shm --size 16777216 --tmpfs /tmp
+    <read-only binds of the capability>
+    --remount-ro / --chdir / --
+<absolute program> <fixed arguments>
+```
+
+A capability adds only its own read-only binds. For the journal these are the journal directory and `/etc/machine-id`.
+
+What a sandboxed program still sees of the host: `/proc/cmdline`, `/proc/version`, CPU and memory figures, and `/usr`. That is why `system.kernel` is `personal`.
+
+### `inference`
+
+The same with these differences: only `/usr/lib` and `/usr/lib64` instead of `/usr`, no `PATH`, four single files bound read-only (program, model, prompt, schema), a seccomp filter that denies at least `socket`, passed on stdin with `--seccomp 0`, `MemoryMax=3G`, `TasksMax=16`, and a raised `oom_score_adj` (`choom`), so that earlyoom and the kernel pick the model before the desktop.
+
+### Host collectors
+
+Exceptions to the sandbox. Each needs an entry before it is merged.
+
+| Capability | Why not sandboxed | What it can reach | Fields it returns |
+|---|---|---|---|
+| none yet | | | |
+
+## When something fails
+
+| Failure | Result |
+|---|---|
+| Bubblewrap missing, blocked or not owned by root | sandboxed capabilities are `unavailable`, exit 6 or 5 |
+| User scope with limits cannot be created | the same |
+| Collector over its time or output limit | killed, record with `timeout` or `truncated` |
+| Model missing, wrong hash, no memory, bad answer | the report is made without hypotheses |
+| Crash or power loss | `Interrupted`, never `Completed`; a change session offers only `diff` and the rollback steps |
+| Redaction finds nothing | the review is still required |
+
+## Residual risks
+
+- The deny rules for the coding agent cover its file tools and simple commands, not every program it starts. Developing in a container or VM without the session store is the stronger form.
+- Redaction misses what it does not know. The operator's review is the control, not the tool.
+- Bubblewrap and the kernel are the sandbox. A kernel bug breaks it.
+- `/boot`, the ESP and firmware variables are outside every snapshot.
+- A plan can ask for a harmless looking set of collectors whose combination says much about the user. The resolved plan is shown for that reason.

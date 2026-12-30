@@ -1,0 +1,63 @@
+# Command line
+
+`local-agent` runs without privileges and exits when it is done. A command exists only from the milestone that implements it; there are no placeholders.
+
+| Command | Does | From |
+|---|---|---|
+| `validate --plan FILE` | parse, check, resolve; print what would run, what it reads and how sensitive it is. Collects nothing | M1 |
+| `diagnose --plan FILE [--yes] [--host-root DIR]` | the same, then ask, collect, and write the session and its report. Prints the session id | M1 |
+| `report show SESSION` | print the local report; `--last` instead of an id | M1 |
+| `report verify SESSION` | compare all files with the manifest and rebuild facts, findings and report | M1 |
+| `collectors list` / `collectors show ID` | the registry | M1 |
+| `sessions list` | id, plan, state, outcome, size | M1 |
+| `report export SESSION --to FILE` | redacted draft, review, confirmation, then the shareable file | M2 |
+| `collectors catalog` | the registry and the plan contract as Markdown for Claude | M2 |
+| `diagnose … --analyze` | add the local model's hypotheses | M4 |
+| `models list` / `models verify ID` | installed models, hashes, licences | M4 |
+| `snapshots list` | snapshots with label, age and whether they are valid baselines | M6 |
+| `diff --from SNAPSHOT --to SNAPSHOT` | compare two read-only trees | M6 |
+| `change prepare FILE` | inspect, copy, hash; print the command for the operator | M7 |
+| `change show ID` / `change diff ID` | manifest and records; the difference between both snapshots | M7 |
+| `change export ID` | proposal for the image repository as a patch file | M8 |
+
+`sudo local-agent-apply ID --sha256 HASH` is a separate program (M7). `local-agent` prints this line; it never runs it.
+
+Differences from the brief, with the reason:
+
+- `diagnose` has no `--output`. The report is unreviewed at that point, `report export` is the way out (ADR-0035).
+- `change apply fix.sh` is gone. A path can change after the review, an id with a hash cannot (ADR-0038).
+- `change diff` and `change export` take an id. "The last one" is a guess that costs too much when it is wrong.
+
+## Consent
+
+| Highest sensitivity in the plan | Terminal | `--yes` | No terminal |
+|---|---|---|---|
+| `low` | runs | runs | runs |
+| `personal` | shows the resolved plan, asks y/N | runs | exit 10 |
+| `secret_prone`, or any `host` collector | asks to type the capability id | still asks | exit 10 |
+
+`report export` and `local-agent-apply` always need a terminal and a typed confirmation.
+
+## Options for every command
+
+- `--json`: one JSON object on stdout instead of text. Errors go to stderr as `{"error":{"code":"plan.duplicate_key","message":"…","line":15,"column":1}}`. Codes are stable, messages are not.
+- `--host-root DIR`: read `/proc`, `/sys` and `/etc` below `DIR`, for tests and for a mounted snapshot. Every record gets `origin: host_root`, and the report carries a banner.
+- `--version`, `--help`.
+
+An unknown option is an error. No environment variable changes the behaviour, except `XDG_STATE_HOME` for the store.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | done, outcome `complete` |
+| 1 | internal error, a bug |
+| 2 | wrong usage |
+| 3 | document refused: syntax, contract, version, limit, unknown capability |
+| 4 | refused by policy, or the operator said no |
+| 5 | done, outcome `partial` |
+| 6 | required isolation is not available |
+| 7 | integrity check failed |
+| 8 | the session is missing or in a state that does not allow this |
+| 10 | a person has to decide: no terminal, or the printed command has to be run |
+| 130 | interrupted |

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hypotheses": [
+    {
+      "statement": "The HDMI link cannot carry the pixel clock of the preferred mode, so the driver drops it.",
+      "confidence": "medium",
+      "evidence": ["E002", "E003"]
+    }
+  ],
+  "requests": [
+    { "tool": "graphics.driver", "reason": "The driver version and its parameters would show a lowered clock limit." }
+  ],
+  "missing": ["The refresh rates that the kernel offers"]
+}

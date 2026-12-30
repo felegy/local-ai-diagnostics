@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:local-agent:schema:evidence-record:v1",
+  "title": "Evidence record v1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^E[0-9]{3}$"
+    },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+    },
+    "capability_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "class": {
+      "enum": [
+        "native",
+        "sandboxed",
+        "host"
+      ]
+    },
+    "origin": {
+      "enum": [
+        "live",
+        "host_root",
+        "operator"
+      ],
+      "description": "host_root: read below --host-root, not from the running system. operator: a file the operator supplied."
+    },
+    "params": {
+      "type": "object"
+    },
+    "sensitivity": {
+      "enum": [
+        "low",
+        "personal",
+        "secret_prone"
+      ]
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "unavailable",
+        "denied",
+        "timeout",
+        "failed"
+      ]
+    },
+    "started_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exit_code": {
+      "type": "integer",
+      "description": "Only for sandboxed and host."
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^raw/[A-Za-z0-9][A-Za-z0-9._-]*$"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "path",
+          "source",
+          "bytes",
+          "sha256"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "facts_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      }
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "capability",
+    "capability_version",
+    "class",
+    "origin",
+    "params",
+    "sensitivity",
+    "status",
+    "started_at",
+    "duration_ms",
+    "truncated",
+    "artifacts",
+    "warnings"
+  ],
+  "additionalProperties": false
+}
