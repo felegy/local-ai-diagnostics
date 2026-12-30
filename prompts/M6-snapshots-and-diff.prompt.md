@@ -18,7 +18,7 @@ In: layout, snapshot list with validity, tree comparison, drift of `/etc`. Out: 
 2. `snapshots list`: name, label, time, read-only flag, parent, and whether it can be a baseline. A snapshot is a baseline only if it is read-only and its parent is the current `@`. Labels are free text: a comma, a space or a line break in one is shown escaped and is not an error.
 3. `diff --from --to`: walk both trees in sorted order without following links. Compare type, mode, owner, size, time, link target, extended attributes. Hash only the candidates. Classes: added, removed, content, metadata, link. Text differences only for small text files below `/etc`, cleaned and cut like all foreign text.
 4. Noise: package updates, caches, generated files. Group by package with the dpkg file lists instead of hiding them.
-5. Drift of `/etc` against `/var/lib/workstation/etc-baseline.sha256`: works without any snapshot and without privileges. Machines installed before 2026-12-07 do not have the file, the laptop most likely among them. Then the drift is unknown, with this reason. Never make the list from today's `/etc` and call it the installed state.
+5. Drift of `/etc` against `/var/lib/workstation/etc-baseline.sha256`: works without any snapshot and without privileges. Machines installed before 2026-12-07 do not have the file, and the laptop is one of them. Then the drift is unknown, with this reason. Never make the list from today's `/etc` and call it the installed state.
 6. What is not covered, in every report: `/boot`, ESP, firmware variables, `@home`, `@flatpak`, `@log`, running state.
 
 Without privileges some files cannot be read. They are listed as "not compared", with their number in the first line. The complete comparison runs in the helper of M7.

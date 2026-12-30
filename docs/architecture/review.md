@@ -84,5 +84,4 @@ ADR-0033 to ADR-0038 came after this review. They fit the design. The table show
 ## Next steps
 
 1. Read this page and answer decisions 1 and 2. Decision 3 can wait until M3.
-2. Run `eng/host-facts.sh` on the laptop once more, with the external display connected. The first run confirmed the sandbox. The memory limit and a connected display are open ([verified facts](verified-facts.md#not-verified)).
-3. Start `/milestone M0` in Claude Code. It begins with the ADRs and that output.
+2. Start `/milestone M0` in Claude Code. It begins with the ADRs. The [host facts](../host-facts.md) are complete.

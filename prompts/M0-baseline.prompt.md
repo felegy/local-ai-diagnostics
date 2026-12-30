@@ -23,7 +23,7 @@ In: decisions, host facts, build, CI, `--version` and `--help`. Out: any feature
 
 - The maintainer runs `eng/host-facts.sh` on the target, reads the output, and commits it as `docs/host-facts.md`.
 - Compare it with `verified-facts.md`. For each difference: what it changes in the design, and which ADR it touches. Move confirmed lines out of "Not verified".
-- State on 2026-12-30: the first output is compared. ADR-0043, which M3 needs, got one more invariant. No other decision changes. Open is one more run with the corrected script and the external display connected, for the two lines that are left in "Not verified".
+- State on 2026-12-30: done. Both outputs are compared. ADR-0043, which M3 needs, got one more invariant. No other decision changes.
 
 ### 0.3 Build
 

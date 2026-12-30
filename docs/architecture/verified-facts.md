@@ -16,7 +16,7 @@ Sources: the laptop, the Ubuntu 26.04 archive and the image repository [laptop-c
 | `workstation-snapshot <label>` exits 0 without a snapshot when `/` is not Btrfs or `/.snapshots` is not mounted. It keeps the newest five per label | ADR-0044 |
 | A snapshot label is free text and nobody checks it. The laptop has one that starts with `manual,`, with the comma | M6 |
 | `workstation-rollback` replaces `@` and offers `/boot` and ESP backups only for a pre-reinstall snapshot | ADR-0044 |
-| Since 2026-12-07 the installer writes `/var/lib/workstation/etc-baseline.sha256`, a world-readable hash list of `/etc`. The laptop was installed on 2026-12-05/06 and has no readable one, so most likely none until it is reinstalled | drift report, build export |
+| Since 2026-12-07 the installer writes `/var/lib/workstation/etc-baseline.sha256`, a world-readable hash list of `/etc`. The laptop was installed on 2026-12-05/06 and does not have the file | drift report, build export |
 | The installer puts the user into the group `sudo` only. The system journal is readable for `systemd-journal` and `adm`, and `kernel.dmesg_restrict` is 1. On the laptop the user is in neither group and cannot read kernel messages | decision 3, M3 |
 | Membership in `systemd-journal` is enough to read them, also through scope and sandbox (test VM) | decision 3, M3 |
 | `journalctl` with JSON output hides a refusal: exit code 0, no line, nothing on stderr. JSON implies `--quiet`, and the user's own journal file can be opened. With `--system` it ends with 1 and a message (test VM) | M3 |
@@ -24,7 +24,8 @@ Sources: the laptop, the Ubuntu 26.04 archive and the image repository [laptop-c
 | earlyoom kills at 5 % free RAM and 10 % free swap. It has no rule for this tool | M4 |
 | `user@.service` delegates `pids memory cpu` (systemd 259), so user scopes can carry these limits. The laptop shows `io` and `cpuset` too, the test VM does not: do not rely on them | M3 |
 | `sudo` on the laptop is the classic one (`sudo.ws`), not `sudo-rs` | M7 |
-| The laptop's card is `card1`, not `card0`. Its panel has 3840x2160. Nothing was connected to HDMI or DisplayPort: such a connector has no modes and an empty EDID | `graphics.*` |
+| The laptop's card is `card1`, not `card0`. Its panel has 3840x2160. A connector without a display has no modes and an empty EDID. A display can be `connected` and `disabled` at the same time: the panel was, while two external displays were in use | `graphics.*` |
+| With displays on both connectors, `card1-HDMI-A-1` has 20 modes and no 3840x2160, and `card1-DP-2` has 20 modes with 3840x2160. Each has an EDID of 256 bytes. The script does not decode it, so it is unknown whether the display on HDMI offers 4K | M1, end-to-end scenario |
 
 ## Sandbox
 
@@ -42,7 +43,7 @@ Sources: the laptop, the Ubuntu 26.04 archive and the image repository [laptop-c
 | Binding `/sys/class/<x>` alone gives dangling links, because the entries point into `/sys/devices` | same run | profiles |
 | `systemd-run --scope` rewrites the arguments of the program: `${NAME}` is replaced anywhere in them, an argument `$NAME` becomes as many as its value has words, or none, and `$$` becomes `$`. A bind path with `${HOME}` in its name bound another directory. `--expand-environment=no` switches this off | source of systemd 259, test VM | [profile](../security/threat-model.md#collector) |
 | `systemd-run --user` needs `XDG_RUNTIME_DIR` and no other variable | test VM | process runner |
-| After a memory kill the default `OOMPolicy` ends with 143 or 137, by chance. With `continue` the rest of the sandbox goes on: a pipeline that lost a part ended with 0. With `kill` everything ends with 137 (30 of 30 runs) | test VM | profile |
+| After a memory kill the default `OOMPolicy` ends with 143 or 137, by chance. With `continue` the rest of the sandbox goes on: a pipeline that lost a part ended with 0. With `kill` everything ends with 137 (30 of 30 runs). The laptop also gives 137 | test VM, laptop | profile |
 | Over `TasksMax` nothing is killed, the program sees a failed `fork` | test VM | limits |
 | Exit code 1 does not say who failed: `systemd-run` (no user manager, unknown limit, missing program), `bwrap` and the program all use it | test VM | process runner |
 | Scope, limits and sandbox work together with `journalctl`. A seccomp filter on stdin reaches `bwrap` through the scope | test VM | M3, M4 |
@@ -95,7 +96,6 @@ llama.cpp at `b13809`, built with the options in [M4](../../prompts/M4-local-inf
 
 ## Not verified
 
-These need the laptop. A second run of [`eng/host-facts.sh`](../../eng/host-facts.sh) with the external display connected answers both:
+The second run of [`eng/host-facts.sh`](../../eng/host-facts.sh) on the laptop answered the open questions about the memory limit and a connected display. This is still open:
 
-- the memory limit of a user scope. The first version of the script could not tell, because `systemd-run` had rewritten its test. The corrected one gives "yes" in the test VM
-- what the kernel shows for a connected external display
+- whether the display on HDMI offers 4K in its EDID. `graphics.edid` from M1 answers that
