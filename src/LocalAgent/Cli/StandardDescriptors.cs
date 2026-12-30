@@ -29,6 +29,7 @@ internal static class StandardDescriptors
     /// <summary>
     /// Opens the root directory once for each closed descriptor, so that nothing else can take its number. The runtime needs
     /// this too: at the first write it copies descriptor 1. If that is closed, the write fails, also a write to stderr.
+    /// Call it before the first stream is opened, because the copy that a stream holds takes such a number.
     /// The program must keep the result until it ends, because a handle that is collected closes its descriptor.
     /// </summary>
     /// <remarks>
@@ -50,9 +51,9 @@ internal static class StandardDescriptors
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // The directory cannot be opened, for example because the user may not read it. The writers looked at their
-            // descriptors before, so no text goes to a wrong stream and the exit code stays correct. Only the message on
-            // stderr can be lost.
+            // The directory cannot be opened, for example because the user may not read it or no descriptor is free. The
+            // writers looked at their descriptors before a stream was opened, so no text goes to a wrong stream and the exit
+            // code stays correct. Only the message on stderr can be lost.
         }
 
         return held;

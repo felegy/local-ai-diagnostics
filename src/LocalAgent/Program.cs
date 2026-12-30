@@ -1,6 +1,8 @@
 using LocalAgent.Cli;
 
-// The order matters: look at every descriptor, then hold the closed ones, and only then let Run open the streams.
+// All of this comes before Run opens the streams, because an open stream takes the lowest free number. The looks come before
+// the hold as a second barrier: a closed stream then gets a writer that always fails. The other order also gives no false
+// success, because a held descriptor is open but refuses the write.
 var openOutput = TextOutput.ForDescriptor(1, Console.OpenStandardOutput);
 var openError = TextOutput.ForDescriptor(2, Console.OpenStandardError);
 var held = StandardDescriptors.HoldClosed([0, 1, 2]);
