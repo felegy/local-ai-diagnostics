@@ -94,11 +94,12 @@ jobs:
         run: dotnet restore
 
       # The locked restore is not enough. It accepts a lock file whose "resolved" version was changed, and takes that version.
-      # So the lock files are written again from the project files, and they must not differ from the committed ones.
+      # So the lock files are written again from the project files. eng/check-locks.sh then fails for a lock file that is
+      # changed, missing, not committed or switched off.
       - name: Lock files match the projects
         run: |
           dotnet restore --force-evaluate -p:RestoreLockedMode=false
-          git diff --exit-code -- '**/packages.lock.json'
+          bash eng/check-locks.sh
 
       # Trim and AOT warnings are errors here already.
       - name: Build
@@ -118,7 +119,7 @@ jobs:
       - name: Lock files unchanged
         id: locks
         if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
-        run: git diff --exit-code -- '**/packages.lock.json'
+        run: bash eng/check-locks.sh
 
       # The one artifact of this commit (ADR-0036). The symbols file is in it: nobody builds this binary a second time, so
       # without the file a crash of this binary could not be read. It is not for distribution.
