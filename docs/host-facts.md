@@ -36,8 +36,9 @@ Output of `eng/host-facts.sh`, 2026-12-30.
 | cgroup | v2 |
 | Controllers of the user manager | cpuset cpu io memory pids |
 | User scope starts | yes |
-| Memory limit works (64 MiB, no swap) | unknown, the control run failed |
+| Memory limit works (64 MiB, no swap) | yes |
 | Task limit works (8) | yes |
+| Exit code of a sandboxed program over the memory limit | 137 |
 
 ## Logs
 
@@ -47,6 +48,7 @@ Output of `eng/host-facts.sh`, 2026-12-30.
 | Member of `adm` | no |
 | `kernel.dmesg_restrict` | 1 |
 | Kernel messages of this boot readable | no |
+| Exit code of `journalctl -k -b -o json`, with `--system` | 0, 1 |
 
 ## Disk
 
@@ -60,15 +62,15 @@ Output of `eng/host-facts.sh`, 2026-12-30.
 | `/boot` | ext4 |
 | `/boot/efi` | vfat |
 | `workstation-snapshot` | yes |
-| Snapshots by label | 5 x apt, 1 x manual, 1 x manual, |
-| `etc-baseline.sha256` readable | no |
+| Snapshots by label | 5 x apt, 1 x manual, 0 x pre-reinstall, 1 x other; 1 with unusual characters |
+| `etc-baseline.sha256` readable | no, there is no such file |
 
 ## Displays
 
 | Check | Result |
 |---|---|
 | `card1-DP-1` | disconnected, disabled, 0 modes, 3840x2160: no, EDID 0 bytes |
-| `card1-DP-2` | disconnected, disabled, 0 modes, 3840x2160: no, EDID 0 bytes |
-| `card1-HDMI-A-1` | disconnected, disabled, 0 modes, 3840x2160: no, EDID 0 bytes |
-| `card1-eDP-1` | connected, enabled, 2 modes, 3840x2160: yes, EDID 256 bytes |
+| `card1-DP-2` | connected, enabled, 20 modes, 3840x2160: yes, EDID 256 bytes |
+| `card1-HDMI-A-1` | connected, enabled, 20 modes, 3840x2160: no, EDID 256 bytes |
+| `card1-eDP-1` | connected, disabled, 2 modes, 3840x2160: yes, EDID 256 bytes |
 | `/dev/dri/card1` readable and writable for this user | yes |
