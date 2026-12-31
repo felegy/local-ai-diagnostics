@@ -18,6 +18,24 @@ character-nul-escape.yaml	plan.character	4	16
 character-nul-escape.json	plan.character	1	51
 character-nul-escape-in-key.yaml	plan.character	7	1
 character-escape-sequence.yaml	plan.character	4	16
+character-cr-line-ends.yaml	plan.character	1	11
+character-cr-hides-a-step-in-a-comment.yaml	plan.character	7	10
+character-cr-in-quotes.yaml	plan.character	4	18
+character-cr-at-the-end.yaml	plan.character	6	24
+character-cr-before-crlf.yaml	plan.character	7	2
+character-cr.json	plan.character	1	14
+character-bidi-202a.yaml	plan.character	7	4
+character-bidi-202b.yaml	plan.character	7	4
+character-bidi-202c.yaml	plan.character	7	4
+character-bidi-202d.yaml	plan.character	7	4
+character-bidi-202e.yaml	plan.character	7	4
+character-bidi-2066.yaml	plan.character	7	4
+character-bidi-2067.yaml	plan.character	7	4
+character-bidi-2068.yaml	plan.character	7	4
+character-bidi-2069.yaml	plan.character	7	4
+character-bidi-in-value.yaml	plan.character	4	17
+character-bidi-in-key.yaml	plan.character	7	2
+character-bidi.json	plan.character	1	52
 character-c1.yaml	plan.character	4	17
 character-line-separator-hides-a-step.yaml	plan.character	7	10
 character-paragraph-separator.yaml	plan.character	7	4
@@ -37,7 +55,6 @@ syntax-tab-after-space.yaml	plan.syntax	7	3
 syntax-tab-first-line.yaml	plan.syntax	1	1
 syntax-tab-in-block-text.yaml	plan.syntax	5	1
 syntax-tab-after-plain-value.yaml	plan.syntax	9	1
-syntax-flow-list-less-indented.yaml	plan.syntax	7	18
 syntax-tab-after-dash.yaml	plan.syntax	6	5
 syntax-no-colon.json	plan.syntax	1	32
 syntax-no-colon-but-in-comment.yaml	plan.syntax	8	7
@@ -45,6 +62,7 @@ syntax-no-comma.json	plan.syntax	1	55
 syntax-no-comma-in-list.yaml	plan.syntax	7	23
 syntax-no-comma-after-list.yaml	plan.syntax	7	23
 syntax-reserved-character-in-flow.yaml	plan.syntax	7	19
+syntax-flow-list-less-indented.yaml	plan.syntax	7	18
 syntax-escape-without-hex-digits.json	plan.syntax	1	58
 syntax-colon-at-the-start.json	plan.syntax	1	106
 syntax-text-after-the-end.json	plan.syntax	1	93
@@ -208,5 +226,4 @@ order-version-before-unknown-field.yaml	plan.unsupported_version	2	10
 order-first-in-the-file.yaml	plan.pattern	3	7
 order-missing-after-wrong.yaml	plan.pattern	3	7
 order-crlf-counts-one-line.yaml	plan.unknown_field	7	1
-order-cr-counts-one-line.yaml	plan.unknown_field	7	1
 order-column-counts-code-points.yaml	plan.null	7	27

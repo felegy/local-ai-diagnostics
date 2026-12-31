@@ -55,7 +55,7 @@ public class RefusedPlanTests
         Assert.Contains((byte)0xFF, PlanCorpus.ReadRefused("encoding-invalid-byte.yaml"));
         Assert.Contains((byte)0, PlanCorpus.ReadRefused("character-nul.yaml"));
         Assert.Equal(6, PlanCorpus.ReadAccepted("crlf.yaml").Count(b => b == '\r'));
-        Assert.DoesNotContain((byte)'\n', PlanCorpus.ReadRefused("order-cr-counts-one-line.yaml"));
+        Assert.DoesNotContain((byte)'\n', PlanCorpus.ReadRefused("character-cr-line-ends.yaml"));
         Assert.Contains((byte)'\t', PlanCorpus.ReadAccepted("pretty-with-tabs.json"));
         Assert.NotEqual((byte)'\n', PlanCorpus.ReadAccepted("no-last-line-break.yaml")[^1]);
         Assert.Empty(PlanCorpus.ReadRefused("empty-file.yaml"));

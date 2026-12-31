@@ -1,7 +1,7 @@
 namespace LocalAgent.Documents;
 
 /// <summary>
-/// Why a document was refused. Line and column start at 1. A line ends with LF, CR or CR LF, and a column counts Unicode code
+/// Why a document was refused. Line and column start at 1. A line ends with LF or CR LF, and a column counts Unicode code
 /// points. The message holds no text of a library, and foreign text in it went through <see cref="ForeignText"/>.
 /// </summary>
 internal sealed record DocumentError(string Code, string Message, int Line, int Column);

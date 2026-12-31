@@ -17,10 +17,13 @@ Plans and change sets are written by hand or by Claude, so they may be YAML. The
 | Accepted | Refused |
 |---|---|
 | one UTF-8 document, block and flow style, comments | a second document, invalid UTF-8, a byte order mark, NUL, more than 64 KiB |
+| lines that end with LF or CR LF | a CR without LF, U+0085, U+2028, U+2029, and the bidirectional controls U+202A to U+202E and U+2066 to U+2069, also in comments |
 | mappings with plain or quoted string keys | duplicate keys, complex keys, merge keys |
 | `true`, `false`, integers as in JSON | null in any spelling |
 | every other plain scalar as a string: `no`, `on`, `0o7`, `1.5`, `2026-12-30` | anchors, aliases, tags |
 | depth 8, 2000 nodes, 4096 characters per scalar | anything beyond |
+
+The characters in the second row are refused because a reviewer could see other lines than the program, so that a step could hide. In a quoted text, an escape such as `"\u202E"` is accepted, because the reviewer sees the escape. Only the escape for NUL is refused.
 
 An error names the line and column.
 
@@ -32,9 +35,9 @@ A refused document gives one error with one of these codes. The code stays the s
 |---|---|
 | `plan.too_large` | the file has more than 64 KiB |
 | `plan.encoding` | the file is not valid UTF-8, or it starts with a byte order mark |
-| `plan.character` | the file has a character that YAML does not allow, for example NUL or an escape character, or one of the line separators U+0085, U+2028 and U+2029. An escape for NUL is refused too |
+| `plan.character` | the file has a character that YAML does not allow, for example NUL or an escape character, a CR without LF, or one of the characters U+0085, U+2028, U+2029, U+202A to U+202E and U+2066 to U+2069. An escape for NUL is refused too |
 | `plan.empty` | the file has no document, for example only comments |
-| `plan.syntax` | the YAML is not well formed. A tab in the indentation of a block is one example |
+| `plan.syntax` | the YAML is not well formed, for example because of a tab in the indentation of a block. |
 | `plan.multiple_documents` | a second document starts |
 | `plan.directive` | there is a line such as `%YAML` or `%TAG` before or after the document |
 | `plan.alias` | there is an anchor or an alias |

@@ -48,16 +48,24 @@ internal sealed class DocumentText
     }
 
     /// <summary>
-    /// YAML allows only printable characters in a file. The three line separators are printable, but YAML 1.1 ends a line
-    /// there and YAML 1.2 does not. YamlDotNet ends the line, and most editors do not. So a step could hide in what looks like a
-    /// comment, and the reviewer would not see it. A document that can be read in two ways is refused (ADR-0021).
+    /// YAML allows only printable characters in a file. Some more are refused, because the reviewer could see other lines than the
+    /// program, so that a step hides, for example in what looks like a comment (ADR-0021):
+    /// U+0085, U+2028 and U+2029 end a line for YAML 1.1 and for YamlDotNet, but not for YAML 1.2 and most editors.
+    /// A CR without LF ends a line for YAML, but some editors and terminals do not show a new line.
+    /// The bidirectional controls U+202A to U+202E and U+2066 to U+2069 change the order in which the text is shown.
     /// </summary>
     private static int? FindForbidden(ReadOnlySpan<char> text)
     {
         for (var i = 0; i < text.Length; i++)
         {
             var c = text[i];
-            var allowed = c is '\t' or '\n' or '\r' or (>= ' ' and <= '~') or (>= '\u00A0' and < '\uFFFE' and not ('\u2028' or '\u2029'));
+            var allowed = c switch
+            {
+                '\r' => i + 1 < text.Length && text[i + 1] == '\n',
+                '\t' or '\n' or (>= ' ' and <= '~') => true,
+                (>= '\u2028' and <= '\u202E') or (>= '\u2066' and <= '\u2069') => false,
+                _ => c is >= '\u00A0' and < '\uFFFE',
+            };
             if (!allowed)
             {
                 return i;
@@ -74,9 +82,8 @@ internal sealed class DocumentText
         var before = Span[..Math.Clamp(offset, 0, Length)];
         for (var i = 0; i < before.Length; i++)
         {
-            // The LF of CR LF ends the line, and its CR does not. The look goes into the whole text, not only into the part
-            // before the offset.
-            if (before[i] == '\n' || (before[i] == '\r' && !(i + 1 < Length && _chars[i + 1] == '\n')))
+            // A CR is here only before an LF. No other one passes FindForbidden.
+            if (before[i] == '\n')
             {
                 line++;
                 column = 1;
