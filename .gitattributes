@@ -1,0 +1,3 @@
+# These files are exact bytes: some are not text, and some have CR LF on purpose. No conversion, in any direction.
+tests/LocalAgent.Tests/fixtures/plans/refused/** -text
+tests/LocalAgent.Tests/fixtures/plans/accepted/** -text

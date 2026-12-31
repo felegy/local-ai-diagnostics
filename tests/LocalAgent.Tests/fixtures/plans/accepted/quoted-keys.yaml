@@ -1,0 +1,6 @@
+"version": 1
+diagnostic:
+  'id': a
+  description: b
+collect:
+  - "\x74ool": system.kernel

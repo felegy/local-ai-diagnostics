@@ -72,6 +72,12 @@ The script holds a list of the files that the program may open. If the program o
 
 For `--version`, `--help` and an unknown command, the script also fails on a system call that changes the file system without an open, for example `mkdir`, `unlink`, `rename` or `chmod`. It does not cover a write through a file that was already open, such as stdout, a change through a memory mapping, a change through `ioctl` (for example file attributes), or what the other commands and runs do.
 
+## Corpus of plans
+
+`tests/LocalAgent.Tests/fixtures/plans/` holds one file for each case. A plan in `accepted/` must be accepted. A plan in `refused/` must be refused, and `refused.tsv` names its code, line and column, with a tab between them. A shell script can read this table too, so that the same files can test the published binary.
+
+The files are exact bytes. `.gitattributes` and `.editorconfig` keep git and editors from changing them. If you add a case for wrong bytes, write it with `printf` and not with an editor. The unit tests fail if a file has no line in the table.
+
 ## CI
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs for each pull request to `main` and for each push to `main`. It has a read-only token and no secrets. Each action is pinned by a full commit SHA.
@@ -149,7 +155,7 @@ If a hash differs without a change of the version, stop and find out why.
 
 | Path | Holds |
 |---|---|
-| `src/LocalAgent/` | the program, one folder and namespace for each [module](architecture/overview.md#modules). Now only `Cli` |
+| `src/LocalAgent/` | the program, one folder and namespace for each [module](architecture/overview.md#modules). Now `Cli` and `Documents` |
 | `tests/LocalAgent.Tests/` | xUnit v3 tests on Microsoft.Testing.Platform, with `fixtures/` |
 | `tests/integration.sh` | the [integration test](#integration-test) of the published binary |
 | `LocalAgent.slnx` | both projects |

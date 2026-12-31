@@ -1,0 +1,9 @@
+version: 1
+diagnostic:
+  id: a
+  description: b
+collect:
+  - tool: system.kernel
+    params: { a: [x: 1, y: "}", z: [], "q": {}, [u: 1], v], # :,
+      b: [{}, {}, [], []],
+      ? c : d , e: "f" , }
