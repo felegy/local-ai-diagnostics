@@ -94,16 +94,52 @@ internal static class CommandLine
             return globalOfCommand.Handler(table, output);
         }
 
-        var options = args.Skip(1).ToList();
-        foreach (var option in options)
+        return RunCommand(table, command, args, output, error);
+    }
+
+    // The whole line is checked before the handler runs. The first error from the left is reported, then a missing option.
+    private static int RunCommand(
+        CommandTable table, Command command, IReadOnlyList<string> args, TextWriter output, TextWriter error)
+    {
+        var given = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var json = false;
+        for (var i = 1; i < args.Count; i++)
         {
-            if (!command.Options.Any(o => string.Equals(o.Name, option, StringComparison.Ordinal)))
+            var argument = args[i];
+            var option = command.Options.Concat(table.EveryCommand)
+                .FirstOrDefault(o => string.Equals(o.Name, argument, StringComparison.Ordinal));
+            if (option is null)
             {
-                return Refuse(error, option.StartsWith('-') ? "unknown option" : "unexpected argument", option);
+                return Refuse(error, argument.StartsWith('-') ? "unknown option" : "unexpected argument", argument);
             }
+
+            string? value = null;
+            if (option.ValueName is not null)
+            {
+                // A value that starts with "-" is taken for the next option, so that a forgotten value does not take it.
+                if (i + 1 == args.Count || args[i + 1].StartsWith('-'))
+                {
+                    return Refuse(error, "missing value for option", option.Name);
+                }
+
+                value = args[++i];
+            }
+
+            if (!given.TryAdd(option.Name, value))
+            {
+                return Refuse(error, "option given twice", option.Name);
+            }
+
+            json |= option.Name == CommandTable.Json;
         }
 
-        return command.Handler(new Invocation(options, output, error));
+        if (command.Options.FirstOrDefault(o => o.Required && !given.ContainsKey(o.Name)) is { } missing)
+        {
+            return Refuse(error, "missing option", missing.Name);
+        }
+
+        given.Remove(CommandTable.Json);
+        return command.Handler(new Invocation(given, json, output, error));
     }
 
     private static GlobalOption? FindGlobal(CommandTable table, string name) =>

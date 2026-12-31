@@ -16,19 +16,24 @@ internal static class Help
             foreach (var command in table.Commands)
             {
                 output.WriteLine($"  {command.Name.PadRight(width)}  {command.Help}");
-                foreach (var option in command.Options)
-                {
-                    output.WriteLine($"    {option.Name}  {option.Help}");
-                }
+                WriteOptions(output, "    ", command.Options);
             }
         }
 
         output.WriteLine();
         output.WriteLine("Options:");
-        var optionWidth = table.Options.Max(o => o.Name.Length);
-        foreach (var option in table.Options)
+        var global = table.Options.Select(o => new CommandOption(o.Name, o.Help));
+        // Without a command there is nothing that the options of every command could change.
+        WriteOptions(output, "  ", [.. global, .. table.Commands.Count > 0 ? table.EveryCommand : []]);
+    }
+
+    private static void WriteOptions(TextWriter output, string indent, IReadOnlyList<CommandOption> options)
+    {
+        var shown = options.Select(o => (Usage: o.ValueName is null ? o.Name : $"{o.Name} {o.ValueName}", o.Help)).ToList();
+        var width = shown.Count > 0 ? shown.Max(o => o.Usage.Length) : 0;
+        foreach (var (usage, help) in shown)
         {
-            output.WriteLine($"  {option.Name.PadRight(optionWidth)}  {option.Help}");
+            output.WriteLine($"{indent}{usage.PadRight(width)}  {help}");
         }
     }
 }

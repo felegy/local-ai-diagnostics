@@ -6,21 +6,30 @@ internal delegate int CommandHandler(Invocation invocation);
 /// <summary>Runs an option that every command has, and returns the exit code.</summary>
 internal delegate int GlobalHandler(CommandTable table, TextWriter output);
 
-internal sealed record CommandOption(string Name, string Help);
+/// <param name="ValueName">The name of the value in the help. Null for a flag.</param>
+internal sealed record CommandOption(string Name, string Help, string? ValueName = null, bool Required = false);
 
 internal sealed record Command(string Name, string Help, IReadOnlyList<CommandOption> Options, CommandHandler Handler);
 
 internal sealed record GlobalOption(string Name, string Help, GlobalHandler Handler);
 
-/// <summary>What a handler gets: the options of its command that the caller gave, and where to write.</summary>
-internal sealed record Invocation(IReadOnlyList<string> Options, TextWriter Output, TextWriter Error);
+/// <summary>What a handler gets. The parser checked the whole command line before.</summary>
+/// <param name="Options">The options of the command that the caller gave, each with its value. A flag has null.</param>
+/// <param name="Json">The caller asked for one JSON object instead of text.</param>
+internal sealed record Invocation(IReadOnlyDictionary<string, string?> Options, bool Json, TextWriter Output, TextWriter Error);
 
 /// <summary>
 /// The one static table of the command line (ADR-0035). Dispatch and --help both come from it. A command is added only by the
 /// milestone that implements it: there are no placeholders.
 /// </summary>
+/// <param name="Options">Options that stand in the place of a command.</param>
 internal sealed record CommandTable(IReadOnlyList<Command> Commands, IReadOnlyList<GlobalOption> Options)
 {
+    public const string Json = "--json";
+
+    /// <summary>The flags that every command takes. They change how a command answers, not what it does.</summary>
+    public IReadOnlyList<CommandOption> EveryCommand { get; } = [new(Json, "Print one JSON object instead of text. For every command.")];
+
     public static CommandTable Product { get; } = new(
         [],
         [
