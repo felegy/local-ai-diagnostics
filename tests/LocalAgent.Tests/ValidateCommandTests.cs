@@ -151,6 +151,22 @@ public sealed class ValidateCommandTests : IDisposable
     private const string Shown = @"a\u000ab\u001b]0;t\u0007\u202e\u0027\\";
 
     [Fact]
+    public void A_long_path_keeps_its_file_name_in_text_and_json()
+    {
+        var path = "/nothing/" + new string('d', 100) + "/\u001b[2J-plan.yaml";
+        var shown = "/nothing/" + new string('d', 15) + "..." + new string('d', 25) + @"/\u001b[2J-plan.yaml";
+
+        var (code, _, error) = Run("validate", "--plan", path);
+
+        Assert.Equal(2, code);
+        Assert.Equal(FileError("file.not_found", $"The file '{shown}' does not exist."), error);
+        var json = Run("validate", "--plan", path, "--json").Error;
+        Assert.Equal(
+            $"The file '{shown}' does not exist.",
+            JsonDocument.Parse(json).RootElement.GetProperty("error").GetProperty("message").GetString());
+    }
+
+    [Fact]
     public void Foreign_text_in_a_path_does_not_reach_the_terminal()
     {
         var (code, output, error) = Run("validate", "--plan", HostileName);

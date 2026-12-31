@@ -88,6 +88,6 @@ A plan file that does not exist, cannot be read or is not a regular file is wron
 
 A plan file with more than 65536 bytes is a refused document: `plan.too_large`, code 3.
 
-In a message, a path shows printable ASCII only, and every other character as `\uXXXX`. A path with more than 64 characters is cut.
+In a message, a path shows printable ASCII only, and every other character as `\uXXXX`. A path with more than 64 characters is cut in the middle: its first 24 and its last 40 characters stay, with `...` between them. So the name of the file stays visible, unless the name alone is longer than the end.
 
 If a caller closes stdin, stdout or stderr, the program first looks at all three. Then it opens the root directory `/` once for each closed one, so that no other file or stream can take its place. The program does not need `/proc` or `/dev/null` for this. Two limits remain. If the program cannot open `/`, and stdin and stdout are closed, the error message on stderr is lost. If the process has too few free file descriptors, for example after `ulimit -n 7`, the output cannot be written, and the error message can be lost too. In both cases the exit code stays correct, and no text goes to a wrong stream. With `ulimit -n 3` or less, the system cannot load the program, and the exit code is not from the program.

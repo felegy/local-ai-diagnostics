@@ -219,6 +219,11 @@ cp -- "$EXAMPLE" $'x\xff'
 file_case "a name that is not UTF-8" $'x\xff' 2 file.unreadable "The path 'x\ufffd' $unusable" \
   "The path \\u0027x\\\\ufffd\\u0027 ${unusable/+/\\u002B}"
 
+# A long path is cut in the middle, so that the name of the file stays.
+long=/nothing/$(printf 'd%.0s' {1..100})/hdmi-resolution.yaml
+file_case "a missing file with a long path" "$long" 2 file.not_found \
+  "The file '/nothing/$(printf 'd%.0s' {1..15})...$(printf 'd%.0s' {1..19})/hdmi-resolution.yaml' does not exist."
+
 # A line break, a terminal escape and a quote in a name. None of them reaches the output.
 hostile=$'a\nb\e[2J\''
 file_case "a missing file with a hostile name" "$hostile" 2 file.not_found "The file 'a\u000ab\u001b[2J\u0027' does not exist." \

@@ -22,7 +22,7 @@ internal static class ValidateCommand
         if (!NativePath.TryEncode(path, out _))
         {
             return Fail(invocation, ExitCodes.Usage, new(Unreadable,
-                $"The path '{ForeignText.ForTerminal(path)}' cannot be used. It is empty, or it has a NUL character, the character "
+                $"The path '{ForeignText.ForPath(path)}' cannot be used. It is empty, or it has a NUL character, the character "
                     + "U+FFFD or bytes that are not UTF-8. Rename the file."));
         }
 
@@ -34,7 +34,7 @@ internal static class ValidateCommand
 
         if (file.Bytes is not { } bytes)
         {
-            var shown = ForeignText.ForTerminal(path);
+            var shown = ForeignText.ForPath(path);
             return Fail(invocation, ExitCodes.Usage, file.Error switch
             {
                 FileReadError.Missing => new(NotFound, $"The file '{shown}' does not exist."),
