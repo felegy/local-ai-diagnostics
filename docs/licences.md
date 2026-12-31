@@ -29,6 +29,15 @@ The [workflow](../.github/workflows/ci.yml) uses these actions. The license is t
 | actions/upload-artifact | 7.0.2 | MIT |
 | actions/download-artifact | 8.0.2 | MIT |
 
+## CI tools
+
+CI installs these Ubuntu packages for [the comparison with independent tools](development.md#independent-tools). They are not in the binary.
+
+| Package | License |
+|---|---|
+| python3-yaml (PyYAML) | MIT |
+| python3-jsonschema | MIT |
+
 ## Tests only
 
 These packages are not in the binary.

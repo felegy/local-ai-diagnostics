@@ -9,6 +9,7 @@ The build runs on Linux x64.
 - `git`, `curl`, `tar` and `sha512sum`
 - `jq` for [`eng/dependencies.sh`](../eng/dependencies.sh)
 - `clang`, `zlib1g-dev` and `libicu-dev` from the distribution. An administrator installs them with `sudo apt install clang zlib1g-dev libicu-dev`.
+- `python3` with PyYAML and jsonschema for the [independent tools](#independent-tools). On Ubuntu these are the packages `python3-yaml` and `python3-jsonschema`.
 - `strace`, `bwrap` (Bubblewrap), `readelf` and `shellcheck` for the [integration test](#integration-test)
 - the .NET SDK, see [SDK version](#sdk-version)
 
@@ -95,6 +96,27 @@ The writer is `tests/LocalAgent.Tests/SchemaWriter.cs`. It is part of the tests,
 
 A schema does not say everything that the program checks. The [YAML profile](architecture/contracts.md#yaml-profile) is about the bytes and the YAML of a file, and a schema does not see them. So another tool that reads a YAML file with its own rules can give another verdict than the program. For example, it can read `True` as a boolean, but the program reads a string.
 
+## Independent tools
+
+A parser is not tested against its own output ([ADR-0037](ADR/0037-ADR_oracle_based_behavioral_compatibility.md)). So [`tests/oracles.py`](../tests/oracles.py) compares the unit test build of the program with PyYAML and with the jsonschema validator:
+
+```bash
+dotnet test -c Release
+python3 -I tests/oracles.py tests/LocalAgent.Tests/bin/Release/net10.0/oracle-trees
+```
+
+The unit test `OracleTreeTests` writes the trees that the program made from the corpus and the examples. So the program needs no command for this.
+
+| Check | Compares |
+|---|---|
+| `yaml` | each accepted plan and example plan, read by PyYAML without its type rules. The script applies the types of the [YAML profile](architecture/contracts.md#yaml-profile) |
+| `tree` | the trees of the program with the schema of the plan |
+| `file` | the files with the schema, read by another tool: JSON by Python, YAML with the YAML 1.1 types of PyYAML. Also the other example documents |
+
+A difference that we want has a line with its reason in [`tests/oracles-known.tsv`](../tests/oracles-known.tsv). The script fails for a line that no longer applies. A file that the YAML profile refuses gets no check, because a schema does not see bytes or YAML.
+
+If your system has no such packages, run the script in an `ubuntu:24.04` container that has them. Give the container only the repository, read-only.
+
 ## CI
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs for each pull request to `main` and for each push to `main`. It has a read-only token and no secrets. Each action is pinned by a full commit SHA.
@@ -105,8 +127,9 @@ The job `build` runs on Ubuntu 24.04. The binary needs the glibc of the system t
 2. Install the SDK version of `global.json` from the official archive, and check its hash.
 3. Restore in locked mode into an empty package folder. Then write the lock files again from the project files, and run [`eng/check-locks.sh`](../eng/check-locks.sh).
 4. Build and test.
-5. Publish for `linux-x64`, and run `eng/check-locks.sh` again.
-6. Store the artifact.
+5. Install `python3-yaml` and `python3-jsonschema` from Ubuntu, and run the [independent tools](#independent-tools).
+6. Publish for `linux-x64`, and run `eng/check-locks.sh` again.
+7. Store the artifact.
 
 `eng/check-locks.sh` fails if a project has no committed `packages.lock.json`, or if NuGet does not use that file. NuGet uses another file if `NuGetLockFilePath` is set or if a `packages.<project name>.lock.json` exists. The script also fails if a lock file is changed, deleted or new compared with git. It reads what the last restore used, so restore first.
 
@@ -175,6 +198,7 @@ If a hash differs without a change of the version, stop and find out why.
 | `src/LocalAgent/` | the program, one folder and namespace for each [module](architecture/overview.md#modules). Now `Cli` and `Documents` |
 | `tests/LocalAgent.Tests/` | xUnit v3 tests on Microsoft.Testing.Platform, with `fixtures/` |
 | `tests/integration.sh` | the [integration test](#integration-test) of the published binary |
+| `tests/oracles.py`, `tests/oracles-known.tsv` | the comparison with [independent tools](#independent-tools), and the differences that we want |
 | `LocalAgent.slnx` | both projects |
 | `.github/workflows/ci.yml` | [CI](#ci) |
 | `eng/check-locks.sh` | the check of the lock files |
