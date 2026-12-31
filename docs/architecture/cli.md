@@ -47,7 +47,18 @@ Differences from the brief, with the reason:
 - `--host-root DIR`: read `/proc`, `/sys` and `/etc` below `DIR`, for tests and for a mounted snapshot. Every record gets `origin: host_root`, and the report carries a banner.
 - `--version`, `--help`.
 
-An unknown option is an error. The program itself reads one environment variable, `XDG_STATE_HOME`, for the store. The .NET runtime inside the binary also reads `DOTNET_*` variables, and they can change how the runtime works. For example, `DOTNET_GCHeapHardLimit=1` stops the program before it starts, with exit code 255. If stdin or stdout is a terminal, the runtime also reads the terminfo entry that `TERM` names, and it writes the set-up sequences of that terminal. The locale does not change the output: it is always UTF-8.
+An unknown option is an error. The program checks the whole command line before a command runs, and each of these ends with code 2:
+
+- an option without its value
+- an option that is there twice
+- a required option that is missing
+- an argument that the command does not have
+
+A value cannot start with `-`, so that a forgotten value does not take the next option. For a file with such a name, write `./-name`. There is no `--option=value` form.
+
+A command line that the program refuses gets a text message, also with `--json`, because the program did not understand the line.
+
+The program itself reads one environment variable, `XDG_STATE_HOME`, for the store. The .NET runtime inside the binary also reads `DOTNET_*` variables, and they can change how the runtime works. For example, `DOTNET_GCHeapHardLimit=1` stops the program before it starts, with exit code 255. If stdin or stdout is a terminal, the runtime also reads the terminfo entry that `TERM` names, and it writes the set-up sequences of that terminal. The locale does not change the output: it is always UTF-8.
 
 ## Exit codes
 
@@ -64,5 +75,7 @@ An unknown option is an error. The program itself reads one environment variable
 | 8 | the session is missing or in a state that does not allow this |
 | 10 | a person has to decide: no terminal, or the printed command has to be run |
 | 130 | interrupted |
+
+A plan file that does not exist, cannot be read or is not a regular file is wrong usage, so the code is 2. A directory, a FIFO, a socket and a device are not regular files. A symbolic link to a regular file is allowed, because the operator names the path. No command reads a plan file yet.
 
 If a caller closes stdin, stdout or stderr, the program first looks at all three. Then it opens the root directory `/` once for each closed one, so that no other file or stream can take its place. The program does not need `/proc` or `/dev/null` for this. Two limits remain. If the program cannot open `/`, and stdin and stdout are closed, the error message on stderr is lost. If the process has too few free file descriptors, for example after `ulimit -n 7`, the output cannot be written, and the error message can be lost too. In both cases the exit code stays correct, and no text goes to a wrong stream. With `ulimit -n 3` or less, the system cannot load the program, and the exit code is not from the program.

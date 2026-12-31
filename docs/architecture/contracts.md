@@ -84,7 +84,7 @@ analysis:
 | `collect[].tool` | an id from the registry. One unknown id rejects the whole plan |
 | `collect[].params` | checked against the parameter record of that capability |
 | `collect[].optional` | a failure of this step does not make the session `partial` |
-| `analysis.questions` | up to 10. They go into the report as text, and to the model as untrusted text |
+| `analysis.questions` | 1 to 10, if `analysis` is there. They go into the report as text, and to the model as untrusted text |
 
 There is no field for the model, limits, sensitivity, redaction, output format or output path. The example in the brief has some of them and is refused.
 
