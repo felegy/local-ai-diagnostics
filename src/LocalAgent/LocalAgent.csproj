@@ -34,6 +34,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Binds the imports of the module Host when the program starts (ADR-0045). Without it, the runtime searches for a file
+         with the name "libc" at the first call, also in the directory of the program, and runs its code. -->
+    <DirectPInvoke Include="libc" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- 4 MB budget for gen0. Without it the GC sizes gen0 from the CPU cache, which can be above 100 MiB on some machines. -->
     <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="4194304" />
   </ItemGroup>

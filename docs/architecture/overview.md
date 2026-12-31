@@ -109,7 +109,7 @@ There is one project, with one namespace per module. No test enforces the last c
 | `Documents` | strict YAML and JSON, contract types, limits | M1 | touch the file system |
 | `Policy` | registry lookup, limits, sensitivity, resolved plan | M1 | read anything from a plan as permission |
 | `Capabilities` | descriptors, native collectors, parsers | M1 | read a path that is not declared |
-| `Host` | root-prefixed reader. From M3 the only place that starts processes | M1 | use a shell, `PATH` or the inherited environment |
+| `Host` | bounded reader for regular files, with the only native imports ([ADR-0045](../ADR/0045-ADR_native_file_open_and_type_check.md)), and the root-prefixed reader. From M3 the only place that starts processes | M1 | use a shell, `PATH` or the inherited environment, or depend on another module |
 | `Evidence` | session directory, states, hashes | M1 | change an artifact |
 | `Findings` | rules over facts | M1 | read files or the clock |
 | `Reports` | Markdown from stored data | M1 | read the clock or the live host |

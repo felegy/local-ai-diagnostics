@@ -13,6 +13,7 @@ public class ArchitectureTests
         "System.Linq",
         "System.Memory",
         "System.Runtime",
+        "System.Runtime.InteropServices", // Marshal, for the imports of the module Host
         "System.Text.Encoding.Extensions", // UTF8Encoding, for the output
         "System.Text.Json",
         "System.Text.RegularExpressions", // generated patterns

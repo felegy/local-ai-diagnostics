@@ -195,7 +195,7 @@ If a hash differs without a change of the version, stop and find out why.
 
 | Path | Holds |
 |---|---|
-| `src/LocalAgent/` | the program, one folder and namespace for each [module](architecture/overview.md#modules). Now `Cli` and `Documents` |
+| `src/LocalAgent/` | the program, one folder and namespace for each [module](architecture/overview.md#modules). Now `Cli`, `Documents` and `Host` |
 | `tests/LocalAgent.Tests/` | xUnit v3 tests on Microsoft.Testing.Platform, with `fixtures/` |
 | `tests/integration.sh` | the [integration test](#integration-test) of the published binary |
 | `tests/oracles.py`, `tests/oracles-known.tsv` | the comparison with [independent tools](#independent-tools), and the differences that we want |

@@ -84,6 +84,8 @@ Measured on 2026-12-31 with SDK 10.0.405 (runtime 10.0.16), glibc 2.39 and kerne
 | An index into an empty array throws before the call. `MemoryMarshal.GetReference` of an empty span passes a null pointer, and `open` gives `EFAULT` | ADR-0045 |
 | `open` with `O_NONBLOCK` returns at once for a FIFO. It gives `ENXIO` for a socket, and `EAGAIN` for a file with a write lease of another process | ADR-0045 |
 | `RandomAccess.Read` on the handle uses only `pread64` and takes no `flock`. It also reads files in `/proc` and `/sys`. `File.OpenHandle` takes a `flock` | reader in M1 |
+| `RandomAccess.Read` repeats `pread64` after `EINTR` without an end. When `strace` injected the error into every call, there were more than 35 000 calls in 3 seconds, and the program did not stop | ADR-0045, reader in M1 |
+| `array[..length]` in the reader made the binary 276 KB larger. `array.AsSpan(0, length).ToArray()` did not | code size |
 | `openat2` with `RESOLVE_IN_ROOT` keeps absolute links and `..` inside the root, and it also opens a FIFO and tells nothing about the type. `RESOLVE_BENEATH` refuses such links instead (kernel 7.0, called from Python) | `--host-root` in M1 |
 | glibc has a function for `openat2` only [from 2.43 on](https://sourceware.org/git/?p=glibc.git;a=blob;f=NEWS;hb=refs/tags/glibc-2.43). The target has 2.43, but CI builds on 2.39, where the link with `DirectPInvoke` fails | `--host-root` in M1 |
 
