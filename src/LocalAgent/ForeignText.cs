@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace LocalAgent.Cli;
+namespace LocalAgent;
 
 /// <summary>Makes text that came from outside safe to show in a message.</summary>
 internal static class ForeignText
