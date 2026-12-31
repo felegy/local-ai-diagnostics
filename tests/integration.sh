@@ -304,6 +304,30 @@ fi
 stream '1</dev/null' --version
 expect "stdout open only for reading" 1 "$TMP/empty" "$TMP/cannot-write"
 
+# The runtime does not report every failed write as an IOException: EFBIG and ECANCELED give other exceptions. strace gives
+# these errors to each write to one file. -P limits it to that file, so that the runtime keeps its own writes.
+# write_error ERRNO FILE ARGS...
+write_error() {
+  local error=$1 file=$2
+  shift 2
+  reset_streams
+  "${CLEAN[@]}" "$STRACE" -f -qq -o /dev/null -P "$file" -e trace=write -e "inject=write:error=$error" "$BIN" "$@" \
+    </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
+}
+for error in EFBIG ECANCELED ENOSPC; do
+  write_error "$error" "$TMP/out" --version
+  expect "a write to stdout that fails with $error" 1 "$TMP/empty" "$TMP/cannot-write"
+  write_error "$error" "$TMP/err" frobnicate
+  expect "a write to stderr that fails with $error keeps the code" 2 "$TMP/empty" "$TMP/empty"
+done
+
+# A real case of EFBIG: a file size limit of 0 with SIGXFSZ ignored. stderr is a pipe, because the limit counts for files.
+reset_streams
+# shellcheck disable=SC2016 # the shell that runs the program expands this
+"${CLEAN[@]}" "$BASH" -c 'trap "" XFSZ; ulimit -f 0; exec "$0" --version' "$BIN" </dev/null 2>&1 >"$TMP/out" |
+  cat >"$TMP/err" || RC=$?
+expect "stdout on a file above the size limit" 1 "$TMP/empty" "$TMP/cannot-write"
+
 # Too few free descriptors. The runtime needs some for the first write, and without them the output or the message is lost. But
 # the program must still end with its own code, and it must not show an exception. How many the runtime needs can change, so the
 # check takes several limits and allows only these results: all of the right text with the right code, or no text with code 1,

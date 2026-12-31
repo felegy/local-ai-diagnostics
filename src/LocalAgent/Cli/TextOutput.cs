@@ -9,7 +9,7 @@ namespace LocalAgent.Cli;
 internal static class TextOutput
 {
     public static TextWriter Over(Stream stream) =>
-        new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true, NewLine = "\n" };
+        new StreamWriter(new OutputStream(stream), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true, NewLine = "\n" };
 
     /// <summary>
     /// The writer for a standard descriptor. Call it for all descriptors before the first stream is opened: an open stream holds

@@ -94,6 +94,58 @@ public class WriteFailureTests
         Assert.StartsWith("local-agent ", output.ToString(), StringComparison.Ordinal);
     }
 
+    private sealed class FailingStream(Exception failure) : MemoryStream
+    {
+        public override void Write(byte[] buffer, int offset, int count) => throw failure;
+
+        public override void Write(ReadOnlySpan<byte> buffer) => throw failure;
+    }
+
+    // What the console stream of the runtime throws for the errors EFBIG and ECANCELED of a write (verified-facts.md).
+    public static TheoryData<bool> OtherFailures => [false, true];
+
+    private static Exception OtherFailure(bool cancelled) =>
+        cancelled ? new OperationCanceledException("secret path") : new ArgumentOutOfRangeException(nameof(cancelled), "secret path");
+
+    private static TextWriter Over(Exception failure) => TextOutput.Over(new FailingStream(failure));
+
+    [Theory]
+    [MemberData(nameof(OtherFailures))]
+    public void Every_failed_write_to_the_output_stream_is_a_failed_write(bool cancelled)
+    {
+        using var error = Text();
+
+        var code = Run(() => Over(OtherFailure(cancelled)), () => error, "--version");
+
+        Assert.Equal((1, CannotWrite), (code, error.ToString()));
+    }
+
+    [Theory]
+    [MemberData(nameof(OtherFailures))]
+    public void An_error_stream_that_fails_keeps_the_exit_code(bool cancelled)
+    {
+        using var output = Text();
+
+        Assert.Equal(2, Run(() => output, () => Over(OtherFailure(cancelled)), "--nope"));
+    }
+
+    // The same types from our own code are a bug, and the program says so.
+    [Theory]
+    [MemberData(nameof(OtherFailures))]
+    public void The_same_exception_from_a_handler_is_an_internal_error(bool cancelled)
+    {
+        var table = CommandTable.Product with
+        {
+            Commands = [new Command("probe", "A command of the tests.", [], _ => throw OtherFailure(cancelled))],
+        };
+        using var output = Text();
+        using var error = Text();
+
+        var code = CommandLine.Run(table, ["probe"], () => output, () => error);
+
+        Assert.Equal((1, "local-agent: internal error. This is a bug.\n"), (code, error.ToString()));
+    }
+
     [Fact]
     public void Two_failed_streams_end_with_code_1()
     {
