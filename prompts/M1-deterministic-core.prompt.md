@@ -44,6 +44,8 @@ Then a mutation test: 20 000 seeded byte changes of valid plans. Each ends in a 
 - Consent as a pure function of sensitivity, `--yes` and terminal, tested against the table in `cli.md`.
 - `collectors list`, `collectors show`, and the resolved plan in `validate`.
 - Negative test: a plan whose `tool` is the name of a command, an option or a handler is an unknown capability, nothing else (ADR-0035).
+- A tool id has no maximum length in the plan contract. Decide in this slice if it gets one.
+- The resolved plan must show the `params` of each step, because `validate` does not show them now.
 
 ### 1.3 Reader and collectors
 

@@ -45,7 +45,7 @@ Differences from the brief, with the reason:
 
 ## Options for every command
 
-- `--json`: one JSON object on stdout instead of text. Errors go to stderr as `{"error":{"code":"plan.duplicate_key","message":"…","line":15,"column":1}}`. An error that has no place in a document has no `line` and no `column`. Codes are stable, messages are not.
+- `--json`: one JSON object on stdout instead of text. Errors go to stderr as `{"error":{"code":"plan.duplicate_key","message":"…","line":15,"column":1}}`. An error that has no place in a document has no `line` and no `column`. Codes are stable, messages are not. Three kinds of message stay text, also with `--json`: a refused command line, `local-agent: cannot write the output.` and `local-agent: internal error. This is a bug.`
 - `--host-root DIR`: read `/proc`, `/sys` and `/etc` below `DIR`, for tests and for a mounted snapshot. Every record gets `origin: host_root`, and the report carries a banner.
 - `--version`, `--help`.
 
