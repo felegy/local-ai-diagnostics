@@ -31,7 +31,13 @@ internal sealed record CommandTable(IReadOnlyList<Command> Commands, IReadOnlyLi
     public IReadOnlyList<CommandOption> EveryCommand { get; } = [new(Json, "Print one JSON object instead of text. For every command.")];
 
     public static CommandTable Product { get; } = new(
-        [],
+        [
+            new(
+                "validate",
+                "Parse and check a plan. It collects nothing.",
+                [new(ValidateCommand.Plan, "The plan file.", ValueName: "FILE", Required: true)],
+                ValidateCommand.Run),
+        ],
         [
             new("--help", "Show this help.", (table, output) =>
             {

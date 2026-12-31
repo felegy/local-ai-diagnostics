@@ -24,7 +24,7 @@ internal static class CommandLine
         }
         catch (Exception e) when (IsStreamFailure(e))
         {
-            // Today a handler only writes. A handler that reads files must turn its own failures into its own errors.
+            // Only a write gets here. A handler that reads a file gets a result and no exception for it, see FileReader.
             Tell(error, w => w.WriteLine("local-agent: cannot write the output."));
             return ExitCodes.InternalError;
         }
@@ -53,7 +53,7 @@ internal static class CommandLine
     private static bool IsStreamFailure(Exception e) => e is IOException or UnauthorizedAccessException or ExternalException;
 
     // A message that cannot be written is lost. It must not change the exit code.
-    private static void Tell(TextWriter error, Action<TextWriter> message)
+    public static void Tell(TextWriter error, Action<TextWriter> message)
     {
         try
         {

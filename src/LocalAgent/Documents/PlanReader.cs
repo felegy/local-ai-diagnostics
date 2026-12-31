@@ -13,6 +13,9 @@ internal static class PlanReader
     /// <summary>A caller that reads a file can stop one byte after this limit.</summary>
     public const int MaxBytes = 64 * 1024;
 
+    /// <summary>The error of a file above <see cref="MaxBytes"/>, also for a caller that did not read the whole file.</summary>
+    public static DocumentError TooLarge() => new(ErrorCodes.TooLarge, $"The file is larger than {MaxBytes} bytes.", 1, 1);
+
     /// <summary>
     /// Every input ends in a plan or in one error. If a document has several errors, the layers decide which one comes: first the
     /// size, then the characters, then the YAML profile, then the contract. In a layer it is the first one in the file, with two
@@ -26,7 +29,7 @@ internal static class PlanReader
         error = null;
         if (utf8.Length > MaxBytes)
         {
-            error = new(ErrorCodes.TooLarge, $"The file is larger than {MaxBytes} bytes.", 1, 1);
+            error = TooLarge();
             return false;
         }
 
