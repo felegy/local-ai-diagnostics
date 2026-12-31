@@ -24,6 +24,40 @@ Plans and change sets are written by hand or by Claude, so they may be YAML. The
 
 An error names the line and column.
 
+### Error codes
+
+A refused document gives one error with one of these codes. The code stays the same between versions of the program, but the message can change. The commands print it as [the command line](cli.md#options-for-every-command) says.
+
+| Code | The document is refused because |
+|---|---|
+| `plan.too_large` | the file has more than 64 KiB |
+| `plan.encoding` | the file is not valid UTF-8, or it starts with a byte order mark |
+| `plan.character` | the file has a character that YAML does not allow, for example NUL or an escape character, or one of the line separators U+0085, U+2028 and U+2029. An escape for NUL is refused too |
+| `plan.empty` | the file has no document, for example only comments |
+| `plan.syntax` | the YAML is not well formed. A tab in the indentation of a block is one example |
+| `plan.multiple_documents` | a second document starts |
+| `plan.directive` | there is a line such as `%YAML` or `%TAG` before or after the document |
+| `plan.alias` | there is an anchor or an alias |
+| `plan.tag` | there is a tag |
+| `plan.merge_key` | there is a plain `<<` as a key |
+| `plan.invalid_key` | a key is a list, a mapping, null, a boolean or an integer |
+| `plan.duplicate_key` | a key occurs twice in one mapping. The style of the quotes and escapes make no difference |
+| `plan.null` | a value is null or empty |
+| `plan.integer_range` | an integer does not fit into 64 bits with a sign |
+| `plan.too_deep` | more than 8 lists and mappings are open. The outermost mapping is the first one |
+| `plan.too_many_nodes` | there are more than 2000 nodes. Each mapping, list, key and value is a node |
+| `plan.scalar_too_long` | a key or a value has more than 4096 characters |
+| `plan.unsupported_version` | `version` is an integer, but this program cannot read that version |
+| `plan.unknown_field` | the contract does not have this field. Upper and lower case are different |
+| `plan.missing_field` | a required field is not there |
+| `plan.wrong_type` | a value has another type than the contract says |
+| `plan.length` | a text has too few or too many characters, or a list has too few or too many items |
+| `plan.pattern` | a text does not match the pattern of its field |
+
+Line and column start at 1. A character is a Unicode code point. The position is the start of the value that is wrong. For an unknown, duplicate or invalid key it is the start of the key. For a missing field it is the start of the mapping that needs it. If the file is too large or empty, it is line 1, column 1.
+
+If a document has several errors, the program reports only one. It looks at the size first, then at the characters, then at the YAML profile, and then at the contract. In each of these steps it reports the first error in the file. The contract has two exceptions: a wrong version comes before all other errors, and a missing field comes after the errors in the fields of the same mapping.
+
 ## Plan
 
 ```yaml
