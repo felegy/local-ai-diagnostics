@@ -19,7 +19,7 @@ In: `validate`, `diagnose`, `report show`, `report verify`, `collectors list`, `
 - Module `Documents`: YAML events to `JsonNode` with the profile of `contracts.md`, then source-generated records. One error type with a stable code, message, line and column.
 - Limits and patterns as attributes on the contract types, checked by one small validator.
 - A test compares `schemas/diagnostic-plan.v1.schema.json` with the types, and `UPDATE_SCHEMAS=1` rewrites it. Remove `null` from optional members in the transform. The hand-written file in the repository is the target. Done: the schema of the plan is now [output of the types](../docs/development.md#schemas), with the same bytes as the hand-written file.
-- `validate` only parses and checks for now. Open. The command line parser takes options with a value and `--json`, and the exit code for an unreadable plan file is in `cli.md`. The managed API of .NET cannot open a FIFO without waiting, and it does not tell the type of an open file. [ADR-0045](../docs/ADR/0045-ADR_native_file_open_and_type_check.md) proposes two native imports for this. The command waits until the maintainer accepts it.
+- `validate` only parses and checks for now. Open. The command line parser takes options with a value and `--json`, and the exit code for an unreadable plan file is in `cli.md`. The managed API of .NET cannot open a FIFO without waiting, and it does not tell the type of an open file. [ADR-0045](../docs/ADR/0045-ADR_native_file_open_and_type_check.md) allows two native imports for this.
 
 Tests: each row of this table is a file and an expected code, run against the JIT build and the published binary.
 
