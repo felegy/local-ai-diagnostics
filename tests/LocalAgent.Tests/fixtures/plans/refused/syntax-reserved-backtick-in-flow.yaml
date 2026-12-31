@@ -4,4 +4,4 @@ diagnostic:
   description: b
 collect:
   - tool: system.kernel
-    params: { a: `b` }
+    params: { a: [`b`] }

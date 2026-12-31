@@ -64,7 +64,8 @@ syntax-no-comma-in-list.yaml	plan.syntax	7	23
 syntax-no-comma-after-list.yaml	plan.syntax	7	23
 syntax-reserved-character-in-flow.yaml	plan.syntax	7	19
 syntax-reserved-at-in-flow.yaml	plan.syntax	7	19
-syntax-reserved-backtick-in-flow.yaml	plan.syntax	7	18
+syntax-reserved-backtick-in-flow.yaml	plan.syntax	7	19
+syntax-comment-without-space.yaml	plan.syntax	7	23
 syntax-reserved-at-in-flow-key.yaml	plan.syntax	7	15
 syntax-flow-question-mark.yaml	plan.syntax	7	19
 syntax-flow-colon.yaml	plan.syntax	7	22
