@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.Xml.Linq;
 using LocalAgent.Cli;
 
 namespace LocalAgent.Tests;
@@ -32,11 +33,12 @@ public sealed class NativeImportTests : IDisposable
 
     private static readonly string[] AllowedMarshalMembers = ["GetLastPInvokeError", "InitHandle"];
 
-    // Ways into native code outside of that namespace.
+    // Ways into native code or raw memory outside of that namespace.
     private static readonly string[] RefusedTypes =
     [
         "System.Runtime.CompilerServices.UnsafeAccessorAttribute", // calls private functions of the runtime, also its imports
         "System.Runtime.CompilerServices.UnsafeAccessorTypeAttribute",
+        "System.Runtime.CompilerServices.Unsafe", // reads and writes any memory, also without AllowUnsafeBlocks
     ];
 
     // Load an assembly or a library, or make code at run time.
@@ -118,6 +120,30 @@ public sealed class NativeImportTests : IDisposable
         }
 
         Assert.Equal(AllowedMarshalMembers, used);
+    }
+
+    // The compiled program does not show what the linker adds, so this reads the build files of the repository. It does not see
+    // what the SDK, a package or the command line of the build adds.
+    [Fact]
+    public void The_build_links_no_other_native_code()
+    {
+        var source = Path.Combine(Repository.Root, "src");
+        // bin and obj hold generated files, for example the imports of NuGet.
+        var files = Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories)
+            .Where(f => !Path.GetRelativePath(source, f).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
+            .Concat(Directory.EnumerateFiles(Repository.Root))
+            .Where(f => Path.GetExtension(f) is ".csproj" or ".props" or ".targets")
+            .ToList();
+        Assert.Contains(files, f => Path.GetFileName(f) == "LocalAgent.csproj");
+        Assert.Contains(files, f => Path.GetFileName(f) == "Directory.Build.props");
+
+        var elements = files.SelectMany(f => XDocument.Load(f).Descendants()).ToList();
+        // MSBuild ignores the case of these names.
+        bool Is(XElement element, string name) => element.Name.LocalName.Equals(name, StringComparison.OrdinalIgnoreCase);
+
+        Assert.DoesNotContain(elements, e => Is(e, "NativeLibrary") || Is(e, "LinkerArg") || Is(e, "DirectPInvokeList"));
+        var bound = Assert.Single(elements, e => Is(e, "DirectPInvoke"));
+        Assert.Equal("""<DirectPInvoke Include="libc" />""", bound.ToString());
     }
 
     [Fact]
