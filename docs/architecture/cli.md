@@ -78,6 +78,8 @@ The program itself reads one environment variable, `XDG_STATE_HOME`, for the sto
 | 10 | a person has to decide: no terminal, or the printed command has to be run |
 | 130 | interrupted |
 
+If the reader of a pipe closes it early, the runtime ignores this write error, so the code can be 0 and not 1.
+
 A plan file that does not exist, cannot be read or is not a regular file is wrong usage, so the code is 2. A directory, a FIFO, a socket and a device are not regular files. The program does not wait for a FIFO, and it reads nothing from a device ([ADR-0045](../ADR/0045-ADR_native_file_open_and_type_check.md)). A symbolic link to a regular file is allowed, because the operator names the path.
 
 | Code of the error | The plan file |
