@@ -6,7 +6,7 @@
 # COMMIT is the commit that --version must name. CI passes it.
 # It needs this checkout for the expected help text, the documented glibc, the example plan and the corpus of plans, but not
 # a build of it.
-# It needs bash, coreutils, grep, sed, readelf, strace 5 or newer, bwrap and python3 (to make a socket), on Linux x86-64 with
+# It needs bash, coreutils, grep, sed, readelf, strace 5.11 or newer, bwrap and python3 (to make a socket), on Linux x86-64 with
 # cgroup v2 and /dev/full. Do not run it as root: root may read a file without the right to read it.
 # Exit code 0: all checks passed. 1: a check failed. 2: the test cannot run.
 # The PASS/FAIL helpers and the glibc check are adapted from sysmon-mcp, see docs/licences.md.
@@ -601,6 +601,53 @@ eintr openat:error=EINTR:when=1..8 0 9 2
 eintr statx:error=EINTR 2 0 9
 eintr statx:error=EINTR:when=1..8 0 1 10
 eintr statx:error=EINTR:when=2..10 2 1 10
+
+# with_error NAME INJECTION EXIT CODE [TEXT]: the program gets a wrong answer from the kernel for the plan file and must end
+# with CODE. TEXT must be in the message. Without TEXT, the message must not speak of a permission. The trace must show that
+# strace changed a call, so a run without the error cannot pass.
+with_error() {
+  local name=$1 text=${5:-}
+  : >"$TMP/trace"
+  reset_streams
+  "${CLEAN[@]}" "$STRACE" -f -qq -e signal=none -o "$TMP/trace" -P "$TMP/plan.yaml" -e trace=openat,statx,pread64 -e "inject=$2" \
+    "$BIN" validate --plan "$TMP/plan.yaml" </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
+  if [[ $RC == "$3" && ! -s $TMP/out && $(<"$TMP/err") == "local-agent: $4: "*"$text"* ]] &&
+    { [[ -n $text ]] || ! grep -qi 'permission' "$TMP/err"; } && grep -q 'INJECTED' "$TMP/trace"; then
+    ok "$name"
+  else
+    bad "$name" "exit code $RC, want $3" "stderr: $(shown "$TMP/err")" "trace: $(shown "$TMP/trace")"
+  fi
+}
+# The runtime turns the errors of a read into exceptions of several types. ECANCELED and EFBIG give types that have nothing
+# to do with files.
+for error in EIO ECANCELED EFBIG ENOENT; do
+  with_error "$error at the read is an unreadable file" "pread64:error=$error" 2 file.unreadable
+done
+for error in EACCES EPERM; do
+  with_error "$error at the read is a missing right" "pread64:error=$error" 2 file.unreadable 'Permission is denied.'
+done
+# The open gives this for a socket that somebody put in the place of the file after the first look.
+with_error "ENXIO at the open is not a regular file" openat:error=ENXIO 2 file.not_regular
+# struct statx begins with the mask that says which fields the kernel filled. strace sets it to 0 after the call and leaves
+# the type, which still says "regular file". The program must not trust a type that the kernel did not report.
+for look in 1 2; do
+  with_error "a type that the kernel did not report does not count, look $look" "statx:poke_exit=@arg5=00000000:when=$look" \
+    2 file.not_regular
+done
+
+# The flags of the open are exactly those of ADR-0045: O_RDONLY (0), O_NOCTTY (0x100), O_NONBLOCK (0x800) and O_CLOEXEC
+# (0x80000). strace prints the number, so that no name can be missing in its text.
+: >"$TMP/trace"
+reset_streams
+"${CLEAN[@]}" "$STRACE" -f -qq -X raw -e signal=none -o "$TMP/trace" -P "$TMP/plan.yaml" -e trace=open,openat,openat2 \
+  "$BIN" validate --plan "$TMP/plan.yaml" </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
+flags=$(sed -nE 's/^[0-9]+ +open[a-z0-9]*\(.*", ([^)]*)\) = [0-9]+$/\1/p' "$TMP/trace")
+name="the plan file is opened once, with exactly the four flags of ADR-0045"
+if [[ $RC == 0 && $flags == 0x80900 && $(grep -c '' "$TMP/trace") == 1 ]]; then
+  ok "$name"
+else
+  bad "$name" "exit code $RC" "flags: $flags, want 0x80900" "trace: $(shown "$TMP/trace")"
+fi
 
 # The order at closed streams. An open takes the lowest free number, so a file that is opened before the look can stand where a
 # standard stream belongs, and the program would take it for that stream. So the program must first see every closed descriptor

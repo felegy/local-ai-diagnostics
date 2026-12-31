@@ -94,29 +94,34 @@ internal static class FileReader
         // One byte more than the limit shows that the file is too large.
         var buffer = new byte[limit + 1];
         var length = 0;
-        try
+        while (length < buffer.Length)
         {
-            while (length < buffer.Length)
+            int read;
+            // Only the read is in here, so that this cannot hide an error of our own code.
+            try
             {
-                // A read can give less than asked. Only 0 is the end.
-                var read = RandomAccess.Read(handle, buffer.AsSpan(length), length);
-                if (read == 0)
-                {
-                    // Not buffer[..length]: that form made the Native AOT binary 276 KB larger.
-                    return FileReadResult.Of(buffer.AsSpan(0, length).ToArray());
-                }
-
-                length += read;
+                // It can give less than asked. Only 0 is the end.
+                read = RandomAccess.Read(handle, buffer.AsSpan(length), length);
             }
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // Some files in /proc and /sys can be opened, but the read needs more rights.
-            return FileReadResult.Of(FileReadError.Denied);
-        }
-        catch (IOException)
-        {
-            return FileReadResult.Of(FileReadError.Failed);
+            catch (UnauthorizedAccessException)
+            {
+                // Some files in /proc and /sys can be opened, but the read needs more rights.
+                return FileReadResult.Of(FileReadError.Denied);
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                // Not only IOException: the runtime makes OperationCanceledException from ECANCELED and
+                // ArgumentOutOfRangeException from EFBIG. A file system can give any errno value.
+                return FileReadResult.Of(FileReadError.Failed);
+            }
+
+            if (read == 0)
+            {
+                // Not buffer[..length]: that form made the Native AOT binary 276 KB larger.
+                return FileReadResult.Of(buffer.AsSpan(0, length).ToArray());
+            }
+
+            length += read;
         }
 
         return FileReadResult.Of(FileReadError.TooLarge);
