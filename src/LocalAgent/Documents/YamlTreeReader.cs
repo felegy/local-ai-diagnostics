@@ -26,6 +26,9 @@ internal sealed class YamlTreeReader
     private int _nodes;
     private int _lastOffset;
 
+    // Everything before this place is in the tree, or it was looked at by CheckSkippedText.
+    private int _known;
+
     private YamlTreeReader(DocumentText text)
     {
         _text = text;
@@ -58,17 +61,20 @@ internal sealed class YamlTreeReader
     private DocumentTree Read()
     {
         var documents = 0;
-        var documentEnd = 0;
         while (Next() is { } current)
         {
             var offset = OffsetOf(current);
+            if (current is DocumentStart or NodeEvent or StreamEnd)
+            {
+                CheckSkippedText(offset);
+            }
+
             switch (current)
             {
                 case DocumentStart when documents > 0:
                     throw new DocumentException(ErrorCodes.MultipleDocuments, "The file has more than one document.", offset);
                 case DocumentStart:
                     documents++;
-                    RefuseDirectives(0, ToOffset(current.End));
                     break;
                 case AnchorAlias:
                     throw new DocumentException(ErrorCodes.Alias, "Anchors and aliases are not allowed.", offset);
@@ -78,13 +84,7 @@ internal sealed class YamlTreeReader
                 case MappingEnd or SequenceEnd:
                     Close(offset);
                     break;
-                case DocumentEnd:
-                    documentEnd = offset;
-                    break;
-                case StreamEnd:
-                    RefuseDirectives(documentEnd, _text.Length);
-                    break;
-                case StreamStart:
+                case StreamStart or StreamEnd or DocumentEnd:
                     break;
                 default:
                     throw new DocumentException(ErrorCodes.Syntax, "This part of YAML is not supported.", offset);
@@ -110,15 +110,58 @@ internal sealed class YamlTreeReader
                 throw TabInIndentation(tab);
             }
 
+            // %YAML or %TAG after the document. In a flow collection the sign is only a wrong start of a text.
+            var next = SkipSigns(_known, _text.Length);
+            if (IsDirective(next) && !(_open.TryPeek(out var open) && !open.Block))
+            {
+                throw Directive(next);
+            }
+
             throw new DocumentException(ErrorCodes.Syntax, "This is not well-formed YAML.", ToOffset(e.Start));
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            // The parser also throws InvalidOperationException, for example for a flow list that goes on at the start of a line.
-            // Whatever it throws, the document is the reason, and it is refused. The place is the last event that was read.
-            throw new DocumentException(ErrorCodes.Syntax, "The YAML parser cannot read what follows.", _lastOffset);
+            // The parser also throws InvalidOperationException, for example for a flow list that goes on at the start of a line, and
+            // ArgumentException for the wrong second half of a surrogate pair. Whatever it throws, the document is the reason, and
+            // it is refused. These errors have no place. For the pair the text is searched. For the others it is the text after the
+            // last node that was read.
+            var place = (e is ArgumentException ? FindWrongSurrogatePair(_known) : null) ?? SkipSigns(_known, _text.Length);
+            throw new DocumentException(ErrorCodes.Syntax, "The YAML parser cannot read this.", place);
         }
     }
+
+    /// <summary>The start of the quoted text that has the first escape of a high surrogate with an escape of something else after it.</summary>
+    private int? FindWrongSurrogatePair(int start)
+    {
+        var text = _text.Span;
+        int? quote = null;
+        for (var i = start; i < text.Length; i++)
+        {
+            if (text[i] == '"')
+            {
+                quote = i;
+            }
+            else if (text[i] == '\\')
+            {
+                if (ReadEscape(i) is >= 0xD800 and <= 0xDBFF && ReadEscape(i + 6) is < 0xDC00 or > 0xDFFF)
+                {
+                    return quote;
+                }
+
+                // The next character belongs to the escape, also if it is a quote or a backslash.
+                i++;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The value of an escape such as \uD800, or null if there is none at this place.</summary>
+    private int? ReadEscape(int offset) =>
+        offset + 6 <= _text.Length && _text.Span[offset..].StartsWith("\\u")
+        && int.TryParse(_text.Span.Slice(offset + 2, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value)
+            ? value
+            : null;
 
     /// <summary>
     /// The place of an event. The mapping in [a: 1] has no brackets, and the parser then gives the start of the file. Such a place is
@@ -145,7 +188,7 @@ internal sealed class YamlTreeReader
         for (; offset < _text.Length; offset++)
         {
             var c = _text.Span[offset];
-            inComment = (inComment || c == '#') && c is not ('\n' or '\r');
+            inComment = (inComment || c == '#') && c != '\n';
             if (!inComment && c is not (' ' or '\t' or '\n' or '\r' or ','))
             {
                 break;
@@ -159,20 +202,50 @@ internal sealed class YamlTreeReader
     private int ToOffset(Mark mark) => (int)Math.Clamp(mark.Index, 0, _text.Length);
 
     /// <summary>
-    /// Searches the text before or after the document, because the parser drops a directive that it does not know. Only comments,
-    /// empty lines, document markers and directives can be there.
+    /// Looks at the text between two nodes, and before the first and after the last one. The parser drops some text there without an
+    /// event, for example a directive that it does not know. A reader of the file would see that text, but the program would not.
+    /// So only space, comments, the signs of YAML and the document markers can be there.
     /// </summary>
-    private void RefuseDirectives(int start, int end)
+    private void CheckSkippedText(int end)
+    {
+        var text = SkipSigns(_known, end);
+        if (text < end)
+        {
+            throw IsDirective(text)
+                ? Directive(text)
+                : new DocumentException(ErrorCodes.Syntax, "This text does not belong to the document.", text);
+        }
+
+        _known = Math.Max(_known, end);
+    }
+
+    /// <summary>The first place that is not space, a comment, a sign of YAML or the end marker of a document.</summary>
+    private int SkipSigns(int start, int end)
     {
         var text = _text.Span;
+        var inComment = false;
         for (var i = start; i < end; i++)
         {
-            if (text[i] == '%' && (i == 0 || text[i - 1] is '\n' or '\r'))
+            var c = text[i];
+            inComment = c != '\n' && (inComment || (c == '#' && (IsLineStart(i) || text[i - 1] is ' ' or '\t')));
+            if (!inComment && IsLineStart(i) && text[i..end].StartsWith("..."))
             {
-                throw new DocumentException(ErrorCodes.Directive, "Directives are not allowed.", i);
+                i += 2;
+            }
+            else if (!inComment && c is not (' ' or '\t' or '\r' or '\n' or '-' or '?' or ':' or ',' or '[' or ']' or '{' or '}'))
+            {
+                return i;
             }
         }
+
+        return end;
     }
+
+    private bool IsLineStart(int offset) => offset == 0 || _text.Span[offset - 1] == '\n';
+
+    private bool IsDirective(int offset) => offset < _text.Length && _text.Span[offset] == '%' && IsLineStart(offset);
+
+    private static DocumentException Directive(int offset) => new(ErrorCodes.Directive, "Directives are not allowed.", offset);
 
     private void Accept(NodeEvent node, int offset)
     {
@@ -208,7 +281,7 @@ internal sealed class YamlTreeReader
             parent.Key = ReadKey(node, mapping, offset);
             parent.KeyOffset = offset;
             parent.HasEntry = true;
-            parent.LastEnd = ToOffset(node.End);
+            parent.LastEnd = _known = ToOffset(node.End);
             return;
         }
 
@@ -216,9 +289,10 @@ internal sealed class YamlTreeReader
         {
             case Scalar scalar:
                 Attach(ReadScalar(scalar, offset), offset);
+                _known = ToOffset(node.End);
                 if (parent is not null)
                 {
-                    parent.LastEnd = ToOffset(node.End);
+                    parent.LastEnd = _known;
                 }
 
                 break;
@@ -239,7 +313,7 @@ internal sealed class YamlTreeReader
     /// </summary>
     private void RefuseTabInIndentation(int offset, bool isBlock)
     {
-        var line = _text.Span[..offset].LastIndexOfAny('\n', '\r') + 1;
+        var line = _text.Span[..offset].LastIndexOf('\n') + 1;
         if (FindTabInIndentation(line, offset) is { } tab)
         {
             throw TabInIndentation(tab);
@@ -260,7 +334,7 @@ internal sealed class YamlTreeReader
     private int? FindTabInIndentation(int start, int end)
     {
         var text = _text.Span;
-        var inIndentation = start == 0 || text[start - 1] is '\n' or '\r';
+        var inIndentation = start == 0 || text[start - 1] == '\n';
         for (var i = start; i < end; i++)
         {
             if (inIndentation && text[i] == '\t')
@@ -268,7 +342,7 @@ internal sealed class YamlTreeReader
                 return i;
             }
 
-            inIndentation = text[i] is '\n' or '\r' || (inIndentation && text[i] == ' ');
+            inIndentation = text[i] == '\n' || (inIndentation && text[i] == ' ');
         }
 
         return null;
@@ -296,7 +370,7 @@ internal sealed class YamlTreeReader
         for (var i = parent.LastEnd; i < offset; i++)
         {
             var c = _text.Span[i];
-            inComment = (inComment || c == '#') && c is not ('\n' or '\r');
+            inComment = (inComment || c == '#') && c != '\n';
             if (inComment || c is ' ' or '\t' or '\n' or '\r' || (isKey && c == '?'))
             {
                 continue;

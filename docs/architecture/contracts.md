@@ -23,7 +23,7 @@ Plans and change sets are written by hand or by Claude, so they may be YAML. The
 | every other plain scalar as a string: `no`, `on`, `0o7`, `1.5`, `2026-12-30` | anchors, aliases, tags |
 | depth 8, 2000 nodes, 4096 characters per scalar | anything beyond |
 
-The characters in the second row are refused because a reviewer could see other lines than the program, so that a step could hide. In a quoted text, an escape such as `"\u202E"` is accepted, because the reviewer sees the escape. Only the escape for NUL is refused.
+The characters in the second row are refused because a reviewer could see other lines than the program, so that a step could hide. In a quoted text, an escape such as `"\u202E"` is accepted, because the reviewer sees the escape. Only the escape for NUL is refused. All text of the file that is not a comment is a part of the plan, or the plan is refused.
 
 An error names the line and column.
 
@@ -57,7 +57,7 @@ A refused document gives one error with one of these codes. The code stays the s
 | `plan.length` | a text has too few or too many characters, or a list has too few or too many items |
 | `plan.pattern` | a text does not match the pattern of its field |
 
-Line and column start at 1. A character is a Unicode code point. The position is the start of the value that is wrong. For an unknown, duplicate or invalid key it is the start of the key. For a missing field it is the start of the mapping that needs it. If the file is too large or empty, it is line 1, column 1.
+Line and column start at 1. A character is a Unicode code point. The position is the start of the value that is wrong. For an unknown, duplicate or invalid key it is the start of the key. For a missing field it is the start of the mapping that needs it. For `plan.syntax` it is the place where the parser stops. This can be inside a value or after the mistake. If the file is too large or empty, it is line 1, column 1.
 
 If a document has several errors, the program reports only one. It looks at the size first, then at the characters, then at the YAML profile, and then at the contract. In each of these steps it reports the first error in the file. The contract has two exceptions: a wrong version comes before all other errors, and a missing field comes after the errors in the fields of the same mapping.
 
