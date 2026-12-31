@@ -78,6 +78,23 @@ For `--version`, `--help` and an unknown command, the script also fails on a sys
 
 The files are exact bytes. `.gitattributes` and `.editorconfig` keep git and editors from changing them. If you add a case for wrong bytes, write it with `printf` and not with an editor. The unit tests fail if a file has no line in the table.
 
+## Schemas
+
+A test writes the schema of the plan from the contract types in `src/LocalAgent/Documents` and compares it with [`schemas/diagnostic-plan.v1.schema.json`](../schemas/diagnostic-plan.v1.schema.json), byte for byte. If they differ, the test fails and shows the lines.
+
+After a change of a contract type, run this command and read the difference:
+
+```bash
+UPDATE_SCHEMAS=1 dotnet test -c Release
+git diff schemas/
+```
+
+The command builds the code first. With `--no-build`, the test uses the types of the last build. If the environment has `CI=true`, `UPDATE_SCHEMAS` has no effect, so CI cannot rewrite a file and pass.
+
+The writer is `tests/LocalAgent.Tests/SchemaWriter.cs`. It is part of the tests, because the program does not use a schema at run time. It stops with an error at a type or an attribute that it does not know. If you add a rule attribute, teach it to the writer and add it to a sample type in `SchemaRuleTests.cs`.
+
+A schema does not say everything that the program checks. The [YAML profile](architecture/contracts.md#yaml-profile) is about the bytes and the YAML of a file, and a schema does not see them. So another tool that reads a YAML file with its own rules can give another verdict than the program. For example, it can read `True` as a boolean, but the program reads a string.
+
 ## CI
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs for each pull request to `main` and for each push to `main`. It has a read-only token and no secrets. Each action is pinned by a full commit SHA.

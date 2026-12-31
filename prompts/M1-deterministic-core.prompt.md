@@ -18,7 +18,7 @@ In: `validate`, `diagnose`, `report show`, `report verify`, `collectors list`, `
 
 - Module `Documents`: YAML events to `JsonNode` with the profile of `contracts.md`, then source-generated records. One error type with a stable code, message, line and column.
 - Limits and patterns as attributes on the contract types, checked by one small validator.
-- A test compares `schemas/diagnostic-plan.v1.schema.json` with the types, and `UPDATE_SCHEMAS=1` rewrites it. Remove `null` from optional members in the transform. The hand-written file in the repository is the target.
+- A test compares `schemas/diagnostic-plan.v1.schema.json` with the types, and `UPDATE_SCHEMAS=1` rewrites it. Remove `null` from optional members in the transform. The hand-written file in the repository is the target. Done: the schema of the plan is now [output of the types](../docs/development.md#schemas), with the same bytes as the hand-written file.
 - `validate` only parses and checks for now.
 
 Tests: each row of this table is a file and an expected code, run against the JIT build and the published binary.
