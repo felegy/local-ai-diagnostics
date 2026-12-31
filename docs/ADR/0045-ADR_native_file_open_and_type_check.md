@@ -1,6 +1,6 @@
 # ADR-0045: Native File Open and Type Check
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-31
 - **Decision owners:** Project maintainers
 - **Related:** refines ADR-0001, ADR-0023, ADR-0039
