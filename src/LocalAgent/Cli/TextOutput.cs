@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 
 namespace LocalAgent.Cli;
@@ -14,15 +13,12 @@ internal static class TextOutput
 
     /// <summary>
     /// The writer for a standard descriptor. Call it for all descriptors before the first stream is opened: an open stream holds
-    /// a copy of its descriptor, and the copy takes the lowest free number. After "&gt;&amp;-" that is stdout, so without this
-    /// look the output would go to stderr and count as written.
+    /// a copy of its descriptor, and the copy takes the lowest free number. After "&gt;&amp;-" that is stdout, so a later look
+    /// could take the copy of stderr for stdout, and the output would go to stderr and count as written.
     /// </summary>
-    public static Func<TextWriter> ForDescriptor(int descriptor, Func<Stream> open, string descriptors = "/proc/self/fd/")
+    public static Func<TextWriter> ForDescriptor(int descriptor, Func<Stream> open)
     {
-        // The check must not open anything, or the runtime takes the free descriptor before the look at it. So the path is a plain
-        // concatenation: string.Create and interpolation made the runtime open /dev/urandom first. strace shows the order.
-        // A descriptor that cannot be seen counts as closed, also when /proc is missing. There is no fallback.
-        var visible = File.Exists(descriptors + descriptor.ToString(CultureInfo.InvariantCulture));
-        return () => visible ? Over(open()) : new ClosedWriter();
+        var isOpen = StandardDescriptors.IsOpen(descriptor);
+        return () => isOpen ? Over(open()) : new ClosedWriter();
     }
 }

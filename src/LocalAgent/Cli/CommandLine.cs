@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace LocalAgent.Cli;
 
 internal static class CommandLine
@@ -45,8 +47,10 @@ internal static class CommandLine
         }
     }
 
-    // .NET reports a full disk as IOException, and a closed descriptor as UnauthorizedAccessException.
-    private static bool IsStreamFailure(Exception e) => e is IOException or UnauthorizedAccessException;
+    // .NET reports a full disk as IOException, and a closed descriptor as UnauthorizedAccessException. At the first write, the
+    // runtime sets up the console. If no descriptor is free for that, it throws Win32Exception. ExternalException is its base
+    // class. It is here instead, because Win32Exception needs one more assembly, and no code of ours throws either of them.
+    private static bool IsStreamFailure(Exception e) => e is IOException or UnauthorizedAccessException or ExternalException;
 
     // A message that cannot be written is lost. It must not change the exit code.
     private static void Tell(TextWriter error, Action<TextWriter> message)

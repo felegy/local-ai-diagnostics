@@ -39,7 +39,7 @@ Out of scope: malware that already runs as the user. It can read the same source
 | T14 | The root helper is abused | Tiny, separate binary. Treats the user's session directory as hostile. No plan, no model, no network | symlink, ownership and race tests in a VM | M7 |
 | T15 | No usable baseline although the snapshot command succeeded | Check of existence, read-only flag and parent. Label unique to the change | snapshot script that does nothing and exits 0 | M6, M7 |
 | T16 | A rollback erases the record of the change | records on `@log` | rollback test in a VM | M7 |
-| T17 | Compromised package, SDK, llama.cpp or model | exact versions, lock files, content hashes, a reviewed commit, own quantization, no downloads at run time | Locked restore in CI. Run without network | M1, M4 |
+| T17 | Compromised package, SDK, llama.cpp or model | exact versions, lock files, content hashes, a reviewed commit, own quantization, no downloads at run time | Locked restore in CI, and `eng/check-locks.sh` after a new restore and after the publish. Run without network | M1, M4 |
 
 ## Sandbox profiles
 

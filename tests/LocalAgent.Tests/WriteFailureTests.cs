@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text;
 using LocalAgent.Cli;
 
@@ -68,6 +69,20 @@ public class WriteFailureTests
 
         Assert.Equal(2, Run(() => output, () => new FailingWriter(Failure(false)), args));
         Assert.Equal(2, Run(() => output, () => throw Failure(true), args));
+    }
+
+    [Fact]
+    public void Too_few_free_descriptors_are_a_failed_write_and_not_a_bug()
+    {
+        // What the console code of the runtime throws at the first write when it cannot copy a descriptor (EMFILE).
+        var failure = new Win32Exception(24);
+        using var output = Text();
+        using var error = Text();
+
+        Assert.Equal(1, Run(() => new FailingWriter(failure), () => error, "--version"));
+        Assert.Equal(CannotWrite, error.ToString());
+        Assert.Equal(1, Run(() => new FailingWriter(failure), () => new FailingWriter(failure), "--version"));
+        Assert.Equal(2, Run(() => output, () => new FailingWriter(failure), "--nope"));
     }
 
     [Fact]

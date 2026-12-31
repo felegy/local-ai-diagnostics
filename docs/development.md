@@ -7,7 +7,9 @@ How to build and test `local-agent`. All commands run in the root of the reposit
 The build runs on Linux x64.
 
 - `git`, `curl`, `tar` and `sha512sum`
+- `jq` for [`eng/dependencies.sh`](../eng/dependencies.sh)
 - `clang`, `zlib1g-dev` and `libicu-dev` from the distribution. An administrator installs them with `sudo apt install clang zlib1g-dev libicu-dev`.
+- `strace`, `bwrap` (Bubblewrap), `readelf` and `shellcheck` for the [integration test](#integration-test)
 - the .NET SDK, see [SDK version](#sdk-version)
 
 Native AOT needs a compiler and a linker. The project uses `/usr/bin/clang` and `/usr/bin/objcopy` by full path. So the binary links against the glibc of the system, also when `PATH` has another toolchain first, for example from Homebrew.
@@ -49,6 +51,74 @@ The publish makes the Native AOT binary `out/local-agent`, and its debug symbols
 
 `--version` shows the version and the commit of the build. A build without git data shows `+unknown`.
 
+## Integration test
+
+`tests/integration.sh` tests the published binary. It is level L2 of the [test levels](roadmap.md#test-levels).
+
+```bash
+bash tests/integration.sh out/local-agent
+shellcheck -S style tests/*.sh
+```
+
+A second argument is optional. It is the commit that `--version` must name, as 40 or 64 hex digits.
+
+The script does not build anything, so it can test a downloaded binary. The file must be executable. The script reads two files of the repository: the expected help text in `tests/LocalAgent.Tests/fixtures/help.txt` and the glibc version of the target in [host facts](host-facts.md). The binary must not need a newer glibc.
+
+The script prints one `PASS` or `FAIL` line for each check. It also prints the hash, the size, the run time and the peak memory of the binary. The numbers have no limit yet. The exit code is 0 if all checks passed, 1 if a check failed, and 2 if the test cannot run, for example because a tool is missing.
+
+Some checks need an empty `/proc`, an empty `/dev` or an unreadable root directory, so they run the binary in a `bwrap` sandbox. If `bwrap` cannot create the sandbox, they fail with `NO SANDBOX`. That line says nothing about the program. A system can block unprivileged user namespaces, for example through AppArmor.
+
+The script holds a list of the files that the program may open. If the program opens another path, a check fails. Add a path only with its reason, and never with a wildcard. The root directory `/` is not in the list, because the program opens it only if a standard stream is closed. A separate check covers that case. It also fails if the program opens a file before it looks at the descriptors of the closed streams.
+
+For `--version`, `--help` and an unknown command, the script also fails on a system call that changes the file system without an open, for example `mkdir`, `unlink`, `rename` or `chmod`. It does not cover a write through a file that was already open, such as stdout, a change through a memory mapping, a change through `ioctl` (for example file attributes), or what the other commands and runs do.
+
+## CI
+
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs for each pull request to `main` and for each push to `main`. It has a read-only token and no secrets. Each action is pinned by a full commit SHA.
+
+The job `build` runs on Ubuntu 24.04. The binary needs the glibc of the system that builds it, or a newer one, and Ubuntu 24.04 has an older glibc than the target. The job does these steps:
+
+1. Run `shellcheck` on the scripts.
+2. Install the SDK version of `global.json` from the official archive, and check its hash.
+3. Restore in locked mode into an empty package folder. Then write the lock files again from the project files, and run [`eng/check-locks.sh`](../eng/check-locks.sh).
+4. Build and test.
+5. Publish for `linux-x64`, and run `eng/check-locks.sh` again.
+6. Store the artifact.
+
+`eng/check-locks.sh` fails if a project has no committed `packages.lock.json`, or if NuGet does not use that file. NuGet uses another file if `NuGetLockFilePath` is set or if a `packages.<project name>.lock.json` exists. The script also fails if a lock file is changed, deleted or new compared with git. It reads what the last restore used, so restore first.
+
+If a unit test fails, the job still publishes and stores the binary, so that the integration test can run. The run fails in any case.
+
+For a pull request, CI builds the head commit of the branch, not the merge commit that GitHub makes. So `--version` names a commit that you can fetch. The merge result is built when it arrives on `main`.
+
+The job `integration` builds nothing. It downloads the artifact, compares the hash of the binary with the hash that `build` reported, and runs the [integration test](#integration-test). Ubuntu 24.04 does not let `bwrap` create a user namespace. So the job loads the AppArmor profile `bwrap-userns-restrict` from the package `apparmor-profiles`, which allows this for `/usr/bin/bwrap` only. A green run says nothing about [level L3](roadmap.md#test-levels), because the runner is not the target.
+
+CI does not run `actionlint`. After a change of the workflow, run it yourself.
+
+### The artifact
+
+The artifact `local-agent-linux-x64` is on the page of the workflow run, for 30 days. Use it only from a green run. The job also stores it after a failed unit test.
+
+| File | Holds |
+|---|---|
+| `local-agent` | the binary |
+| `local-agent.sha256` | its SHA-256, in the format of `sha256sum` |
+| `local-agent.dbg` | the debug symbols of this binary. They are not for distribution |
+| `commit.txt` | the commit that was built |
+| `dependencies.txt` | name, version and content hash of each package in the lock file of the program and in `PackageDownloads.targets` |
+
+[`eng/dependencies.sh`](../eng/dependencies.sh) writes `dependencies.txt`. It needs `jq` and a restore of the program, because MSBuild reads the pins and runs the target that checks them. The list also has build tools. It does not name what the system toolchain links into the binary, for example the start code of glibc.
+
+To check a downloaded artifact:
+
+```bash
+gh run download <run id> -n local-agent-linux-x64 -D <folder>
+cd <folder>
+sha256sum -c local-agent.sha256
+```
+
+The same hash is in the log of the job `build` and in the first line of the integration test.
+
 ## Packages
 
 `nuget.config` allows nuget.org only. The versions are in [`Directory.Packages.props`](../Directory.Packages.props). The licenses are in [licences](licences.md). A new run-time package needs an ADR.
@@ -60,14 +130,14 @@ Two files pin the content of what a build downloads:
 | `packages.lock.json` of each project | the packages of the project and their dependencies | NuGet |
 | [`src/LocalAgent/PackageDownloads.targets`](../src/LocalAgent/PackageDownloads.targets) | what the SDK downloads for itself, for example the runtime that is linked into the binary and the native compiler | a target in that file, before compilation |
 
-If the environment has `CI=true`, a restore fails when a lock file does not match. Without it, a restore updates the lock file. A publish for `linux-x64` does not change a lock file, because the project names that target in `RuntimeIdentifiers`. Do not use `dotnet restore -r`.
+If the environment has `CI=true`, a restore fails when a lock file does not match. Without it, a restore updates the lock file. A locked restore does not see each change: it accepts a changed `resolved` version and takes it. So CI also writes the lock files again and runs `eng/check-locks.sh`. A publish for `linux-x64` does not change a lock file, because the project names that target in `RuntimeIdentifiers`. Do not use `dotnet restore -r`.
 
 To update a package, change the version in `Directory.Packages.props`. Run `dotnet restore`, read the difference in the lock files, and update [licences](licences.md).
 
 ## How to update the SDK
 
 1. Change the version in `global.json`.
-2. Change the version and the hash in [SDK version](#sdk-version), and install the new SDK.
+2. Change the version and the hash in [SDK version](#sdk-version), and install the new SDK. Change the hash in [the workflow](../.github/workflows/ci.yml) too.
 3. Restore into an empty package folder: `NUGET_PACKAGES=$(mktemp -d) dotnet restore`. The hash of each downloaded package is `contentHash` in `<folder>/<name>/<version>/.nupkg.metadata`. The folder names are in lowercase.
 4. Write the new versions and hashes into `PackageDownloads.targets`.
 5. The SDK archive brings the app host (`Microsoft.NETCore.App.Host.linux-x64`), so step 3 does not download it. To get its hash, restore a temporary project outside the repository that has only a `PackageDownload` item for it.
@@ -81,6 +151,10 @@ If a hash differs without a change of the version, stop and find out why.
 |---|---|
 | `src/LocalAgent/` | the program, one folder and namespace for each [module](architecture/overview.md#modules). Now only `Cli` |
 | `tests/LocalAgent.Tests/` | xUnit v3 tests on Microsoft.Testing.Platform, with `fixtures/` |
+| `tests/integration.sh` | the [integration test](#integration-test) of the published binary |
 | `LocalAgent.slnx` | both projects |
+| `.github/workflows/ci.yml` | [CI](#ci) |
+| `eng/check-locks.sh` | the check of the lock files |
+| `eng/dependencies.sh` | the dependency list of the binary |
 | `global.json`, `Directory.*.props`, `nuget.config` | the SDK version, build rules and packages |
 | `docs/`, `prompts/`, `schemas/`, `examples/`, `eng/` | see [the repository](architecture/overview.md#repository) |

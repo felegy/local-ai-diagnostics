@@ -5,15 +5,17 @@ description: Build and test LocalAI Diagnostics the way CI does, including the N
 
 # Run the checks
 
-The checks need the exact SDK of `global.json`, `clang`, `zlib1g-dev`, `jq`, `strace` and `shellcheck`. How to install the SDK and
+The checks need the exact SDK of `global.json`, `clang`, `zlib1g-dev`, `jq`, `strace`, `bwrap`, `readelf` and `shellcheck`. How to install the SDK and
 which variables to set: `docs/development.md`. The `Brewfile` installs a part of the tools and says where the others come from.
-`tests/integration.sh` comes with M0, slice 0.4. Until then, skip its line and `tests/*.sh`. From the repository root:
+From the repository root:
 
 ```bash
+dotnet restore --force-evaluate -p:RestoreLockedMode=false
+bash eng/check-locks.sh   # fails for a lock file that differs from git. After an intended change, commit it first
 dotnet build -c Release
 dotnet test -c Release --no-build
 dotnet publish src/LocalAgent -c Release -r linux-x64 -o out
-git diff --exit-code -- '**/packages.lock.json'
+bash eng/check-locks.sh
 bash tests/integration.sh out/local-agent
 shellcheck -S style eng/*.sh eng/git-hooks/* tests/*.sh
 ```

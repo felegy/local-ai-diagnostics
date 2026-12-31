@@ -83,4 +83,4 @@ ADR-0033 to ADR-0038 came after this review. They fit the design. The table show
 
 ## Next steps
 
-After the pull request of slice 0.3 is merged, start `/milestone M0 0.4` in Claude Code. Slices 0.1 (decisions) and 0.2 ([host facts](../host-facts.md)) are complete. Decision 3 can wait until M3.
+After the pull request of slice 0.4 is merged, the maintainer goes through the [acceptance criteria of M0](../../prompts/M0-baseline.prompt.md#acceptance). Then M1 starts with `/milestone M1` in Claude Code. Slices 0.1 (decisions), 0.2 ([host facts](../host-facts.md)) and 0.3 (build) are complete. Decision 3 can wait until M3.
