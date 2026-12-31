@@ -88,6 +88,29 @@ analysis:
 
 There is no field for the model, limits, sensitivity, redaction, output format or output path. The example in the brief has some of them and is refused.
 
+## Output of validate
+
+With `--json`, `validate` prints one object on one line. For an accepted plan it goes to stdout:
+
+```json
+{"plan":"hdmi-resolution","steps":[{"tool":"system.kernel","optional":false}],"tools_checked":false}
+```
+
+| Field | Holds |
+|---|---|
+| `plan` | `diagnostic.id` of the plan |
+| `steps[]` | `tool` and `optional` of each step, in the order of the plan |
+| `tools_checked` | if the tools were compared with the registry. It is `false` until slice 1.2 of M1 |
+
+For an error it goes to stderr, with the [codes of a refused document](#error-codes) or the [codes of a plan file](cli.md#exit-codes):
+
+```json
+{"error":{"code":"plan.duplicate_key","message":"…","line":7,"column":1}}
+{"error":{"code":"file.not_found","message":"…"}}
+```
+
+The text of the program is for a person, and it can change at any time. The object is for a program.
+
 ## Capability descriptor
 
 Compiled in, printed by `collectors show`. It is the only source for the registry, the documentation for Claude and the tests.

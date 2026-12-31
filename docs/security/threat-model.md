@@ -23,7 +23,7 @@ Out of scope: malware that already runs as the user. It can read the same source
 
 | # | Threat | Control | Proof | From |
 |---|---|---|---|---|
-| T1 | A plan asks for something harmful, by malice or by mistake | strict contract, registry, local policy, resolved plan shown before consent | Hostile corpus. Tests for valid but unauthorized plans | M1 |
+| T1 | A plan asks for something harmful, by malice or by mistake | strict contract, registry, local policy, resolved plan shown before consent | Hostile corpus, against the unit test build and the published binary (`tests/integration.sh`). Tests for valid but unauthorized plans come with the registry | M1 |
 | T2 | A parameter injects a command or an option | Argument lists, no shell. A parameter fills one whole argument. A leading `-` is refused | parameter tests per capability | M1, M3 |
 | T3 | Path traversal or symlinks | Ids checked as a whole string. The reader allows only declared paths. `--host-root` resolves inside its root. Store opened without following links | Traversal and symlink tests. Trace of opened files | M1 |
 | T4 | Hostile text in evidence (log line, network name, monitor name) attacks the report or the local model | Clean, cut, long fence. The model gets facts, not logs | log line that closes a fence or forges a heading | M1, M4 |
@@ -32,7 +32,7 @@ Out of scope: malware that already runs as the user. It can read the same source
 | T7 | A manipulated model file or a parser bug in llama.cpp | pinned hash, root-owned file, inference sandbox with a seccomp filter, no network | Changed hash. Socket and file access from inside | M4 |
 | T8 | Private data leaves with a report | sensitivity per capability, known values replaced first, patterns second, review gate, no upload code | Secret fixtures. Network trace stays empty | M2 |
 | T9 | The coding agent reads live evidence and so sends it to the cloud | fixture roots only, deny rules, no live runs by the agent | rule in `CLAUDE.md`, settings | M0 |
-| T10 | Resource exhaustion by a collector or the model | Time, output, memory, task and disk limits. No swap for limited processes. The model is the first victim when memory runs out | endless output, fork bomb and memory tests | M1, M3, M4 |
+| T10 | Resource exhaustion by a collector or the model | Time, output, memory, task and disk limits. No swap for limited processes. The model is the first victim when memory runs out | endless output, fork bomb and memory tests. For the plan file: a FIFO, devices, files above the limit and the peak memory of `validate` (`tests/integration.sh`) | M1, M3, M4 |
 | T11 | Escape from the sandbox, or a profile that is weaker than it looks | [invariants](#invariants), Bubblewrap checks, fail closed | negative tests on the target | M3 |
 | T12 | A host collector becomes the easy way around the sandbox | exception list below, consent by typing the id | registry test: every `host` entry is in the list | M3 |
 | T13 | A change does something other than what was reviewed | Declarative operations. Approval of a hash. The root-owned copy is hashed again before use | swapped file between review and use | M7 |

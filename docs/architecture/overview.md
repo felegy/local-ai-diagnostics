@@ -68,7 +68,7 @@ flowchart TD
   llm -.->|hypotheses| report
 ```
 
-- `validate` runs the first two steps and prints the resolved plan: what will run, what it reads, and how sensitive it is.
+- `validate` runs the first two steps and prints the resolved plan: what will run, what it reads, and how sensitive it is. Today it runs only the first step. The second one comes with slice 1.2 of M1.
 - Collectors run in plan order, one at a time. There is no dependency graph and no parallelism, because both cost determinism and save almost nothing.
 - Artifacts are never changed. Facts, findings and the report can be rebuilt from them, byte for byte.
 - A failed collector does not stop the session. It becomes an entry under "Not collected", and the outcome is `partial`.

@@ -10,7 +10,7 @@ The build runs on Linux x64.
 - `jq` for [`eng/dependencies.sh`](../eng/dependencies.sh)
 - `clang`, `zlib1g-dev` and `libicu-dev` from the distribution. An administrator installs them with `sudo apt install clang zlib1g-dev libicu-dev`.
 - `python3` with PyYAML and jsonschema for the [independent tools](#independent-tools). On Ubuntu these are the packages `python3-yaml` and `python3-jsonschema`.
-- `strace`, `bwrap` (Bubblewrap), `readelf` and `shellcheck` for the [integration test](#integration-test)
+- `strace`, `bwrap` (Bubblewrap), `readelf`, `python3` and `shellcheck` for the [integration test](#integration-test)
 - the .NET SDK, see [SDK version](#sdk-version)
 
 Native AOT needs a compiler and a linker. The project uses `/usr/bin/clang` and `/usr/bin/objcopy` by full path. So the binary links against the glibc of the system, also when `PATH` has another toolchain first, for example from Homebrew.
@@ -63,15 +63,17 @@ shellcheck -S style tests/*.sh
 
 A second argument is optional. It is the commit that `--version` must name, as 40 or 64 hex digits.
 
-The script does not build anything, so it can test a downloaded binary. The file must be executable. The script reads two files of the repository: the expected help text in `tests/LocalAgent.Tests/fixtures/help.txt` and the glibc version of the target in [host facts](host-facts.md). The binary must not need a newer glibc.
+The script does not build anything, so it can test a downloaded binary. The file must be executable. The script reads these files of the repository: the expected help text in `tests/LocalAgent.Tests/fixtures/help.txt`, the glibc version of the target in [host facts](host-facts.md), the example plan and the [corpus of plans](#corpus-of-plans). The binary must not need a newer glibc. Do not run the script as root, because root may read a file without the right to read it.
 
-The script prints one `PASS` or `FAIL` line for each check. It also prints the hash, the size, the run time and the peak memory of the binary. The numbers have no limit yet. The exit code is 0 if all checks passed, 1 if a check failed, and 2 if the test cannot run, for example because a tool is missing.
+The script prints one `PASS` or `FAIL` line for each check. It also prints the hash, the size, the run time and the peak memory of the binary. The peak memory must stay below the budget of 32 MiB. The other numbers have no limit yet.
+
+For `validate` the script runs the whole corpus, so the published binary must give the same verdicts as the unit tests. It gives the binary files that it must refuse, for example a FIFO and a device, and it looks with `strace` that the program never opens them. It swaps a file for a FIFO while `strace` holds back the open, and it injects `EINTR` into the two native calls ([ADR-0045](ADR/0045-ADR_native_file_open_and_type_check.md)). The socket for these checks comes from `python3`. The exit code is 0 if all checks passed, 1 if a check failed, and 2 if the test cannot run, for example because a tool is missing.
 
 Some checks need an empty `/proc`, an empty `/dev` or an unreadable root directory, so they run the binary in a `bwrap` sandbox. If `bwrap` cannot create the sandbox, they fail with `NO SANDBOX`. That line says nothing about the program. A system can block unprivileged user namespaces, for example through AppArmor.
 
 The script holds a list of the files that the program may open. If the program opens another path, a check fails. Add a path only with its reason, and never with a wildcard. The root directory `/` is not in the list, because the program opens it only if a standard stream is closed. A separate check covers that case. It also fails if the program opens a file before it looks at the descriptors of the closed streams.
 
-For `--version`, `--help` and an unknown command, the script also fails on a system call that changes the file system without an open, for example `mkdir`, `unlink`, `rename` or `chmod`. It does not cover a write through a file that was already open, such as stdout, a change through a memory mapping, a change through `ioctl` (for example file attributes), or what the other commands and runs do.
+For `--version`, `--help`, an unknown command and `validate`, the script also fails on a system call that changes the file system without an open, for example `mkdir`, `unlink`, `rename` or `chmod`. It does not cover a write through a file that was already open, such as stdout, a change through a memory mapping, a change through `ioctl` (for example file attributes), or what the other commands and runs do.
 
 ## Corpus of plans
 

@@ -6,7 +6,7 @@ The licenses of what the build uses. Each line is from the metadata of the packa
 
 | Package | Version | License | Part |
 |---|---|---|---|
-| YamlDotNet | 18.1.2 | MIT | the only run-time package. The code does not use it yet |
+| YamlDotNet | 18.1.2 | MIT | the only run-time package. The module `Documents` uses it |
 | Microsoft.NETCore.App.Runtime.NativeAOT.linux-x64 | 10.0.16 | MIT | the runtime and native libraries that are linked into the binary |
 | Microsoft.NETCore.App.Runtime.linux-x64 | 10.0.16 | MIT | the class library that is compiled into the binary |
 
