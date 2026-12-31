@@ -50,6 +50,7 @@ Where two ADRs overlap, the higher number is the more specific one and wins. The
 | [0042](0042-ADR_strict_typed_contracts_generated_schemas.md) Strict contracts, generated schemas | M1 | 0008, 0021, 0023 |
 | [0043](0043-ADR_distribution_bubblewrap_profile_invariants.md) Distribution Bubblewrap | M3 | 0004, 0025, 0026, 0028 |
 | [0044](0044-ADR_change_transaction_and_repair_helper.md) Change transaction and helper | M7 | 0002, 0012, 0013, 0018, 0029, 0033 |
+| [0045](0045-ADR_native_file_open_and_type_check.md) Native file open and type check | M1 | 0001, 0023, 0039 |
 
 0033 to 0038 were written after a look at Nkube, a private project of the maintainer. In their "Evidence" lines a number such as ADR-0003 is one of Nkube's, not one of this list.
 

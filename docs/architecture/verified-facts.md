@@ -66,6 +66,24 @@ Prototype with SDK 10.0.116 (runtime 10.0.16), if the row does not name another 
 | YamlDotNet 18.1.2 from the NuGet package publishes under Native AOT with SDK 10.0.405 (runtime 10.0.16) without IL warnings. A throwaway program that uses `YamlDotNet.Core.Parser` showed it on 2026-12-30, because `local-agent` does not use the package yet | ADR-0042, M1 |
 | With SDK 10.0.405, a restore into an empty package cache gave the pinned hashes (2026-12-30) | ADR-0019, ADR-0036 |
 
+### Native file calls
+
+Measured on 2026-12-31 with SDK 10.0.405 (runtime 10.0.16), glibc 2.39 and kernel 7.0. A throwaway copy of `local-agent` opened files through `LibraryImport`. Traces come from `strace`.
+
+| Fact | Affects |
+|---|---|
+| `File.OpenHandle` waits in the open of a FIFO, and no `FileOptions` value adds `O_NONBLOCK`. `File.GetUnixFileMode` with a handle drops the type, and `File.GetAttributes` says `Normal` for `/dev/zero` | ADR-0045 |
+| `LibraryImport` needs `AllowUnsafeBlocks` (error `SYSLIB1062`) and the assembly `System.Runtime.InteropServices`. It does not need `DisableRuntimeMarshalling` for a struct of the same assembly, and that attribute did not change the size | ADR-0045 |
+| `DllImport` with `ref byte` for the path and `out` for the struct needs no `AllowUnsafeBlocks` and gave no IL warning | ADR-0045 |
+| By default, Native AOT searches for `libc` at the first call, also in the directory of the program. A planted file with the name `libc` ran its code there, and with the import name `libc.so.6` a planted `libc.so.6` did too. With `DirectPInvoke` for `libc`, neither file was opened | ADR-0045, every later import |
+| `open` and `statx` with `DirectPInvoke` make the binary 32 bytes larger, and without it 20 800 bytes. The new symbols are `open@GLIBC_2.2.5` and `statx@GLIBC_2.28`. The binary already needs 2.34 | ADR-0045 |
+| The binary from Ubuntu 24.04 also ran in an Ubuntu 26.04 container with glibc 2.43 | ADR-0045 |
+| A string with a NUL character is cut there: the path `f\0x` opened `f` | ADR-0045 |
+| `open` with `O_NONBLOCK` returns at once for a FIFO. It gives `ENXIO` for a socket, and `EAGAIN` for a file with a write lease of another process | ADR-0045 |
+| `RandomAccess.Read` on the handle uses only `pread64` and takes no `flock`, but `File.OpenHandle` takes one. It also reads files in `/proc` and `/sys` | reader in M1 |
+| `openat2` with `RESOLVE_IN_ROOT` keeps absolute links and `..` inside the root, and it also opens a FIFO and tells nothing about the type. `RESOLVE_BENEATH` refuses such links instead (kernel 7.0, called from Python) | `--host-root` in M1 |
+| glibc has a function for `openat2` only [from 2.43 on](https://sourceware.org/git/?p=glibc.git;a=blob;f=NEWS;hb=refs/tags/glibc-2.43). The target has 2.43, but CI builds on 2.39, where the link with `DirectPInvoke` fails | `--host-root` in M1 |
+
 ## Kernel interfaces
 
 Read from the kernel sources of 2026-12-28.

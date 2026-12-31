@@ -2,7 +2,7 @@
 
 **Objective:** `local-agent diagnose --plan examples/hdmi-resolution.yaml` collects with three native collectors, stores the evidence, derives findings by rules, and writes a local report that can be rebuilt byte for byte.
 
-**Needs:** M0 · **ADRs:** 0001, 0002, 0003, 0005, 0008, 0009, 0010, 0016, 0018, 0020, 0021, 0022, 0023, 0033, 0034, 0035, 0037, 0039, 0040, 0041, 0042 · **Unlocks:** M2, M3, M6
+**Needs:** M0 · **ADRs:** 0001, 0002, 0003, 0005, 0008, 0009, 0010, 0016, 0018, 0020, 0021, 0022, 0023, 0033, 0034, 0035, 0037, 0039, 0040, 0041, 0042, 0045 · **Unlocks:** M2, M3, M6
 
 ## Read first
 
@@ -19,7 +19,7 @@ In: `validate`, `diagnose`, `report show`, `report verify`, `collectors list`, `
 - Module `Documents`: YAML events to `JsonNode` with the profile of `contracts.md`, then source-generated records. One error type with a stable code, message, line and column.
 - Limits and patterns as attributes on the contract types, checked by one small validator.
 - A test compares `schemas/diagnostic-plan.v1.schema.json` with the types, and `UPDATE_SCHEMAS=1` rewrites it. Remove `null` from optional members in the transform. The hand-written file in the repository is the target. Done: the schema of the plan is now [output of the types](../docs/development.md#schemas), with the same bytes as the hand-written file.
-- `validate` only parses and checks for now. Open. The command line parser takes options with a value and `--json`, and the exit code for an unreadable plan file is in `cli.md`. A decision is missing: .NET cannot open a FIFO without waiting, and it does not tell the type of an open file. So the command needs a native import or another rule.
+- `validate` only parses and checks for now. Open. The command line parser takes options with a value and `--json`, and the exit code for an unreadable plan file is in `cli.md`. The managed API of .NET cannot open a FIFO without waiting, and it does not tell the type of an open file. [ADR-0045](../docs/ADR/0045-ADR_native_file_open_and_type_check.md) proposes two native imports for this. The command waits until the maintainer accepts it.
 
 Tests: each row of this table is a file and an expected code, run against the JIT build and the published binary.
 
