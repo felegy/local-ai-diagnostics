@@ -129,6 +129,23 @@ public class WriteFailureTests
         Assert.Equal(2, Run(() => output, () => Over(OtherFailure(cancelled)), "--nope"));
     }
 
+    private sealed class FailingFlush(Exception failure) : MemoryStream
+    {
+        public override void Flush() => throw failure;
+    }
+
+    // The write succeeds here, and only the flush after it fails.
+    [Theory]
+    [MemberData(nameof(OtherFailures))]
+    public void A_failed_flush_of_the_output_stream_is_a_failed_write(bool cancelled)
+    {
+        using var error = Text();
+
+        var code = Run(() => TextOutput.Over(new FailingFlush(OtherFailure(cancelled))), () => error, "--version");
+
+        Assert.Equal((1, CannotWrite), (code, error.ToString()));
+    }
+
     // The same types from our own code are a bug, and the program says so.
     [Theory]
     [MemberData(nameof(OtherFailures))]
