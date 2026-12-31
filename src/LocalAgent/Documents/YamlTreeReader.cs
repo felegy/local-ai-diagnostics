@@ -505,9 +505,15 @@ internal sealed class YamlTreeReader
         }
 
         // Inside a flow collection the parser accepts these as the first character, but YAML reserves them.
-        if (scalar.Style == ScalarStyle.Plain && value is ['|' or '>' or '%', ..])
+        if (scalar.Style == ScalarStyle.Plain && value is ['|' or '>' or '%' or '@' or '`', ..])
         {
             throw new DocumentException(ErrorCodes.Syntax, "A text that starts with this character needs quotes.", offset);
+        }
+
+        // Other parsers read [a:] and [?] as a mapping with an empty value.
+        if (scalar.Style == ScalarStyle.Plain && _open.TryPeek(out var around) && !around.Block && (value == "?" || value.EndsWith(':')))
+        {
+            throw new DocumentException(ErrorCodes.Syntax, "A text that is a question mark or ends with a colon needs quotes here.", offset);
         }
 
         if (scalar.Style == ScalarStyle.DoubleQuoted)

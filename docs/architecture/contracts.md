@@ -37,7 +37,7 @@ A refused document gives one error with one of these codes. The code stays the s
 | `plan.encoding` | the file is not valid UTF-8, or it starts with a byte order mark |
 | `plan.character` | the file has a character that YAML does not allow, for example NUL or an escape character, a CR without LF, or one of the characters U+0085, U+2028, U+2029, U+202A to U+202E and U+2066 to U+2069. An escape for NUL is refused too |
 | `plan.empty` | the file has no document, for example only comments |
-| `plan.syntax` | the YAML is not well formed, for example because of a tab in the indentation of a block. |
+| `plan.syntax` | the YAML is not well formed, for example because of a tab in the indentation of a block. In flow style, a plain text that is `?` or ends with `:` is refused too, because other parsers read `[a:]` as a mapping |
 | `plan.multiple_documents` | a second document starts |
 | `plan.directive` | there is a line such as `%YAML` or `%TAG` before or after the document |
 | `plan.alias` | there is an anchor or an alias |

@@ -63,6 +63,14 @@ syntax-no-comma.json	plan.syntax	1	55
 syntax-no-comma-in-list.yaml	plan.syntax	7	23
 syntax-no-comma-after-list.yaml	plan.syntax	7	23
 syntax-reserved-character-in-flow.yaml	plan.syntax	7	19
+syntax-reserved-at-in-flow.yaml	plan.syntax	7	19
+syntax-reserved-backtick-in-flow.yaml	plan.syntax	7	18
+syntax-reserved-at-in-flow-key.yaml	plan.syntax	7	15
+syntax-flow-question-mark.yaml	plan.syntax	7	19
+syntax-flow-colon.yaml	plan.syntax	7	22
+syntax-flow-colon-at-the-end.yaml	plan.syntax	7	19
+syntax-flow-colon-at-the-end-of-value.yaml	plan.syntax	7	19
+syntax-flow-colon-as-key.yaml	plan.syntax	7	15
 syntax-surrogate-pair-wrong.yaml	plan.syntax	4	16
 syntax-surrogate-pair-wrong.json	plan.syntax	1	51
 syntax-surrogate-pair-wrong-after-right-one.json	plan.syntax	1	85
