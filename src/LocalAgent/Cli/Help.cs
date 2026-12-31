@@ -22,18 +22,36 @@ internal static class Help
 
         output.WriteLine();
         output.WriteLine("Options:");
-        var global = table.Options.Select(o => new CommandOption(o.Name, o.Help));
+        // A loop, not Select: the LINQ form made the Native AOT binary about 285 KB larger.
+        var options = new List<CommandOption>();
+        foreach (var option in table.Options)
+        {
+            options.Add(new CommandOption(option.Name, option.Help));
+        }
+
         // Without a command there is nothing that the options of every command could change.
-        WriteOptions(output, "  ", [.. global, .. table.Commands.Count > 0 ? table.EveryCommand : []]);
+        if (table.Commands.Count > 0)
+        {
+            options.AddRange(table.EveryCommand);
+        }
+
+        WriteOptions(output, "  ", options);
     }
 
     private static void WriteOptions(TextWriter output, string indent, IReadOnlyList<CommandOption> options)
     {
-        var shown = options.Select(o => (Usage: o.ValueName is null ? o.Name : $"{o.Name} {o.ValueName}", o.Help)).ToList();
-        var width = shown.Count > 0 ? shown.Max(o => o.Usage.Length) : 0;
-        foreach (var (usage, help) in shown)
+        var width = 0;
+        foreach (var option in options)
         {
-            output.WriteLine($"{indent}{usage.PadRight(width)}  {help}");
+            width = Math.Max(width, Usage(option).Length);
+        }
+
+        foreach (var option in options)
+        {
+            output.WriteLine($"{indent}{Usage(option).PadRight(width)}  {option.Help}");
         }
     }
+
+    private static string Usage(CommandOption option) =>
+        option.ValueName is null ? option.Name : $"{option.Name} {option.ValueName}";
 }
