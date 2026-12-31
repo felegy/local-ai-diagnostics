@@ -7,6 +7,7 @@ var openOutput = TextOutput.ForDescriptor(1, Console.OpenStandardOutput);
 var openError = TextOutput.ForDescriptor(2, Console.OpenStandardError);
 var held = StandardDescriptors.HoldClosed([0, 1, 2]);
 
+_ = System.Text.Json.JsonSerializer.Serialize(args);
 var code = CommandLine.Run(CommandTable.Product, args, openOutput, openError);
 GC.KeepAlive(held);
 return code;
