@@ -14,6 +14,9 @@ public class ArchitectureTests
         "System.Memory",
         "System.Runtime",
         "System.Text.Encoding.Extensions", // UTF8Encoding, for the output
+        "System.Text.Json",
+        "System.Text.RegularExpressions", // generated patterns
+        "YamlDotNet", // the only run-time package (ADR-0042)
     ];
 
     // This sees what the compiler put into local-agent.dll, however the code or the project file names it. It cannot see what

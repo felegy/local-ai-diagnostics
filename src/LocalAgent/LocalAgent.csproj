@@ -29,7 +29,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The only run-time package (ADR-0042). The code does not use it yet. -->
+    <!-- The only run-time package (ADR-0042). Only the module Documents uses it. -->
     <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
