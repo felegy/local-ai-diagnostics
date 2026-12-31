@@ -31,6 +31,7 @@ internal sealed record CommandTable(IReadOnlyList<Command> Commands, IReadOnlyLi
             }),
             new("--version", "Show the version and the commit.", (_, output) =>
             {
+                new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp).Dispose();
                 output.WriteLine("local-agent " + BuildInfo.Version);
                 return ExitCodes.Done;
             }),
