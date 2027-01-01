@@ -1,6 +1,6 @@
 # Collaboration between the architect and the implementation lead
 
-**Status:** Proposed. The maintainer must approve this workflow before it becomes active.
+**Status:** Active (trial). The maintainer approved revision `5e44134` for a trial, see [First use](#first-use).
 
 ## Scope
 
