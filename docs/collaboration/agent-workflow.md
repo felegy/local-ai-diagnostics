@@ -10,10 +10,12 @@ The repository is the shared record. Neither agent needs the other's chat histor
 
 ## Roles and authority
 
+The maintainer is Gabor FELEGYHAZI, GitHub user `felegy`. Only a person can be the maintainer, never an agent. The maintainer is also the operator who runs the L3 and L4 checks. The two roles stay different: the maintainer decides, and the operator runs checks on a real system. Only ChatGPT and Claude Code have a role in this project. No other agent, for example a local Codex or Copilot, has a role.
+
 | Role | Does | Does not |
 |---|---|---|
 | Maintainer | Sets goals and priority; resolves disagreements; accepts ADRs, plans and model choices; authorizes publication; decides and performs the final merge | Delegate approval by silence |
-| ChatGPT (architect) | Researches, compares options with the current design, writes design proposals, answers validation questions | Implement product code in this role, accept ADRs, start Claude Code or merge |
+| ChatGPT (architect) | Works as an outside expert. Plans larger steps with the maintainer and prepares the next milestones. Researches, compares options with the current design, writes design proposals, answers validation questions | Implement product code in this role, accept ADRs, start Claude Code or merge |
 | Claude Code (implementation lead) | Validates proposals against the checked-out code and decisions, integrates approved briefs into the roadmap, leads approved slices through the existing skills | Treat a draft as permission to implement, weaken gates or approve its own work |
 | ChatGPT (independent reviewer) | Reviews the exact implementation diff and evidence against the accepted brief and ADRs; reports findings | Fix implementation code in the review, replace local security checks, approve a merge on behalf of the maintainer |
 | Claude Code subagents | Execute assigned tasks with one owner, approved scope and model; report checks and uncertainty | Push, accept ADRs, merge, or extend the scope |
