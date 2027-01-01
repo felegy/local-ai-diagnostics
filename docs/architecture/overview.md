@@ -13,7 +13,7 @@ Contents: [who decides what](#who-decides-what) · [trust boundaries](#trust-bou
 | Claude in the cloud | nothing on the host | the text the operator exported | a plan or change set that the operator carries in |
 | Operator | consent, sharing, every change | everything | the only one who moves data out or changes the host |
 
-Claude Code counts as cloud. An agent that develops this project must not run it against the live host or read the session store, because its context leaves the machine. It works with fixture roots. See [CLAUDE.md](../../CLAUDE.md).
+ChatGPT and Claude Code count as cloud. An agent that develops this project must not run it against the live host or read the session store, because its context leaves the machine. It works with fixture roots. See [CLAUDE.md](../../CLAUDE.md).
 
 ## Trust boundaries
 
