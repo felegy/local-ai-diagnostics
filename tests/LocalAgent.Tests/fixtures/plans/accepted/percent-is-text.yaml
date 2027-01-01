@@ -1,0 +1,12 @@
+version: 1
+diagnostic:
+  id: a
+  description: |
+    b
+    %c
+  # %d
+collect:
+  - tool: system.kernel
+analysis:
+  questions: [ 100 %, "%", a%b ]
+# %e

@@ -1,0 +1,19 @@
+# Differences between this program and the tools of tests/oracles.py that we want. Check, file and reason, with tabs.
+yaml	escapes.json	PyYAML reads the two escapes of a surrogate pair as two halves. This program makes one character of them, as JSON does.
+yaml	pretty-with-tabs.json	PyYAML refuses JSON that is indented with tabs.
+file	types.yaml	YAML 1.1 gives a plain << or = as a value a type of its own, and PyYAML cannot build it.
+file	version-fraction.yaml	For JSON Schema 1.0 is an integer. This program reads it as a string.
+file	version-fraction.json	For JSON Schema 1.0 is an integer. This program reads it as a string.
+file	version-plus.yaml	YAML 1.1 reads +1 as an integer. This program reads a string.
+file	version-hex.yaml	YAML 1.1 reads 0x1 as an integer. This program reads a string.
+file	version-leading-zero.yaml	YAML 1.1 reads 01 as an integer. This program reads a string.
+file	type-optional-yes.yaml	YAML 1.1 reads yes as a boolean. This program reads a string.
+file	type-optional-true-capital.yaml	YAML 1.1 reads True as a boolean. This program reads a string.
+file	type-optional-true-upper.yaml	YAML 1.1 reads TRUE as a boolean. This program reads a string.
+file	type-optional-on.yaml	YAML 1.1 reads on as a boolean. This program reads a string.
+tree	pattern-id-line-break.yaml	In Python $ also matches before a last line break. In a JSON Schema it is the end of the text.
+file	pattern-id-line-break.yaml	In Python $ also matches before a last line break. In a JSON Schema it is the end of the text.
+tree	pattern-id-line-break-block.yaml	In Python $ also matches before a last line break. In a JSON Schema it is the end of the text.
+file	pattern-id-line-break-block.yaml	In Python $ also matches before a last line break. In a JSON Schema it is the end of the text.
+tree	pattern-tool-line-break.yaml	In Python $ also matches before a last line break. In a JSON Schema it is the end of the text.
+file	pattern-tool-line-break.yaml	In Python $ also matches before a last line break. In a JSON Schema it is the end of the text.

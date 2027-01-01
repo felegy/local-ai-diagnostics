@@ -1,0 +1,8 @@
+version: 1
+collect:
+  - tool: system.kernel
+diagnostic:
+  id: a
+  description: |
+    b
+%hidden

@@ -1,0 +1,9 @@
+version: 1
+diagnostic:
+  id: a
+  description: b
+collect:
+  - tool: system.kernel
+analysis:
+  model: x
+  questions: [y]

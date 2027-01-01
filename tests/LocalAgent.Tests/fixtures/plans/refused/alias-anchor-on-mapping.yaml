@@ -1,0 +1,6 @@
+version: 1
+diagnostic: &x
+  id: a
+  description: b
+collect:
+  - tool: system.kernel

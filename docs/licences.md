@@ -6,7 +6,7 @@ The licenses of what the build uses. Each line is from the metadata of the packa
 
 | Package | Version | License | Part |
 |---|---|---|---|
-| YamlDotNet | 18.1.2 | MIT | the only run-time package. The code does not use it yet |
+| YamlDotNet | 18.1.2 | MIT | the only run-time package. The module `Documents` uses it |
 | Microsoft.NETCore.App.Runtime.NativeAOT.linux-x64 | 10.0.16 | MIT | the runtime and native libraries that are linked into the binary |
 | Microsoft.NETCore.App.Runtime.linux-x64 | 10.0.16 | MIT | the class library that is compiled into the binary |
 
@@ -28,6 +28,15 @@ The [workflow](../.github/workflows/ci.yml) uses these actions. The license is t
 | actions/checkout | 7.0.1 | MIT |
 | actions/upload-artifact | 7.0.2 | MIT |
 | actions/download-artifact | 8.0.2 | MIT |
+
+## CI tools
+
+CI installs these Ubuntu packages for [the comparison with independent tools](development.md#independent-tools). They are not in the binary.
+
+| Package | License |
+|---|---|
+| python3-yaml (PyYAML) | MIT |
+| python3-jsonschema | MIT |
 
 ## Tests only
 

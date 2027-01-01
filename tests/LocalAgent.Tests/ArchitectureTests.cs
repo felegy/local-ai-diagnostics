@@ -13,12 +13,16 @@ public class ArchitectureTests
         "System.Linq",
         "System.Memory",
         "System.Runtime",
+        "System.Runtime.InteropServices", // Marshal, for the imports of the module Host. NativeImportTests limits its use
         "System.Text.Encoding.Extensions", // UTF8Encoding, for the output
+        "System.Text.Json",
+        "System.Text.RegularExpressions", // generated patterns
+        "YamlDotNet", // the only run-time package (ADR-0042)
     ];
 
     // This sees what the compiler put into local-agent.dll, however the code or the project file names it. It cannot see what
-    // one of the allowed assemblies can do by itself (System.Runtime reads files and environment variables), a native function
-    // that the program imports, or what a package does inside.
+    // one of the allowed assemblies can do by itself (System.Runtime reads files and environment variables) or what a package
+    // does inside. NativeImportTests looks at the native functions.
     [Fact]
     public void The_program_references_only_allowed_assemblies()
     {

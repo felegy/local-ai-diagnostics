@@ -1,0 +1,14 @@
+version: 1
+diagnostic:
+  id: a
+  description: b
+collect:
+  - tool: a.b
+  - tool: a.b
+  - tool: a.b
+  - tool: a.b
+  - tool: a.b
+  - tool: a.b
+  - tool: a.b
+  - tool: a.b
+  - tool: a.b

@@ -1,0 +1,1 @@
+{"version":1,"diagnostic":{"id":"a","description":"b\u0000"},"collect":[{"tool":"system.kernel"}]}

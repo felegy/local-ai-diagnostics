@@ -1,0 +1,6 @@
+version: 1
+diagnostic:
+  id: a
+  description: "\uD800\u0041"
+collect:
+  - tool: system.kernel

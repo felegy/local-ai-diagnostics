@@ -1,7 +1,12 @@
 LocalAI Diagnostics
 
-Usage: local-agent OPTION
+Usage: local-agent COMMAND [OPTION...]
+
+Commands:
+  validate  Parse and check a plan. It collects nothing.
+    --plan FILE  The plan file.
 
 Options:
   --help     Show this help.
   --version  Show the version and the commit.
+  --json     Print one JSON object instead of text. For every command.

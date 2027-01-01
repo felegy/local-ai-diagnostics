@@ -68,7 +68,7 @@ flowchart TD
   llm -.->|hypotheses| report
 ```
 
-- `validate` runs the first two steps and prints the resolved plan: what will run, what it reads, and how sensitive it is.
+- `validate` runs the first two steps and prints the resolved plan: what will run, what it reads, and how sensitive it is. Today it runs only the first step. The second one comes with slice 1.2 of M1.
 - Collectors run in plan order, one at a time. There is no dependency graph and no parallelism, because both cost determinism and save almost nothing.
 - Artifacts are never changed. Facts, findings and the report can be rebuilt from them, byte for byte.
 - A failed collector does not stop the session. It becomes an entry under "Not collected", and the outcome is `partial`.
@@ -101,7 +101,7 @@ SysMon (ADR-0027) can become a `host` capability through `sysmon-mcp --check`, w
 
 One executable does everything that runs without privileges ([ADR-0033](../ADR/0033-ADR_single_binary_multiple_roles.md)). It has one role today, the command line. If there is ever an adapter role, it gets a fixed entry point and its own list of capabilities. No role grants a right. The model and the repair helper are separate processes, as ADR-0033 asks, and separate programs ([ADR-0044](../ADR/0044-ADR_change_transaction_and_repair_helper.md)).
 
-There is one project, with one namespace per module. No test enforces the last column yet. Two tests enforce less than that. One refuses a .NET assembly reference that is not on a short list, so the use of `System.Net.Sockets` or `System.Diagnostics.Process` fails the tests. The other searches the sources for the texts `System.Net` and `System.Reflection`. It does not find reflection that needs neither text, for example `typeof(T).GetMethods()`. Neither test sees a boundary between two modules.
+There is one project, with one namespace per module. No test enforces the last column yet. Some tests enforce less than that. One refuses a .NET assembly reference that is not on a short list, so the use of `System.Net.Sockets` or `System.Diagnostics.Process` fails the tests. Another one searches the sources for the texts `System.Net` and `System.Reflection`. It does not find reflection that needs neither text, for example `typeof(T).GetMethods()`. A third group of tests, `NativeImportTests`, reads the compiled program. It refuses a native import that is not in its list or not in `Host`, other ways into native code or raw memory, `AllowUnsafeBlocks`, and native libraries in the build files. A new import needs an ADR that amends [ADR-0045](../ADR/0045-ADR_native_file_open_and_type_check.md). None of these tests sees any other boundary between two modules.
 
 | Module | Does | From | Must not |
 |---|---|---|---|
@@ -109,7 +109,7 @@ There is one project, with one namespace per module. No test enforces the last c
 | `Documents` | strict YAML and JSON, contract types, limits | M1 | touch the file system |
 | `Policy` | registry lookup, limits, sensitivity, resolved plan | M1 | read anything from a plan as permission |
 | `Capabilities` | descriptors, native collectors, parsers | M1 | read a path that is not declared |
-| `Host` | root-prefixed reader. From M3 the only place that starts processes | M1 | use a shell, `PATH` or the inherited environment |
+| `Host` | bounded reader for regular files, with the only native imports ([ADR-0045](../ADR/0045-ADR_native_file_open_and_type_check.md)), and the root-prefixed reader. From M3 the only place that starts processes | M1 | use a shell, `PATH` or the inherited environment, or depend on another module |
 | `Evidence` | session directory, states, hashes | M1 | change an artifact |
 | `Findings` | rules over facts | M1 | read files or the clock |
 | `Reports` | Markdown from stored data | M1 | read the clock or the live host |

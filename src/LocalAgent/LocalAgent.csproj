@@ -29,8 +29,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The only run-time package (ADR-0042). The code does not use it yet. -->
+    <!-- The only run-time package (ADR-0042). Only the module Documents uses it. -->
     <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Binds the imports of the module Host when the program starts (ADR-0045). Without it, the runtime searches for a file
+         with the name "libc" at the first call, also in the directory of the program, and runs its code. -->
+    <DirectPInvoke Include="libc" />
   </ItemGroup>
 
   <ItemGroup>

@@ -4,8 +4,10 @@
 #   tests/integration.sh BINARY [COMMIT]
 #
 # COMMIT is the commit that --version must name. CI passes it.
-# It needs this checkout for the expected help text and the documented glibc, but not a build of it.
-# It needs bash, coreutils, grep, sed, readelf, strace 5 or newer and bwrap, on Linux x86-64 with cgroup v2 and /dev/full.
+# It needs this checkout for the expected help text, the documented glibc, the example plan and the corpus of plans, but not
+# a build of it.
+# It needs bash, coreutils, grep, sed, readelf, strace 5.11 or newer, bwrap and python3 (to make a socket), on Linux x86-64 with
+# cgroup v2 and /dev/full. Do not run it as root: root may read a file without the right to read it.
 # Exit code 0: all checks passed. 1: a check failed. 2: the test cannot run.
 # The PASS/FAIL helpers and the glibc check are adapted from sysmon-mcp, see docs/licences.md.
 set -euo pipefail
@@ -19,10 +21,12 @@ cannot_run() { printf 'integration.sh: %s\n' "$1" >&2; exit 2; }
 if (($# == 2)) && [[ ! $2 =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
   cannot_run "COMMIT is not 40 or 64 lowercase hex digits: '$2'"
 fi
-for tool in bwrap cat cmp cp dirname env grep head mkdir mktemp readelf realpath rm sed sha256sum sleep sort stat strace tail timeout tr uname; do
+for tool in bwrap cat chmod cmp cp dirname env grep head ln mkdir mkfifo mktemp mv python3 readelf realpath rm sed sha256sum sleep sort \
+  stat strace tail timeout tr truncate uname; do
   command -v "$tool" >/dev/null || cannot_run "$tool is required"
 done
 [[ $(uname -m) == x86_64 ]] || cannot_run "only x86-64 is supported"
+((EUID != 0)) || cannot_run "do not run it as root"
 
 BIN=$(realpath -- "$1")
 COMMIT=${2:-}
@@ -34,6 +38,9 @@ FACTS=$ROOT/docs/host-facts.md
 [[ -f $FACTS ]] || cannot_run "host facts not found: $FACTS"
 DOCUMENTED=$(sed -nE 's/^\| glibc \| ([0-9]+\.[0-9]+)([^0-9].*)?\|$/\1/p' "$FACTS")
 [[ $DOCUMENTED =~ ^[0-9]+\.[0-9]+$ ]] || cannot_run "no single glibc version in $FACTS"
+PLANS=$ROOT/tests/LocalAgent.Tests/fixtures/plans
+EXAMPLE=$ROOT/examples/hdmi-resolution.yaml
+[[ -f $PLANS/refused.tsv && -d $PLANS/accepted && -f $EXAMPLE ]] || cannot_run "the corpus of plans or the example is missing"
 # Full paths, because the runs below have no PATH.
 STRACE=$(command -v strace)
 BWRAP=$(command -v bwrap)
@@ -111,7 +118,142 @@ refused "an unknown option" "$TMP/unknown-option" --frobnicate
 printf "local-agent: unexpected argument 'extra'. See 'local-agent --help'.\n" >"$TMP/extra-argument"
 refused "an extra argument" "$TMP/extra-argument" --version extra
 
-# --- 5. Streams -------------------------------------------------------------------------------------------------------
+printf "local-agent: missing option '--plan'. See 'local-agent --help'.\n" >"$TMP/no-plan"
+refused "validate without a plan" "$TMP/no-plan" validate
+refused "validate --json without a plan, with a text message" "$TMP/no-plan" validate --json
+printf "local-agent: missing value for option '--plan'. See 'local-agent --help'.\n" >"$TMP/no-value"
+refused "--plan without a value" "$TMP/no-value" validate --plan
+refused "--plan before another option" "$TMP/no-value" validate --plan --json
+printf "local-agent: option given twice '--plan'. See 'local-agent --help'.\n" >"$TMP/twice"
+refused "--plan twice" "$TMP/twice" validate --plan "$EXAMPLE" --plan "$EXAMPLE"
+refused "an unknown option of validate, also with --json" "$TMP/unknown-option" validate --json --plan "$EXAMPLE" --frobnicate
+
+# --- 5. validate -------------------------------------------------------------------------------------------------------
+# The names in the messages are relative, so that a long TMPDIR does not cut them.
+cd "$TMP"
+
+run validate --plan "$EXAMPLE"
+{
+  printf "Plan 'hdmi-resolution' is well formed.\nSteps:\n  1. system.kernel\n  2. graphics.drm_connectors\n  3. graphics.edid\n"
+  printf 'The tools were not compared with the registry. So this does not say that the plan can run.\n'
+} >"$TMP/example-text"
+expect "validate accepts the example plan" 0 "$TMP/example-text" "$TMP/empty"
+run validate --plan "$EXAMPLE" --json
+printf '{"plan":"hdmi-resolution","steps":[%s,%s,%s],"tools_checked":false}\n' \
+  '{"tool":"system.kernel","optional":false}' '{"tool":"graphics.drm_connectors","optional":false}' \
+  '{"tool":"graphics.edid","optional":false}' >"$TMP/example-json"
+expect "validate --json accepts the example plan" 0 "$TMP/example-json" "$TMP/empty"
+
+# The corpus. The unit tests run the same files against the JIT build, so this shows that both give the same verdicts.
+# one_line FILE PATTERN: the file is one line that matches.
+one_line() { [[ $(grep -c '' "$1") == 1 && $(<"$1") =~ $2 ]]; }
+step='\{"tool":"[a-z][a-z0-9]*\.[a-z][a-z0-9_]*","optional":(true|false)\}'
+reply="^\{\"plan\":\"[a-z0-9][a-z0-9-]*\",\"steps\":\[$step(,$step)*\],\"tools_checked\":false\}\$"
+why=()
+count=0
+for file in "$PLANS"/accepted/*; do
+  count=$((count + 1))
+  run validate --plan "$file" --json
+  [[ $RC == 0 && ! -s $TMP/err ]] && one_line "$TMP/out" "$reply" ||
+    why+=("${file##*/}: exit code $RC, stdout: '$(shown "$TMP/out")', stderr: '$(shown "$TMP/err")'")
+done
+name="all $count accepted plans of the corpus are accepted"
+if ((count > 0 && ${#why[@]} == 0)); then ok "$name"; else bad "$name" "${why[@]}"; fi
+
+why=()
+count=0
+while IFS=$'\t' read -r file code line column; do
+  [[ -n $file && $file != \#* ]] || continue
+  count=$((count + 1))
+  run validate --plan "$PLANS/refused/$file" --json
+  want="^\{\"error\":\{\"code\":\"${code//./\\.}\",\"message\":\"[^\"]+\",\"line\":$line,\"column\":$column\}\}\$"
+  [[ $RC == 3 && ! -s $TMP/out ]] && one_line "$TMP/err" "$want" ||
+    why+=("$file: want $code at $line:$column, got exit code $RC, stdout: '$(shown "$TMP/out")', stderr: '$(shown "$TMP/err")'")
+done <"$PLANS/refused.tsv"
+name="all $count refused plans of the corpus have their code, line and column"
+if ((count > 0 && ${#why[@]} == 0)); then ok "$name"; else bad "$name" "${why[@]}"; fi
+
+# A refused plan in text form.
+printf "local-agent: plan.duplicate_key at line 7, column 1: The key 'version' occurs twice.\n" >"$TMP/duplicate-text"
+run validate --plan "$PLANS/refused/duplicate-key.yaml"
+expect "a refused plan has its code, line and column in the text" 3 "$TMP/empty" "$TMP/duplicate-text"
+
+# file_case NAME PATH EXIT CODE MESSAGE [JSON_MESSAGE]: a file that gives an error without a place, in both forms. JSON
+# writes a quote and a plus as \u0027 and \u002B. JSON_MESSAGE is for a message with other characters that it escapes.
+file_case() {
+  local name=$1 path=$2 exit=$3 code=$4 message=$5 json=${6:-}
+  if [[ -z $json ]]; then
+    json=${message//\'/\\u0027}
+    json=${json//+/\\u002B}
+  fi
+  printf 'local-agent: %s: %s\n' "$code" "$message" >"$TMP/want"
+  run validate --plan "$path"
+  expect "$name" "$exit" "$TMP/empty" "$TMP/want"
+  printf '{"error":{"code":"%s","message":"%s"}}\n' "$code" "$json" >"$TMP/want"
+  run validate --plan "$path" --json
+  expect "$name, --json" "$exit" "$TMP/empty" "$TMP/want"
+}
+
+cp -- "$EXAMPLE" plan.yaml
+mkdir a-directory
+mkfifo a-fifo
+python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).bind("a-socket")'
+cp -- "$EXAMPLE" no-right
+chmod 000 no-right
+ln -s plan.yaml link-to-plan
+ln -s a-fifo link-to-fifo
+ln -s nothing dangling
+
+for path in nothing dangling; do
+  file_case "a missing file: $path" "$path" 2 file.not_found "The file '$path' does not exist."
+done
+for path in a-directory a-fifo a-socket link-to-fifo /dev/zero /dev/null /dev/urandom; do
+  file_case "not a regular file: $path" "$path" 2 file.not_regular "'$path' is not a regular file."
+done
+file_case "no right to read" no-right 2 file.unreadable "The file 'no-right' cannot be read. Permission is denied."
+file_case "an error during the read" /proc/self/mem 2 file.unreadable "The file '/proc/self/mem' cannot be read."
+unusable="cannot be used. It is empty, or it has a NUL character, the character U+FFFD or bytes that are not UTF-8. Rename the file."
+file_case "an empty path" '' 2 file.unreadable "The path '' $unusable"
+cp -- "$EXAMPLE" $'x\xff'
+# A backslash of the message is doubled in JSON.
+file_case "a name that is not UTF-8" $'x\xff' 2 file.unreadable "The path 'x\ufffd' $unusable" \
+  "The path \\u0027x\\\\ufffd\\u0027 ${unusable/+/\\u002B}"
+
+# A long path is cut in the middle, so that the name of the file stays.
+long=/nothing/$(printf 'd%.0s' {1..100})/hdmi-resolution.yaml
+file_case "a missing file with a long path" "$long" 2 file.not_found \
+  "The file '/nothing/$(printf 'd%.0s' {1..15})...$(printf 'd%.0s' {1..19})/hdmi-resolution.yaml' does not exist."
+
+# A line break, a terminal escape and a quote in a name. None of them reaches the output.
+hostile=$'a\nb\e[2J\''
+file_case "a missing file with a hostile name" "$hostile" 2 file.not_found "The file 'a\u000ab\u001b[2J\u0027' does not exist." \
+  'The file \u0027a\\u000ab\\u001b[2J\\u0027\u0027 does not exist.'
+cp -- "$EXAMPLE" "$hostile"
+run validate --plan "$hostile"
+expect "a file with a hostile name is read" 0 "$TMP/example-text" "$TMP/empty"
+run validate --plan link-to-plan
+expect "a link to a regular file is followed" 0 "$TMP/example-text" "$TMP/empty"
+
+# The limit of 65536 bytes. A file of 10 GiB without data on the disk stands for a file without end.
+for file in "$PLANS/accepted/size-64k.yaml" "$PLANS/refused/size-64k-plus-1.yaml"; do
+  [[ $(stat -c %s -- "$file") -ge 65536 ]] || bad "the files at the limit" "$file is too small"
+done
+run validate --plan "$PLANS/accepted/size-64k.yaml"
+if [[ $(stat -c %s -- "$PLANS/accepted/size-64k.yaml") == 65536 && $RC == 0 && ! -s $TMP/err ]]; then
+  ok "a file of 65536 bytes is accepted"
+else
+  bad "a file of 65536 bytes is accepted" "exit code $RC" "stderr: '$(shown "$TMP/err")'"
+fi
+printf 'local-agent: plan.too_large at line 1, column 1: The file is larger than 65536 bytes.\n' >"$TMP/too-large"
+[[ $(stat -c %s -- "$PLANS/refused/size-64k-plus-1.yaml") == 65537 ]] || bad "the file above the limit" "it has not 65537 bytes"
+run validate --plan "$PLANS/refused/size-64k-plus-1.yaml"
+expect "a file of 65537 bytes is refused" 3 "$TMP/empty" "$TMP/too-large"
+truncate -s 10G endless
+run validate --plan endless
+expect "a file of 10 GiB is refused" 3 "$TMP/empty" "$TMP/too-large"
+cd "$ROOT"
+
+# --- 6. Streams -------------------------------------------------------------------------------------------------------
 # A shell closes or redirects the streams as the last step before the program. timeout and env must not get them: the Rust
 # coreutils of Ubuntu 26.04 open /dev/null on a closed standard descriptor, and the program would then see it as open.
 # stream REDIRECTIONS ARGS...: runs the program with them.
@@ -142,6 +284,16 @@ for closed in '' '<&-' '>&-' '2>&-' '<&- >&-' '<&- 2>&-' '>&- 2>&-' '<&- >&- 2>&
   expect "closed: ${closed:-nothing}, wrong usage" 2 "$TMP/empty" "$usage"
 done
 
+# An error of validate keeps its code, also when its message cannot be written.
+stream '>&-' validate --plan "$EXAMPLE"
+expect "validate with stdout closed" 1 "$TMP/empty" "$TMP/cannot-write"
+for redirections in '2>&-' '>&- 2>&-' '2>/dev/full'; do
+  stream "$redirections" validate --plan "$PLANS/refused/duplicate-key.yaml"
+  expect "a refused plan with $redirections" 3 "$TMP/empty" "$TMP/empty"
+  stream "$redirections" validate --plan "$TMP/nothing"
+  expect "a missing plan with $redirections" 2 "$TMP/empty" "$TMP/empty"
+done
+
 if [[ -c /dev/full ]]; then
   stream '>/dev/full' --version
   expect "stdout on /dev/full" 1 "$TMP/empty" "$TMP/cannot-write"
@@ -151,6 +303,30 @@ fi
 
 stream '1</dev/null' --version
 expect "stdout open only for reading" 1 "$TMP/empty" "$TMP/cannot-write"
+
+# The runtime does not report every failed write as an IOException: EFBIG and ECANCELED give other exceptions. strace gives
+# these errors to each write to one file. -P limits it to that file, so that the runtime keeps its own writes.
+# write_error ERRNO FILE ARGS...
+write_error() {
+  local error=$1 file=$2
+  shift 2
+  reset_streams
+  "${CLEAN[@]}" "$STRACE" -f -qq -o /dev/null -P "$file" -e trace=write -e "inject=write:error=$error" "$BIN" "$@" \
+    </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
+}
+for error in EFBIG ECANCELED ENOSPC; do
+  write_error "$error" "$TMP/out" --version
+  expect "a write to stdout that fails with $error" 1 "$TMP/empty" "$TMP/cannot-write"
+  write_error "$error" "$TMP/err" frobnicate
+  expect "a write to stderr that fails with $error keeps the code" 2 "$TMP/empty" "$TMP/empty"
+done
+
+# A real case of EFBIG: a file size limit of 0 with SIGXFSZ ignored. stderr is a pipe, because the limit counts for files.
+reset_streams
+# shellcheck disable=SC2016 # the shell that runs the program expands this
+"${CLEAN[@]}" "$BASH" -c 'trap "" XFSZ; ulimit -f 0; exec "$0" --version' "$BIN" </dev/null 2>&1 >"$TMP/out" |
+  cat >"$TMP/err" || RC=$?
+expect "stdout on a file above the size limit" 1 "$TMP/empty" "$TMP/cannot-write"
 
 # Too few free descriptors. The runtime needs some for the first write, and without them the output or the message is lost. But
 # the program must still end with its own code, and it must not show an exception. How many the runtime needs can change, so the
@@ -219,7 +395,7 @@ sandboxed "unreadable root directory, stdin closed" '[ ! -r / ]' 0 "$TMP/version
 sandboxed "unreadable root directory, stdin and stdout closed: only the code" '[ ! -r / ]' \
   1 "$TMP/empty" "$TMP/empty" '<&- >&-' "${no_root[@]}"
 
-# --- 6. Network and files ---------------------------------------------------------------------------------------------
+# --- 7. Network and files ---------------------------------------------------------------------------------------------
 # io_uring can open sockets without a network system call, so its setup counts as one.
 NETWORK=execve,%network,io_uring_setup
 # The system calls that change the file system without an open. A "?" lets an older strace skip a name that it does not know.
@@ -264,9 +440,10 @@ traced_binary() {
   [[ $line == *") = 0" ]]
 }
 
-# Every path that the program may open. All of it is the dynamic loader, glibc and the .NET runtime, because the program
-# reads no file yet. Each entry is one whole path. A new one needs a reason here.
+# Every path that the program may open. All of it is the dynamic loader, glibc and the .NET runtime, and the plan file of
+# validate. Each entry is one whole path. A new one needs a reason here.
 allowed=(
+  "$TMP/plan.yaml"                    # validate: the file that the operator names with --plan
   /etc/ld.so.cache                    # loader: where the libraries are
   # Loader: the two libraries that the binary names. The cache of Ubuntu 24.04 names /lib, that of 26.04 /usr/lib.
   /lib/x86_64-linux-gnu/libc.so.6
@@ -364,6 +541,142 @@ traced() { # NAME CODE ARGS...
 traced "--version" 0 --version
 traced "--help" 0 --help
 traced "an unknown command" 2 frobnicate
+# $TMP/plan.yaml holds the example plan.
+traced "validate" 0 validate --plan "$TMP/plan.yaml"
+traced "validate --json" 0 validate --plan "$TMP/plan.yaml" --json
+cp -- "$PLANS/refused/duplicate-key.yaml" "$TMP/plan.yaml"
+traced "a refused plan" 3 validate --plan "$TMP/plan.yaml" --json
+cp -- "$EXAMPLE" "$TMP/plan.yaml"
+if grep -qxF "$TMP/plan.yaml" "$TMP/opened-all"; then
+  ok "the trace of opened files sees the plan file"
+else
+  bad "the trace of opened files sees the plan file"
+fi
+
+# What is not a regular file is never opened: the program asks for its type first (ADR-0045). The statx line shows that the
+# trace works.
+for path in "$TMP/a-directory" "$TMP/a-fifo" "$TMP/a-socket" /dev/zero /dev/null; do
+  trace execve,statx,open,openat,openat2 "$BIN" validate --plan "$path"
+  looked=$(grep -E '^[0-9]+ +statx\(' "$TMP/trace" | grep -cF "\"$path\"" || true)
+  opened=$(grep -E '^[0-9]+ +(open|openat|openat2)\(' "$TMP/trace" | grep -cF "\"$path\"" || true)
+  name="not opened: ${path#"$TMP/"}"
+  if [[ $RC == 2 && $looked == 1 && $opened == 0 ]]; then
+    ok "$name"
+  else
+    bad "$name" "exit code $RC, want 2" "statx calls: $looked, want 1" "opens: $opened, want 0"
+  fi
+done
+
+# A file that somebody swaps between the first look and the open. strace holds the open back, and the script puts a FIFO in
+# the place of the file in that time. The second look, at the open descriptor, must end the read. The script waits for the
+# line of the held call, not for a time. If the swap came after the open, the second look would show a regular file, and the
+# check would fail. So a slow machine cannot make it pass by mistake.
+# -P shows only calls on this path, also on its descriptor.
+swap_trace() { # DELAY_IN_MICROSECONDS
+  : >"$TMP/trace"
+  reset_streams
+  "${CLEAN[@]}" "$STRACE" -f -qq -e signal=none -o "$TMP/trace" -P "$TMP/swapped" -e trace=statx,openat,pread64 \
+    -e "inject=openat:delay_enter=$1" "$BIN" validate --plan "$TMP/swapped" </dev/null >"$TMP/out" 2>"$TMP/err" &
+}
+# The control: without a swap, the trace shows a read.
+cp -- "$EXAMPLE" "$TMP/swapped"
+swap_trace 0
+wait $! || RC=$?
+if [[ $RC == 0 ]] && grep -qE '^[0-9]+ +pread64\(' "$TMP/trace"; then
+  ok "the trace of the swap test sees a read"
+else
+  bad "the trace of the swap test sees a read" "exit code $RC" "trace: $(shown "$TMP/trace")" "stderr: $(shown "$TMP/err")"
+fi
+mkfifo "$TMP/fifo-for-the-swap"
+swap_trace 3000000
+pid=$!
+for ((i = 0; i < 1000; i++)); do
+  ! grep -qE '^[0-9]+ +openat\(' "$TMP/trace" || break
+  sleep 0.01
+done
+mv -T -- "$TMP/fifo-for-the-swap" "$TMP/swapped"
+wait "$pid" || RC=$?
+looks=$(grep -E '^[0-9]+ +statx\(' "$TMP/trace" | grep -oE 'S_IF[A-Z]+' | tr '\n' ' ' || true)
+printf "local-agent: file.not_regular: '%s' is not a regular file.\n" "$TMP/swapped" >"$TMP/want"
+# A long TMPDIR cuts the name in the message, so then only the code is compared.
+((${#TMP} + 8 <= 64)) || cp -- "$TMP/err" "$TMP/want"
+name="a file that is swapped before the open ends at the second look, without a read"
+if [[ $RC == 2 && $looks == 'S_IFREG S_IFIFO ' && ! -s $TMP/out ]] && cmp -s -- "$TMP/want" "$TMP/err" &&
+  grep -q '^local-agent: file.not_regular: ' "$TMP/err" && ! grep -qE '^[0-9]+ +pread64\(' "$TMP/trace"; then
+  ok "$name"
+else
+  bad "$name" "exit code $RC, want 2" "types: $looks" "stderr: $(shown "$TMP/err")" "trace: $(shown "$TMP/trace")"
+fi
+
+# EINTR, the answer to a call that a signal stopped. The program makes the call 9 times and then gives up. strace injects the
+# error. when=1..8 is the first 8 calls, and when=2..10 is every call of the second look.
+eintr() { # INJECTION EXIT OPENAT_CALLS STATX_CALLS
+  local opens looks name="EINTR: $1"
+  : >"$TMP/trace"
+  reset_streams
+  "${CLEAN[@]}" "$STRACE" -f -qq -e signal=none -o "$TMP/trace" -P "$TMP/plan.yaml" -e trace=openat,statx -e "inject=$1" \
+    "$BIN" validate --plan "$TMP/plan.yaml" </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
+  opens=$(grep -cE '^[0-9]+ +openat\(' "$TMP/trace" || true)
+  looks=$(grep -cE '^[0-9]+ +statx\(' "$TMP/trace" || true)
+  if [[ $RC == "$2" && $opens == "$3" && $looks == "$4" ]] &&
+    { [[ $2 == 0 ]] && cmp -s -- "$TMP/example-text" "$TMP/out" || grep -q '^local-agent: file\.unreadable: ' "$TMP/err"; }; then
+    ok "$name: exit code $2 after $3 openat and $4 statx calls"
+  else
+    bad "$name" "exit code $RC, want $2" "openat calls: $opens, want $3" "statx calls: $looks, want $4" "stderr: $(shown "$TMP/err")"
+  fi
+}
+eintr openat:error=EINTR 2 9 1
+eintr openat:error=EINTR:when=1..8 0 9 2
+eintr statx:error=EINTR 2 0 9
+eintr statx:error=EINTR:when=1..8 0 1 10
+eintr statx:error=EINTR:when=2..10 2 1 10
+
+# with_error NAME INJECTION EXIT CODE [TEXT]: the program gets a wrong answer from the kernel for the plan file and must end
+# with CODE. TEXT must be in the message. Without TEXT, the message must not speak of a permission. The trace must show that
+# strace changed a call, so a run without the error cannot pass.
+with_error() {
+  local name=$1 text=${5:-}
+  : >"$TMP/trace"
+  reset_streams
+  "${CLEAN[@]}" "$STRACE" -f -qq -e signal=none -o "$TMP/trace" -P "$TMP/plan.yaml" -e trace=openat,statx,pread64 -e "inject=$2" \
+    "$BIN" validate --plan "$TMP/plan.yaml" </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
+  if [[ $RC == "$3" && ! -s $TMP/out && $(<"$TMP/err") == "local-agent: $4: "*"$text"* ]] &&
+    { [[ -n $text ]] || ! grep -qi 'permission' "$TMP/err"; } && grep -q 'INJECTED' "$TMP/trace"; then
+    ok "$name"
+  else
+    bad "$name" "exit code $RC, want $3" "stderr: $(shown "$TMP/err")" "trace: $(shown "$TMP/trace")"
+  fi
+}
+# The runtime turns the errors of a read into exceptions of several types. ECANCELED and EFBIG give types that have nothing
+# to do with files.
+for error in EIO ECANCELED EFBIG ENOENT; do
+  with_error "$error at the read is an unreadable file" "pread64:error=$error" 2 file.unreadable
+done
+for error in EACCES EPERM; do
+  with_error "$error at the read is a missing right" "pread64:error=$error" 2 file.unreadable 'Permission is denied.'
+done
+# The open gives this for a socket that somebody put in the place of the file after the first look.
+with_error "ENXIO at the open is not a regular file" openat:error=ENXIO 2 file.not_regular
+# struct statx begins with the mask that says which fields the kernel filled. strace sets it to 0 after the call and leaves
+# the type, which still says "regular file". The program must not trust a type that the kernel did not report.
+for look in 1 2; do
+  with_error "a type that the kernel did not report does not count, look $look" "statx:poke_exit=@arg5=00000000:when=$look" \
+    2 file.not_regular
+done
+
+# The flags of the open are exactly those of ADR-0045: O_RDONLY (0), O_NOCTTY (0x100), O_NONBLOCK (0x800) and O_CLOEXEC
+# (0x80000). strace prints the number, so that no name can be missing in its text.
+: >"$TMP/trace"
+reset_streams
+"${CLEAN[@]}" "$STRACE" -f -qq -X raw -e signal=none -o "$TMP/trace" -P "$TMP/plan.yaml" -e trace=open,openat,openat2 \
+  "$BIN" validate --plan "$TMP/plan.yaml" </dev/null >"$TMP/out" 2>"$TMP/err" || RC=$?
+flags=$(sed -nE 's/^[0-9]+ +open[a-z0-9]*\(.*", ([^)]*)\) = [0-9]+$/\1/p' "$TMP/trace")
+name="the plan file is opened once, with exactly the four flags of ADR-0045"
+if [[ $RC == 0 && $flags == 0x80900 && $(grep -c '' "$TMP/trace") == 1 ]]; then
+  ok "$name"
+else
+  bad "$name" "exit code $RC" "flags: $flags, want 0x80900" "trace: $(shown "$TMP/trace")"
+fi
 
 # The order at closed streams. An open takes the lowest free number, so a file that is opened before the look can stand where a
 # standard stream belongs, and the program would take it for that stream. So the program must first see every closed descriptor
@@ -408,7 +721,7 @@ held_order '>&-' '1'
 printf 'INFO  files that the program opened:\n'
 sort -u "$TMP/opened-all" | cat -v | sed 's/^/        /'
 
-# --- 7. glibc ---------------------------------------------------------------------------------------------------------
+# --- 8. glibc ---------------------------------------------------------------------------------------------------------
 glibc="the binary needs no newer glibc than $DOCUMENTED (docs/host-facts.md)"
 if ! info=$(readelf -W --version-info "$BIN" 2>"$TMP/err"); then
   bad "$glibc" "readelf failed: $(shown "$TMP/err")"
@@ -427,7 +740,15 @@ else
   fi
 fi
 
-# --- 8. Numbers. Printed, not limited: there is no value of main to compare with yet. ----------------------------------
+# The two native functions of ADR-0045 are symbols of glibc, bound when the program starts. Without DirectPInvoke, the
+# binary would search for a file with the name "libc" instead, and it would not list them here.
+symbols=$(readelf -W --dyn-syms "$BIN" 2>"$TMP/err" || true)
+for symbol in 'open@GLIBC_2\.2\.5' 'statx@GLIBC_2\.28'; do
+  name="the binary takes ${symbol//\\/} from glibc"
+  if grep -qE " UND $symbol( |\$)" <<<"$symbols"; then ok "$name"; else bad "$name" "$(shown "$TMP/err")"; fi
+done
+
+# --- 9. Numbers. Size and time are printed, not limited: there is no value of main to compare with yet. -----------------
 printf 'INFO  size: %s bytes\n' "$(stat -c %s -- "$BIN")"
 
 # Wall time of --version: from before the start until bash has the exit code, so it includes fork and exec. Median of 21.
@@ -448,10 +769,11 @@ fi
 # resident pages of shared libraries. strace holds the program at that call, and then /proc shows the value.
 # Do not use ru_maxrss (wait4, getrusage, time). The kernel keeps in it also the peak of the address space before execve,
 # which is a copy of the parent or the parent itself. So a large parent, such as python, gives its own size.
-peak_kib() {
-  local pid nr status value=
+peak_kib() { # EXIT_CODE ARGS...
+  local pid nr status value='' code=$1 ended=0
+  shift
   env -i "$STRACE" -D -f -qq -o /dev/null -e trace=exit_group -e inject=exit_group:delay_enter=500000 \
-    "$BIN" --version </dev/null >/dev/null 2>&1 &
+    "$BIN" "$@" </dev/null >/dev/null 2>&1 &
   pid=$! # with -D, this process becomes the program and strace runs beside it
   while kill -0 "$pid" 2>/dev/null; do
     nr=
@@ -463,20 +785,36 @@ peak_kib() {
     fi
     sleep 0.01
   done
-  wait "$pid" || return 1
-  [[ -n $value ]] && printf '%s\n' "$value"
+  wait "$pid" || ended=$?
+  [[ $ended == "$code" && -n $value ]] && printf '%s\n' "$value"
 }
-peaks=()
-for _ in {1..5}; do
-  value=$(peak_kib) || break
-  peaks+=("$value")
-done
-if ((${#peaks[@]} == 5)); then
+# The budget of docs/architecture/overview.md#budgets: 32 MiB.
+BUDGET_KIB=32768
+peak() { # NAME EXIT_CODE ARGS...: 5 runs, printed, and the highest one must be below the budget
+  local name=$1 value
+  shift
+  local -a peaks=()
+  for _ in {1..5}; do
+    value=$(peak_kib "$@") || break
+    peaks+=("$value")
+  done
+  if ((${#peaks[@]} != 5)); then
+    bad "peak memory of $name" "VmHWM could not be read at exit_group"
+    return 0
+  fi
   mapfile -t peaks < <(printf '%s\n' "${peaks[@]}" | sort -n)
-  printf 'INFO  peak memory of --version: median %d KiB, range %d to %d KiB, 5 runs\n' "${peaks[2]}" "${peaks[0]}" "${peaks[4]}"
-else
-  bad "peak memory of --version" "VmHWM could not be read at exit_group"
-fi
+  printf 'INFO  peak memory of %s: median %d KiB, range %d to %d KiB, 5 runs\n' "$name" "${peaks[2]}" "${peaks[0]}" "${peaks[4]}"
+  if ((peaks[4] < BUDGET_KIB)); then
+    ok "peak memory of $name is below $BUDGET_KIB KiB"
+  else
+    bad "peak memory of $name is below $BUDGET_KIB KiB" "${peaks[4]} KiB"
+  fi
+}
+peak "--version" 0 --version
+# The accepted plans of the corpus that need the most memory: the most nodes, and the most bytes.
+peak "validate, 2000 nodes" 0 validate --plan "$PLANS/accepted/nodes-2000.yaml" --json
+peak "validate, 64 KiB" 0 validate --plan "$PLANS/accepted/size-64k.yaml" --json
+peak "validate, a file of 10 GiB" 3 validate --plan "$TMP/endless"
 
 # ----------------------------------------------------------------------------------------------------------------------
 printf '%d passed, %d failed\n' "$PASS" "$FAIL"

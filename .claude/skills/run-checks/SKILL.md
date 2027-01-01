@@ -5,7 +5,7 @@ description: Build and test LocalAI Diagnostics the way CI does, including the N
 
 # Run the checks
 
-The checks need the exact SDK of `global.json`, `clang`, `zlib1g-dev`, `jq`, `strace`, `bwrap`, `readelf` and `shellcheck`. How to install the SDK and
+The checks need the exact SDK of `global.json`, `clang`, `zlib1g-dev`, `jq`, `strace`, `bwrap`, `readelf`, `shellcheck` and Python with PyYAML and jsonschema. How to install the SDK and
 which variables to set: `docs/development.md`. The `Brewfile` installs a part of the tools and says where the others come from.
 From the repository root:
 
@@ -14,6 +14,7 @@ dotnet restore --force-evaluate -p:RestoreLockedMode=false
 bash eng/check-locks.sh   # fails for a lock file that differs from git. After an intended change, commit it first
 dotnet build -c Release
 dotnet test -c Release --no-build
+python3 -I tests/oracles.py tests/LocalAgent.Tests/bin/Release/net10.0/oracle-trees   # needs PyYAML and jsonschema, see docs/development.md
 dotnet publish src/LocalAgent -c Release -r linux-x64 -o out
 bash eng/check-locks.sh
 bash tests/integration.sh out/local-agent

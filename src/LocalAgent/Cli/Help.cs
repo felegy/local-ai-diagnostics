@@ -16,19 +16,42 @@ internal static class Help
             foreach (var command in table.Commands)
             {
                 output.WriteLine($"  {command.Name.PadRight(width)}  {command.Help}");
-                foreach (var option in command.Options)
-                {
-                    output.WriteLine($"    {option.Name}  {option.Help}");
-                }
+                WriteOptions(output, "    ", command.Options);
             }
         }
 
         output.WriteLine();
         output.WriteLine("Options:");
-        var optionWidth = table.Options.Max(o => o.Name.Length);
+        // A loop, not Select: the LINQ form made the Native AOT binary about 285 KB larger.
+        var options = new List<CommandOption>();
         foreach (var option in table.Options)
         {
-            output.WriteLine($"  {option.Name.PadRight(optionWidth)}  {option.Help}");
+            options.Add(new CommandOption(option.Name, option.Help));
+        }
+
+        // Without a command there is nothing that the options of every command could change.
+        if (table.Commands.Count > 0)
+        {
+            options.AddRange(table.EveryCommand);
+        }
+
+        WriteOptions(output, "  ", options);
+    }
+
+    private static void WriteOptions(TextWriter output, string indent, IReadOnlyList<CommandOption> options)
+    {
+        var width = 0;
+        foreach (var option in options)
+        {
+            width = Math.Max(width, Usage(option).Length);
+        }
+
+        foreach (var option in options)
+        {
+            output.WriteLine($"{indent}{Usage(option).PadRight(width)}  {option.Help}");
         }
     }
+
+    private static string Usage(CommandOption option) =>
+        option.ValueName is null ? option.Name : $"{option.Name} {option.ValueName}";
 }

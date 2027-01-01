@@ -109,6 +109,15 @@ jobs:
       - name: Test
         run: dotnet test -c Release --no-build
 
+      # Independent tools check the reading of the plans and the schema (ADR-0037). A unit test wrote the trees of this program.
+      # The tools come from Ubuntu, so apt checks them (ADR-0019). They are never part of the program.
+      - name: Compare with independent tools
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends python3-yaml python3-jsonschema
+          /usr/bin/python3 -I tests/oracles.py tests/LocalAgent.Tests/bin/Release/net10.0/oracle-trees
+
       # From here on the steps also run if a test failed. So the integration job gets a binary, and its checks can fail or
       # pass independently of the unit tests. The run is red in any case.
       - name: Publish (Native AOT)

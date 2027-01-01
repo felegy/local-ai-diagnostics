@@ -1,0 +1,6 @@
+version: 1
+diagnostic:
+  id: !<tag:yaml.org,2002:str> a
+  description: b
+collect:
+  - tool: system.kernel

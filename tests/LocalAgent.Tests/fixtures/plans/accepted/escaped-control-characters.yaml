@@ -1,0 +1,6 @@
+version: 1
+diagnostic:
+  id: a
+  description: "\r \u202E \u2066 \u2028 \u001B"
+collect:
+  - tool: system.kernel

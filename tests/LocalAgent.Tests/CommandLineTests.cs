@@ -22,6 +22,121 @@ public class CommandLineTests
         Commands = [new Command("probe", "A command of the tests.", [new CommandOption("--flag", "A flag of the tests.")], handler)],
     };
 
+    // "probe --input FILE [--note TEXT] [--flag]", for the options with a value. The handler keeps what it got.
+    private static (int Code, string Output, string Error, Invocation? Given) Probe(params string[] args)
+    {
+        Invocation? given = null;
+        var table = CommandTable.Product with
+        {
+            Commands =
+            [
+                new Command(
+                    "probe",
+                    "A command of the tests.",
+                    [
+                        new CommandOption("--input", "A required value.", ValueName: "FILE", Required: true),
+                        new CommandOption("--note", "An optional value.", ValueName: "TEXT"),
+                        new CommandOption("--flag", "A flag of the tests."),
+                    ],
+                    invocation =>
+                    {
+                        given = invocation;
+                        return 0;
+                    }),
+            ],
+        };
+        var (code, output, error) = Run(table, args);
+        return (code, output, error, given);
+    }
+
+    private static string Given(Invocation? invocation) =>
+        string.Join(" ", invocation!.Options.OrderBy(o => o.Key, StringComparer.Ordinal).Select(o => $"{o.Key}={o.Value ?? "(flag)"}"));
+
+    [Theory]
+    [InlineData("--input=a", "--input", "a")]
+    [InlineData("--flag=(flag) --input=a --note=b c", "--flag", "--note", "b c", "--input", "a")]
+    [InlineData("--input=", "--input", "")]
+    [InlineData("--input=probe", "--input", "probe")]
+    [InlineData("--input=./-x", "--input", "./-x")]
+    public void The_handler_gets_each_option_and_its_value(string expected, params string[] args)
+    {
+        var (code, _, error, given) = Probe(["probe", .. args]);
+
+        Assert.Equal((0, ""), (code, error));
+        Assert.Equal(expected, Given(given));
+        Assert.False(given!.Json);
+    }
+
+    [Theory]
+    [InlineData("--json", "--input", "a")]
+    [InlineData("--input", "a", "--json")]
+    public void Every_command_takes_json_and_still_runs_its_handler(params string[] args)
+    {
+        var (code, output, _, given) = Probe(["probe", .. args]);
+
+        Assert.Equal((0, ""), (code, output));
+        Assert.True(given!.Json);
+        Assert.Equal("--input=a", Given(given));
+    }
+
+    [Theory]
+    [InlineData("missing value for option '--input'", "--input")]
+    [InlineData("missing value for option '--note'", "--input", "a", "--note")]
+    // A value cannot start with "-", so that a forgotten value does not take the next option. Such a file is "./-x".
+    [InlineData("missing value for option '--input'", "--input", "--json")]
+    [InlineData("missing value for option '--input'", "--input", "--help")]
+    [InlineData("missing value for option '--input'", "--input", "--flag")]
+    [InlineData("missing value for option '--input'", "--input", "-x")]
+    [InlineData("missing value for option '--input'", "--input", "-")]
+    [InlineData("option given twice '--input'", "--input", "a", "--input", "b")]
+    [InlineData("option given twice '--flag'", "--flag", "--input", "a", "--flag")]
+    [InlineData("option given twice '--json'", "--json", "--input", "a", "--json")]
+    [InlineData("missing option '--input'")]
+    [InlineData("missing option '--input'", "--flag", "--note", "b")]
+    [InlineData("missing option '--input'", "--json")]
+    [InlineData("unknown option '--input=a'", "--input=a")]
+    [InlineData("unknown option '--Input'", "--Input", "a")]
+    [InlineData("unknown option '--version'", "--input", "a", "--version")]
+    [InlineData("unknown option '--help'", "--json", "--help")]
+    [InlineData("unexpected argument 'b'", "--input", "a", "b")]
+    [InlineData("unexpected argument 'b'", "--flag", "b", "--input", "a")]
+    // All arguments are checked before the handler runs, so a late error is enough to run nothing.
+    [InlineData("unknown option '--other'", "--input", "a", "--flag", "--other")]
+    public void A_wrong_command_line_ends_with_code_2_and_runs_nothing(string message, params string[] args)
+    {
+        var (code, output, error, given) = Probe(["probe", .. args]);
+
+        Assert.Equal((2, ""), (code, output));
+        // Text also with --json: a line that was refused was not understood.
+        Assert.Equal($"local-agent: {message}. See 'local-agent --help'.\n", error);
+        Assert.Null(given);
+    }
+
+    [Theory]
+    [InlineData("--json")]
+    [InlineData("--json", "probe", "--input", "a")]
+    public void Json_is_an_option_of_a_command_and_not_of_the_program(params string[] args)
+    {
+        var (code, _, error, given) = Probe(args);
+
+        Assert.Equal(2, code);
+        Assert.Equal("local-agent: unknown option '--json'. See 'local-agent --help'.\n", error);
+        Assert.Null(given);
+    }
+
+    [Fact]
+    public void The_help_names_the_values_and_json()
+    {
+        var help = Probe("--help").Output;
+
+        Assert.Contains(
+            "  probe  A command of the tests.\n    --input FILE  A required value.\n    --note TEXT   An optional value.\n" +
+            "    --flag        A flag of the tests.\n",
+            help,
+            StringComparison.Ordinal);
+        Assert.Contains("  --json     Print one JSON object instead of text. For every command.\n", help, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_help_matches_the_snapshot()
     {
@@ -133,19 +248,21 @@ public class CommandLineTests
     public void Names_in_the_table_are_unique()
     {
         var table = CommandTable.Product;
-        var names = table.Commands.Select(c => c.Name).Concat(table.Options.Select(o => o.Name)).ToList();
+        var names = table.Commands.Select(c => c.Name).Concat(table.Options.Select(o => o.Name))
+            .Concat(table.EveryCommand.Select(o => o.Name)).ToList();
 
         Assert.Equal(names.Distinct(StringComparer.Ordinal), names);
         Assert.All(table.Commands, c => Assert.Equal(c.Options.DistinctBy(o => o.Name), c.Options));
+        Assert.All(table.Commands.SelectMany(c => c.Options), o => Assert.DoesNotContain(o.Name, names));
     }
 
     [Fact]
     public void A_command_in_the_table_is_in_the_help_and_runs_its_handler()
     {
-        IReadOnlyList<string>? given = null;
+        IEnumerable<string>? given = null;
         var table = TableWithACommand(invocation =>
         {
-            given = invocation.Options;
+            given = invocation.Options.Keys;
             return 0;
         });
 

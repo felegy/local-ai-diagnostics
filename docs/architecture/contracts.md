@@ -17,12 +17,49 @@ Plans and change sets are written by hand or by Claude, so they may be YAML. The
 | Accepted | Refused |
 |---|---|
 | one UTF-8 document, block and flow style, comments | a second document, invalid UTF-8, a byte order mark, NUL, more than 64 KiB |
+| lines that end with LF or CR LF | a CR without LF, U+0085, U+2028, U+2029, and the bidirectional controls U+202A to U+202E and U+2066 to U+2069, also in comments |
 | mappings with plain or quoted string keys | duplicate keys, complex keys, merge keys |
 | `true`, `false`, integers as in JSON | null in any spelling |
 | every other plain scalar as a string: `no`, `on`, `0o7`, `1.5`, `2026-12-30` | anchors, aliases, tags |
 | depth 8, 2000 nodes, 4096 characters per scalar | anything beyond |
 
+The characters in the second row are refused because a reviewer could see other lines than the program, so that a step could hide. In a quoted text, an escape such as `"\u202E"` is accepted, because the reviewer sees the escape. Only the escape for NUL is refused. All text of the file that is not a comment is a part of the plan, or the plan is refused.
+
 An error names the line and column.
+
+### Error codes
+
+A refused document gives one error with one of these codes. The code stays the same between versions of the program, but the message can change. The commands print it as [the command line](cli.md#options-for-every-command) says.
+
+| Code | The document is refused because |
+|---|---|
+| `plan.too_large` | the file has more than 64 KiB |
+| `plan.encoding` | the file is not valid UTF-8, or it starts with a byte order mark |
+| `plan.character` | the file has a character that YAML does not allow, for example NUL or an escape character, a CR without LF, or one of the characters U+0085, U+2028, U+2029, U+202A to U+202E and U+2066 to U+2069. An escape for NUL is refused too |
+| `plan.empty` | the file has no document, for example only comments |
+| `plan.syntax` | the YAML is not well formed, for example because of a tab in the indentation of a block. In flow style, a plain text that is `?` or ends with `:` is refused too, because other parsers read `[a:]` as a mapping |
+| `plan.multiple_documents` | a second document starts |
+| `plan.directive` | there is a line such as `%YAML` or `%TAG` before or after the document |
+| `plan.alias` | there is an anchor or an alias |
+| `plan.tag` | there is a tag |
+| `plan.merge_key` | there is a plain `<<` as a key |
+| `plan.invalid_key` | a key is a list, a mapping, null, a boolean or an integer |
+| `plan.duplicate_key` | a key occurs twice in one mapping. The style of the quotes and escapes make no difference |
+| `plan.null` | a value is null or empty |
+| `plan.integer_range` | an integer does not fit into 64 bits with a sign |
+| `plan.too_deep` | more than 8 lists and mappings are open. The outermost mapping is the first one |
+| `plan.too_many_nodes` | there are more than 2000 nodes. Each mapping, list, key and value is a node |
+| `plan.scalar_too_long` | a key or a value has more than 4096 characters |
+| `plan.unsupported_version` | `version` is an integer, but this program cannot read that version |
+| `plan.unknown_field` | the contract does not have this field. Upper and lower case are different |
+| `plan.missing_field` | a required field is not there |
+| `plan.wrong_type` | a value has another type than the contract says |
+| `plan.length` | a text has too few or too many characters, or a list has too few or too many items |
+| `plan.pattern` | a text does not match the pattern of its field |
+
+Line and column start at 1. A character is a Unicode code point. The position is the start of the value that is wrong. For an unknown, duplicate or invalid key it is the start of the key. For a missing field it is the start of the mapping that needs it. For `plan.syntax` it is the place where the parser stops. This can be inside a value or after the mistake. If the file is too large or empty, it is line 1, column 1.
+
+If a document has several errors, the program reports only one. It looks at the size first, then at the characters, then at the YAML profile, and then at the contract. In each of these steps it reports the first error in the file. The contract has two exceptions: a wrong version comes before all other errors, and a missing field comes after the errors in the fields of the same mapping.
 
 ## Plan
 
@@ -50,9 +87,32 @@ analysis:
 | `collect[].tool` | an id from the registry. One unknown id rejects the whole plan |
 | `collect[].params` | checked against the parameter record of that capability |
 | `collect[].optional` | a failure of this step does not make the session `partial` |
-| `analysis.questions` | up to 10. They go into the report as text, and to the model as untrusted text |
+| `analysis.questions` | 1 to 10, if `analysis` is there. They go into the report as text, and to the model as untrusted text |
 
 There is no field for the model, limits, sensitivity, redaction, output format or output path. The example in the brief has some of them and is refused.
+
+## Output of validate
+
+With `--json`, `validate` prints one object on one line. For an accepted plan it goes to stdout:
+
+```json
+{"plan":"hdmi-resolution","steps":[{"tool":"system.kernel","optional":false}],"tools_checked":false}
+```
+
+| Field | Holds |
+|---|---|
+| `plan` | `diagnostic.id` of the plan |
+| `steps[]` | `tool` and `optional` of each step, in the order of the plan |
+| `tools_checked` | if the tools were compared with the registry. It is `false` until slice 1.2 of M1 |
+
+For an error it goes to stderr, with the [codes of a refused document](#error-codes) or the [codes of a plan file](cli.md#exit-codes):
+
+```json
+{"error":{"code":"plan.duplicate_key","message":"…","line":7,"column":1}}
+{"error":{"code":"file.not_found","message":"…"}}
+```
+
+The text of the program is for a person, and it can change at any time. The object is for a program.
 
 ## Capability descriptor
 

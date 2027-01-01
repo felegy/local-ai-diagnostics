@@ -2,7 +2,7 @@
 
 **Objective:** `local-agent diagnose --plan examples/hdmi-resolution.yaml` collects with three native collectors, stores the evidence, derives findings by rules, and writes a local report that can be rebuilt byte for byte.
 
-**Needs:** M0 · **ADRs:** 0001, 0002, 0003, 0005, 0008, 0009, 0010, 0016, 0018, 0020, 0021, 0022, 0023, 0033, 0034, 0035, 0037, 0039, 0040, 0041, 0042 · **Unlocks:** M2, M3, M6
+**Needs:** M0 · **ADRs:** 0001, 0002, 0003, 0005, 0008, 0009, 0010, 0016, 0018, 0020, 0021, 0022, 0023, 0033, 0034, 0035, 0037, 0039, 0040, 0041, 0042, 0045 · **Unlocks:** M2, M3, M6
 
 ## Read first
 
@@ -18,8 +18,8 @@ In: `validate`, `diagnose`, `report show`, `report verify`, `collectors list`, `
 
 - Module `Documents`: YAML events to `JsonNode` with the profile of `contracts.md`, then source-generated records. One error type with a stable code, message, line and column.
 - Limits and patterns as attributes on the contract types, checked by one small validator.
-- A test compares `schemas/diagnostic-plan.v1.schema.json` with the types, and `UPDATE_SCHEMAS=1` rewrites it. Remove `null` from optional members in the transform. The hand-written file in the repository is the target.
-- `validate` only parses and checks for now.
+- A test compares `schemas/diagnostic-plan.v1.schema.json` with the types, and `UPDATE_SCHEMAS=1` rewrites it. Remove `null` from optional members in the transform. The hand-written file in the repository is the target. Done: the schema of the plan is now [output of the types](../docs/development.md#schemas), with the same bytes as the hand-written file.
+- `validate` only parses and checks for now. Done: it reads the plan file with the reader in the module `Host` ([ADR-0045](../docs/ADR/0045-ADR_native_file_open_and_type_check.md)), and it says that the tools were not compared with the registry.
 
 Tests: each row of this table is a file and an expected code, run against the JIT build and the published binary.
 
@@ -32,6 +32,8 @@ Tests: each row of this table is a file and an expected code, run against the JI
 | two documents | depth 9, 2001 nodes, 64 KiB + 1 byte, scalar of 4097 characters |
 | invalid UTF-8, NUL byte, BOM | id with `../`, a slash, a trailing line break, 64 characters |
 
+Done: the files run against the JIT build in the unit tests and against the published binary in `tests/integration.sh`.
+
 Then a mutation test: 20 000 seeded byte changes of valid plans. Each ends in a plan or in the error type, in bounded time.
 
 ### 1.2 Registry and policy
@@ -42,6 +44,8 @@ Then a mutation test: 20 000 seeded byte changes of valid plans. Each ends in a 
 - Consent as a pure function of sensitivity, `--yes` and terminal, tested against the table in `cli.md`.
 - `collectors list`, `collectors show`, and the resolved plan in `validate`.
 - Negative test: a plan whose `tool` is the name of a command, an option or a handler is an unknown capability, nothing else (ADR-0035).
+- A tool id has no maximum length in the plan contract. Decide in this slice if it gets one.
+- The resolved plan must show the `params` of each step, because `validate` does not show them now.
 
 ### 1.3 Reader and collectors
 
