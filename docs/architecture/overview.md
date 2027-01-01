@@ -194,6 +194,8 @@ They come in as files of the image build (`overlay/` or a build stage). The imag
 
 ```
 CLAUDE.md                     rules for coding agents
+AGENTS.md                     entry point for other coding agents
+docs/collaboration/           approved agent workflow, or proposal until accepted
 .claude/skills/               recurring work; .agents/skills links to it
 prompts/                      one brief per milestone
 docs/ADR/                     decisions, index with the milestone that needs them

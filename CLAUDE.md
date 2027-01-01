@@ -4,6 +4,8 @@ A short-lived C#/.NET 10 Native AOT program that turns a plan into evidence, fac
 
 The design is fixed in `docs/`. Read [the overview](docs/architecture/overview.md) first, then the brief of the milestone in [`prompts/`](prompts). The checked facts are in [verified facts](docs/architecture/verified-facts.md). Use them instead of your memory. `BASE.prompt.md` is the original brief. Where it differs from `docs/`, `docs/` wins.
 
+For shared work with another agent, read the [collaboration proposal](docs/collaboration/agent-workflow.md). It applies only after the maintainer approves it. The rules below and the existing skills still hold.
+
 ## Never
 
 - Do not run `local-agent` against the live system, and do not read `~/.local/state/local-agent`. Your context goes to the cloud, and raw evidence must not. Use `--host-root tests/LocalAgent.Tests/fixtures/roots/<name>`. If you need real output, ask the user to run the command and to decide what to show.
