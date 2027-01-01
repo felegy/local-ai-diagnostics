@@ -15,7 +15,7 @@ This page is a promise that a reviewer can check. If the code does not keep a st
 | the kernel, root, the installed system packages | plans, change sets and scripts, whoever wrote them |
 | the operator and the operator's running session | output of every program, log text, device names, EDID strings |
 | this program and its pinned dependencies | the model file, llama.cpp, everything the model writes |
-| | Claude in the cloud, and Claude Code during development |
+| | Claude in the cloud, ChatGPT, and Claude Code during development |
 
 Out of scope: malware that already runs as the user. It can read the same sources and change the store. Hashes show a change, but they do not prove an author.
 

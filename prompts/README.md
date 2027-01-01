@@ -12,7 +12,7 @@ The skill checks the entry criteria, proposes the next slice and waits for the g
 
 To work with subagents, start `/orchestrate M1 1.2`. The main session then only leads. It proposes a model for each task and waits for your approval.
 
-Other agents, or without the skill:
+Other agents, or without the skill: read [`AGENTS.md`](../AGENTS.md) and the [collaboration workflow](../docs/collaboration/agent-workflow.md) when working across agents. The workflow applies only after approval. The milestone rules still hold.
 
 ```
 Read CLAUDE.md and prompts/M1-deterministic-core.prompt.md. Do slice 1.1 only.
