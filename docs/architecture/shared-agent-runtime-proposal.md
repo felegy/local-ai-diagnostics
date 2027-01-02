@@ -1,93 +1,147 @@
 # Shared on-demand local agent runtime
 
-**Status:** Design proposal. Not an accepted decision or implementation brief.
+**Status:** Revised design proposal. Not an accepted ADR, milestone brief or permission to implement.
 
 **Reviewed base:** `5c419bd76a2eea4885f8a474247ecc2f3e63cb0a` (main, after collaboration PR #8).
 
-**Scope:** Prepare a shared Qwen 3.5 inference layer for LocalAI Diagnostics and a separate Hungarian-English writing assistant. No source code, ADR status, milestone order or acceptance criterion changes in this PR. M1 continues on its own branch. The maintainer and implementation lead must validate the decisions below before integrating them into the existing briefs.
+**Reviewed proposal:** `d8b8bf3c20ef4a609b6c50db2816134702f58319` (PR #9). This revision responds to the [first validation](https://github.com/felegy/local-ai-diagnostics/pull/9#issuecomment-8294551256) and [independent addendum](https://github.com/felegy/local-ai-diagnostics/pull/9#issuecomment-8302996991).
 
-## 1. Objective and constraints
+## 1. Decisions and scope
 
-Install one reviewed CPU inference runtime and one copy of each approved model on the notebook. Use the same execution, isolation and resource checks for diagnostics and an explicit writing task. Do not share the callers' data, policy, authority or session state.
+The maintainer chose the following directions for the revised design. They still need validation and integration under the ADR and milestone rules.
 
-The target is Ubuntu with GNOME, Brave, an Intel Core i7-8665U (4 cores, 8 threads), integrated graphics and 16 GB of RAM. The existing project records 15.3 GiB usable RAM, zram, earlyoom and working limited user scopes in ADR-0016. No Qwen 3.5 performance has been measured on this target for this proposal. Keep CPU inference as the baseline. Do not open GPU devices, add a GPU driver dependency or change the sandbox to gain speed.
+| ID | Maintainer decision |
+|---|---|
+| D1 | Design for reuse now. M4 delivers diagnostics only. Implement the writing role only after M4, in its own approved scope. |
+| D2 | Use one unprivileged Native AOT binary with separate fixed roles. Prove the role boundary before release. |
+| D3 | Keep all four M4 model candidates. Do not select a winner before the benchmark. |
+| D4 | Claude Code may correct the existing M4 prompt defect (B1) in a separate documentation PR. It must obtain the direct, revision-specific go-ahead in its own session before acting. |
+
+Install one reviewed CPU inference runtime and one copy of each approved model. Reuse execution and isolation, not data, authority, prompts or session state. The target is Ubuntu 26.04, GNOME and Brave, with 16 GB RAM and integrated Intel graphics. The CPU is Intel Core i7-8665U as stated in the [original brief](../../BASE.prompt.md) and by the maintainer; it was not checked on the target. [Host facts](../host-facts.md) record 15.3 GiB usable RAM, zram, earlyoom and working limited user scopes. Those are earlier measurements, not new checks.
 
 Non-goals:
 
-- No local HTTP or OpenAI-compatible endpoint, persistent model process, daemon, socket listener, queue service, database, model cache process or plugin loader.
-- No unrestricted agent, chat session, arbitrary tool calling, arbitrary prompt, shell, repair action or autonomous upload.
-- No model output used as a fact, a policy decision, a command, or permission to write.
-- No runtime download, new privileged helper, private repository code, or live evidence in a cloud agent session.
-- No change to M1, M2 or M3 scope. No M4 implementation before its entry gates.
-- The editor, dictionary, browser extension and speech recognition are separate applications. They do not belong in the diagnostics core.
+- No server, resident model, daemon, socket listener, queue service, database, plugin loader or generic chat endpoint.
+- No arbitrary prompt, shell, tool calls, repair action, new privileged helper, runtime download or GPU offload.
+- No model output used as a fact, a policy decision or permission to act.
+- No change to M1, M2 or M3 scope. No writing code, writing benchmark or external role in M4.
+- The GNOME editor, dictionary, browser bridge and dictation are separate applications.
 
-## 2. Baseline and decisions to preserve
+This PR records design history. Do not merge this proposal as a second source of tasks or limits. After validation and a maintainer decision, the implementation lead prepares separate canonical ADR and brief changes. No source, ADR, roadmap or brief changes are made here.
 
-| Source | Constraint and effect |
+## 2. Baseline
+
+| Source | Constraint |
 |---|---|
-| [ADR-0002](../ADR/0002-ADR_modular_monolith_compile_time_registration.md), [ADR-0033](../ADR/0033-ADR_single_binary_multiple_roles.md) (Accepted) | One unprivileged Native AOT orchestrator; optional fixed roles with separate capability sets. The native model stays a separate process. No discovery. |
-| [ADR-0016](../ADR/0016-ADR_on_demand_processes_only.md), [ADR-0019](../ADR/0019-ADR_offline_first_supply_chain.md) (Accepted) | A bounded process per request. Pin artifacts and licenses. No runtime network or persistent inference. |
-| [ADR-0040](../ADR/0040-ADR_typed_facts_and_findings.md), [ADR-0041](../ADR/0041-ADR_plans_request_local_policy_decides.md), [ADR-0042](../ADR/0042-ADR_strict_typed_contracts_generated_schemas.md) (Accepted) | Diagnostic input is typed facts and findings only. Policy chooses the model and limits. Strict, source-generated contracts. |
-| [ADR-0045](../ADR/0045-ADR_native_file_open_and_type_check.md) (Accepted) | Only Host may use native calls; a new import requires an amendment. |
-| [ADR-0006](../ADR/0006-ADR_llama_cpp_inference_runtime.md), [ADR-0007](../ADR/0007-ADR_advisory_local_llm.md), [ADR-0024](../ADR/0024-ADR_structured_llm_tool_requests.md) (Proposed) | On-demand llama.cpp, structured advisory output. Candidates and the writing role need a decision before code. |
-| [ADR-0031](../ADR/0031-ADR_offline_network_and_process_budget.md), [ADR-0043](../ADR/0043-ADR_distribution_bubblewrap_profile_invariants.md) (Proposed, needed by M3) | Limited user scope and the distribution Bubblewrap profile. Fail closed. |
-| [M1](../../prompts/M1-deterministic-core.prompt.md), [M3](../../prompts/M3-sandbox.prompt.md), [M4](../../prompts/M4-local-inference.prompt.md), [M5](../../prompts/M5-adaptive-diagnostics.prompt.md) | M1 excludes child processes and models. M3 builds Host and Sandbox. M4 uses them and benchmarks diagnostic quality. M5 starts only if M4 passes. |
-| [Architecture](overview.md), [contracts](contracts.md), [verified facts](verified-facts.md#inference), [threat model](../security/threat-model.md) | Existing module, prompt, schema, reporting, resource and isolation rules still apply. |
+| [ADR-0002](../ADR/0002-ADR_modular_monolith_compile_time_registration.md), [ADR-0033](../ADR/0033-ADR_single_binary_multiple_roles.md) (Accepted) | One unprivileged Native AOT orchestrator; fixed roles. Native model in a separate process. |
+| [ADR-0016](../ADR/0016-ADR_on_demand_processes_only.md), [ADR-0019](../ADR/0019-ADR_offline_first_supply_chain.md) (Accepted) | On demand, offline, pinned artifacts and licenses. |
+| [ADR-0040](../ADR/0040-ADR_typed_facts_and_findings.md), [ADR-0041](../ADR/0041-ADR_plans_request_local_policy_decides.md), [ADR-0042](../ADR/0042-ADR_strict_typed_contracts_generated_schemas.md) (Accepted) | Only facts and findings reach diagnostic inference. Policy decides. Strict source-generated contracts. |
+| [ADR-0045](../ADR/0045-ADR_native_file_open_and_type_check.md) (Accepted) | Only Host may use native calls; new imports require an amendment. |
+| [ADR-0006](../ADR/0006-ADR_llama_cpp_inference_runtime.md), [ADR-0007](../ADR/0007-ADR_advisory_local_llm.md), [ADR-0024](../ADR/0024-ADR_structured_llm_tool_requests.md) (Proposed) | On-demand model and structured advisory output. Reconcile candidate list and JSON-only answers before M4. |
+| [ADR-0031](../ADR/0031-ADR_offline_network_and_process_budget.md), [ADR-0043](../ADR/0043-ADR_distribution_bubblewrap_profile_invariants.md) (Proposed) | Limited user scope and the distribution Bubblewrap profile. Fail closed. |
+| [M1](../../prompts/M1-deterministic-core.prompt.md), [M3](../../prompts/M3-sandbox.prompt.md), [M4](../../prompts/M4-local-inference.prompt.md), [M5](../../prompts/M5-adaptive-diagnostics.prompt.md) | M1 excludes children and models. M3 builds Host and Sandbox. M4 tests diagnostic inference. M5 starts only if M4 passes. |
 
-On the reviewed base, `src/LocalAgent/Program.cs` dispatches the CLI with `CommandTable.Product`; `LocalAgent.csproj` publishes .NET 10 Native AOT on linux-x64 with YamlDotNet as its only runtime package. The process runner and Inference module are future work. Do not imply that either is implemented.
+The [overview](overview.md), [contracts](contracts.md), [CLI](cli.md), [verified facts](verified-facts.md#inference) and [threat model](../security/threat-model.md) remain the product record. At the base, the static command table and the .NET 10 Native AOT project exist. Neither the inference module nor the M3 process runner exists yet.
 
-The M4 brief already lists Qwen3.5-0.8B and Qwen3.5-2B as candidates. Its tested llama-completion build uses a tiny model with random weights; the test proves command behavior, not Qwen 3.5 support, accuracy or speed. The model family is now the preferred candidate, not an accepted model revision.
+## 3. Shared boundary
 
-## 3. Component boundary
-
-Recommendation: use the existing Native AOT binary and add a narrow standalone role at M4 or later. Do not build another general-purpose application runtime today. A second unprivileged executable with the same core is an alternative if the role cannot be tested as independent of diagnostic privileges. That choice would need another architecture decision and must not happen silently.
+Design for the following end state; only the diagnostic path belongs to M4.
 
 ```mermaid
 flowchart TD
-  D["local-agent diagnose --analyze"] --> DP["Diagnostic adapter: facts, findings, policy"]
-  W["External writing application"] -->|bounded JSON over stdio| WR["local-agent task run: writing role"]
-  WR --> WP["Writing adapter: document text only"]
-  DP --> R["Inference: fixed task, policy, model manifest"]
+  D["diagnose --analyze"] --> DP["Diagnostic prompt builder"]
+  W["External GNOME editor (after M4)"] -->|bounded JSON| WR["task run: writing role"]
+  WR --> WP["Writing prompt builder"]
+  DP --> R["Common bounded model execution"]
   WP --> R
-  R --> H["Host: exclusive run, bounded process I/O"]
+  R --> H["Host: verified files, scope, process I/O"]
   H --> S["Sandbox: cgroup, bwrap, seccomp"]
-  S --> L["One llama-completion process"]
+  S --> L["One model process"]
   L --> S --> H --> R
-  R --> DP2["Check hypotheses and evidence ids"]
-  R --> WP2["Check text and protected spans"]
-  DP2 --> DR["Private diagnostic session and report"]
-  WP2 --> UI["Plain text proposal to editor"]
+  R --> DV["Diagnostic answer check"]
+  R --> WV["Writing answer check"]
+  DV --> DR["Diagnostic hypotheses only"]
+  WV --> UI["Editor: protected spans, diff, consent"]
 ```
 
-Arrows denote data flow, not unrestricted calls. Each client invocation starts a short-lived process. The two paths never run a model at the same time. There is one installed runtime and one copy of a selected GGUF, not one living instance of the model.
+In M4, keep the model-run code separate from diagnostic prompt construction and answer checks. Do not add a generic task registry, public adapter interface, second prompt, role stub or writing schema for a future consumer. Extract only the demonstrated common part when the second consumer is approved.
 
-| Module | Responsibility after its existing milestone |
+| Module | Responsibility |
 |---|---|
-| Cli | Static command and role dispatch, application-facing result envelope. |
-| Documents | Strict input and output contracts, source-generated JSON schema. |
-| Policy | Compiled task registry and ceilings, root-owned policy may narrow only. |
-| Inference | Task-specific prompt builder and answer validator, tokenizer, model manifest and orchestration. No host paths from input. |
-| Host | Only process startup, fixed argument list, verified files, descriptors, bounded I/O, cancellation and admission. |
-| Sandbox | Existing M3 runner and profile invariants; M4 inference profile. |
-| Evidence / Reports | Diagnostic session only. Writing role never depends on these or touches the session store. |
+| Cli / Documents | Static dispatch, strict typed contracts. Writing contract and entry point are later work. |
+| Policy | Diagnostic model choice and ceilings. Later: fixed task policy, with any approved root-owned policy narrowing only. |
+| Inference | Verified model manifest, token budget, bounded invocation; distinct prompt and answer checks. |
+| Host / Sandbox | Process startup, fixed arguments, safe files, descriptors, cancellation, limits and admission. |
+| Diagnostic modules | Facts, hypotheses, sessions and reports only. No path from the writing handler. |
 
-Keep prompt templates and task-to-schema dispatch in reviewed, embedded code. A task identifier selects exactly one known adapter. There is no generic prompt endpoint, external template directory, executable argument, path, tool list, sampling option or user-supplied schema in the public request. A new task has a new reviewed contract and registry entry, not a JSON configuration plugin.
+A compiled call-graph test must show that the later writing handler cannot reach Capabilities, Evidence, Findings, Reports, Privacy or Changes, their dispatchers or the privileged helper. Trace the published binary: it must open no path of the diagnostic session store. No input selects a command, template, path, executable, argument list, tool, model setting or schema.
 
-The standalone role must not dispatch the diagnostic pipeline, collector registry, Evidence, export, repair or privileged helper. Check the call graph and the published binary, not just the command name. ADR-0033 permits a narrow optional role but does not itself approve this new input boundary.
+This is an application boundary, not OS isolation between roles running as the same user. The model subprocess remains the OS sandbox boundary. Same-user malware is out of scope. A second executable reduces reachable code but does not change the user's rights. If the role boundary cannot be proved, stop and reconsider a separate artifact and its added release/trust costs.
 
-## 4. One-shot application protocol (proposal)
+## 4. M4 corrections and shared execution prerequisites
 
-The diagnostic adapter stays internal; it takes the existing M4 contract and checks existing evidence IDs. It never accepts a standalone client's facts, evidence or proposed collector requests.
+These are gaps in the current diagnostic brief, not writing features. Integrate changes only through separately approved documentation and ADR work.
 
-A standalone client invokes a fixed executable and argument list, for example:
+**Prompt framing (B1).** Claude's synthetic tests and the upstream source at llama.cpp tag b13809 show that the default escape processing changes JSON quotes and that foreign text can become model control tokens. Add the fixed flag `--no-escape`. In every foreign JSON string encode literal `<` as `\u003c`; keep ordinary Hungarian letters as Unicode, and correctly escape JSON quotes, backslashes and controls. Use the same reviewed serializer on all foreign fields. Do not apply a replacement to the trusted template. Test the final bytes and token IDs, including every special token in the pinned vocabulary, role delimiters and escape combinations. Refuse the run if untrusted fields can form any control token or if the expected template changes. This prevents a structural role break, not semantic prompt injection. Retain the hostile-text benchmark and the model's lack of authority.
+
+With `--no-conversation`, llama-completion applies no chat template. Build the exact pinned model template, including the empty think block where required. `--reasoning off` alone is not proof. Check the metadata, special tokens, termination and non-thinking output for each candidate. b13809 supports Qwen 3.5 in source; real weights are untested.
+
+**Counting (B3).** Prefer the separate `llama-tokenize` target at the same pinned revision. Review its build, license, manifest, hash, offline behavior and exact token flags. It gets its own minimum sandbox profile and its own bounded invocation, using only the verified executable, required tokenizer/model data, prompt and fixed libraries. No schema bind unless proven necessary. Keep the four-file generation profile; do not broaden it just to run another executable. The tokenizer and generation must never overlap. Validate counts against the actual completion tokenizer, including BOS, special tokens, final serialized template and termination margin. M4's 3000 prompt tokens, 4096 context and 512 output allowance remain. Report what did not fit as M4 specifies. No count-only mode of llama-completion is assumed. A byte-derived upper bound needs proof for the exact tokenizer and template; no silent fallback.
+
+**Answer reader (B4 / Q6.3).** M4 already needs a JSON-only model answer reader. Amend or narrow Accepted ADR-0042 by a new ADR before implementation. Preserve the existing YAML/JSON reader for plans and change sets. For model answers, first check bounded UTF-8 framing: one complete JSON value and only the verified fixed trailer (currently `[end of text]`) and allowed whitespace. Then parse JSON directly using the source-generated contract, reject duplicate/unknown fields and invalid types, and perform semantic checks. The grammar is not a validator. Check every allowed tool and evidence ID again. A zero exit or a partial JSON value is not a valid answer. Diagnostic failure remains "analysis unavailable"; the core report remains usable. The later writing role reuses the strict JSON-only reader with its own limits and codes, without the model trailer on its public protocol.
+
+## 5. Model and resource choices
+
+All four M4 candidates remain in the diagnostic comparison. The quantization below is a target, not a verified artifact or selected default.
+
+| Candidate | Starting point |
+|---|---|
+| Qwen3-0.6B | Q4_K_M |
+| Qwen3-1.7B | Q4_K_M from official weights, or the official Q8_0 as M4 permits |
+| Qwen3.5-0.8B | Q4_K_M |
+| Qwen3.5-2B | Q4_K_M |
+
+Qwen 3.5 remains of particular interest to the maintainer. Select the diagnostic model only through the M4 benchmark. ADR-0006 is Proposed and names only the Qwen3 pair; bring it into agreement with M4. Writing may later choose an independently qualified candidate from the approved artifacts. No claim of language quality, speed or reproducible conversion has been established here.
+
+Use official weights, pinned source revisions, reviewed conversion and quantization with recorded commands, hashes and licenses. Record the exact llama.cpp revision, build flags and binary hashes, including the tokenizer. Keep model files out of Git. Require reproducibility checks and real-weight runs before acceptance. No image projector or multimodal input.
+
+Use the deployment paths from the [overview](overview.md): root-owned runtime in `/usr/local/lib/local-agent/`, models in `/usr/local/share/local-agent/models/<id>/`. Check ownership and write permissions all the way up the trusted path. Root is trusted. Verify the pinned hashes and that the same immutable bytes are used. Hash on each invocation at first; measure the cost before proposing a different policy.
+
+| Limit | Existing diagnostic baseline | Later writing starting point (unapproved) |
+|---|---|---|
+| CPU | 4 threads, CPU only | 2–4 threads, CPU only |
+| Context / output | 4096 / 512 tokens | 2048 / at most 512 tokens |
+| Time | 180 s outer budget (overview); p95 under 60 s (M4 benchmark) | Set after target dry measurements |
+| Memory | 3 GiB cgroup hard limit; peak under 2.5 GiB benchmark | Same ceiling, no increase without a decision |
+| Swap / tasks | No process swap; 16 tasks | Same |
+| Concurrent runs | One per user among supported callers (proposed profile change) | Same gate |
+
+Measure cold and warm file cache, cgroup peak including page cache and desktop usability. Hashing reads the whole model. The exact free-memory refusal threshold is a proposed policy decision, not an existing rule. Establish its value and measurement method on the target before adopting it. Never weaken the approved limits to pass.
+
+## 6. Admission, privacy and lifecycle
+
+Use the M3 runner and profile after their existing gates. M4 must decide the inference-specific changes. The existing systemd user manager is not a new inference service.
+
+1. Check the request or diagnostic input under fixed policy. Verify trusted artifacts and prepare bounded scratch files. Hash checks can overlap between callers.
+2. Use the same fixed scope name for each tokenizer or generation invocation: `systemd-run --user --scope --collect --unit=local-agent-inference`, with all existing profile flags and limits. Unit creation is the atomic gate, not a check followed by a start. No lock file or lease. It admits one native inference stage at a time for supported callers of the same user. Between stages another request may win; the first request must then refuse, not queue or bypass. Admission covers neither preflight nor request ordering.
+3. On scope-start failure consult the user manager's structured state; never parse human stderr. A confirmed conflict is busy (diagnostics: analysis unavailable). A race or ambiguous state is a generic failure or an isolation-unavailable error if demonstrated. Never kill another caller's unit. Fail closed if isolation or cleanup cannot be proved.
+4. Use only private bounded scratch files, 0600 in a 0700 per-run directory under verified volatile user runtime storage. Check XDG_RUNTIME_DIR, ownership, file types and safe creation. The M3 CLI documentation must account for the runtime directory. No prompt text in argv, environment or shell. Only approved read-only single-file binds and fixed libraries; no writable bind, HOME, browser data, session store, clipboard, GPU, D-Bus or network in the model sandbox. The existing read-only root, sized tmpfs, no capabilities, seccomp and other M3 invariants stay. Child stdin carries the seccomp filter, not the public request.
+5. Drain both child pipes independently with byte and time limits. On timeout, cancel or excess, terminate the owned invocation and verify exit of its children. Use the existing `--die-with-parent` invariant. Do not kill another job with the same unit name if it was reused. If cleanup is uncertain, fail closed. A live scope continues to refuse competing starts. Test cleanup, unit reuse, ownership checks and the .NET launcher-thread case under the real profile. No retries on earlyoom or unknown kills; report a typed failure without asserting an unproved cause.
+6. Validate the full result, then return it or fail. Close descriptors and safely remove only the owned regular scratch files and directories without following links. Unexpected exit may leave volatile files until logout. No text, prompt, output or KV cache in the diagnostic store, logs, telemetry or history. The editor owns any deliberate save.
+
+Claude reports one winner among 8 callers in each of 10 VM rounds, 30 sequential starts, reuse after OOM and launcher-death cleanup with `--die-with-parent`. It used the collector shape, not inference seccomp. This is not target L3. The addendum did not repeat the tests.
+
+The cgroup swap limit applies to the sandbox, not the parent, editor or scratch tmpfs. The operator must verify tmpfs, zram without a backing device, and hibernation disabled on the target. Only promise that temporary text does not reach disk in the verified configuration; no claim of erasure or protection from same-user malware. Logs record fixed codes and bounded operational metadata, not content. Existing diagnostic export rules remain. Cloud development uses synthetic inputs only.
+
+## 7. Later external writing role (proposal)
+
+After M4 and separate approval, a GNOME client can start a fixed executable directly, for example:
 
 ```text
 /usr/local/bin/local-agent task run --json
 ```
 
-This new command is a proposal, not part of today's CLI. One request on stdin until EOF. One versioned JSON result on stdout, then exit. Use stderr for short, bounded diagnostics only. No shell, no sockets, no progress text in the JSON stream. A client starts a fresh process for another request. `models list` and `models verify ID` remain the administrative commands from M4. A request cannot invoke them.
-
-Example of a future writing request, using invented text:
+One request on stdin until EOF, one result on stdout, then exit. Errors use stderr. No shell, sockets or progress text. Another request starts a new process. Administrative model commands and diagnostic inputs remain separate.
 
 ```json
 {
@@ -98,7 +152,7 @@ Example of a future writing request, using invented text:
 }
 ```
 
-Example of a success result (the orchestrator constructs the envelope, not the model):
+Illustrative success (not observed model output; the runtime constructs the envelope):
 
 ```json
 {
@@ -114,139 +168,77 @@ Example of a success result (the orchestrator constructs the envelope, not the m
 }
 ```
 
-The example is illustrative, not observed output. The operational result must also identify the exact model and runtime hashes, template version, and measured duration without logging the user's text. The implementation lead must settle the precise contract names and error codes against the CLI and schema conventions before code.
+The final contract also carries exact model/runtime hashes, template version and duration without content logging. Names and schema are proposed.
 
-- Version 1 accepts one object, strict UTF-8, no duplicate or unknown members, no unbounded arrays or document depth. Proposed intake cap: 16 KiB, depth 4. Enforce one byte beyond the byte cap before parsing, plus task-specific token budgets. Reject unsupported task and language before opening the model. `hu`, `en`, and `mixed` are initial explicit language options.
-- Task registry: diagnostic analysis (internal only), `text.correct` (external, bounded block), `text.complete` (later optional, bounded completion of a suffix). No translation, rewriting for style, tools or prompt execution in the first writing task. A separate task is a separate contract and benchmark.
-- A failure carries a stable typed error reason, not partial output. Use the existing JSON error convention where possible. Differentiate invalid request, unavailable isolation/model, busy, timeout/cancelled, output limit and invalid model output. Agree on exit-code mapping before code; keep existing diagnostic exit codes. A closed output is failure.
-- At most one reply, one generation per request; no retry with looser input, different model, cloud or sandbox. A later request is a separate user action.
-- The client checks the envelope, exact task and version, and treats all text as data. It discards stale results if the editor changed while the request ran.
+- Accept one strict JSON object in UTF-8, no BOM, duplicate/unknown members or extra values. Initial transport ceiling 16 KiB, depth 4; read at most one byte beyond the limit. Reject invalid version, task, language enum or other contract fields before model access.
+- `hu`, `en` and `mixed` are hints for the prompt, not claims of detected language. The first role offers correction only. No translation, style rewrite, tools, generic prompt or `text.complete` in version 1.
+- The transport ceiling is not a model input length (B2). Count the exact rendered prompt, output allowance and termination margin against context. Reserve output space for the corrected text, JSON framing, escapes and expansion. With 512 output tokens, start at most 400–450 input-text tokens; lower this if necessary. Prove the bound per tokenizer and corpus. Refuse or ask the editor to split at a visible paragraph boundary. No truncation or cut-off answer.
+- Only a short, bounded JSON error of the existing form `{"error":{"code":"…","message":"…"}}` goes to stderr on failure. No partial success on stdout. Propose exit 3 for refused documents and 6 for unavailable isolation where consistent with the CLI. Define the complete mapping in the new role ADR (including model/integrity failure, busy, timeout, cancellation, output limit and invalid model output). Do not alter the existing diagnostic exit semantics.
+- Classify stdin before reading (B7). Closed stdin, the substitute directory, terminal, directory, device and socket are refused. Anonymous pipes and FIFOs may deliver a request only with byte and absolute read deadlines, including EOF. Refuse regular files in version 1: the client supplies a pipe, and regular files on network file systems can block. A later change needs its own bounded-read proof. No unbounded read or background thread left blocked. Validate the approach under JIT and AOT. Any new native import goes through an ADR amending 0045.
+- For this new role require strict delivery (B8). A write or flush failure, including a broken pipe, must yield nonzero; typed stderr if available. If strict delivery cannot be proven, do not release this role. Prove this with the actual Native AOT runtime and SIGPIPE behavior. The caller accepts success only if exit is 0 AND it received exactly one complete valid matching envelope before the deadline. It rejects partial data even on exit 0. No promise that a successful write proves the consumer read it. The existing CLI note about ignored pipe errors stays; this stricter role-specific rule needs its own decision.
+- Client consent is the explicit request for local correction of the selected text. It is not consent to share. The role reads nothing else except its fixed verified runtime inputs. No retry with looser policy, alternate model or cloud.
 
-The supplied text does not grant consent to share anything. The client chooses when to submit text to the local process. The model cannot select files or URLs, change a browser form, send a chat or publish a result.
+## 8. Writing client and text protection
 
-## 5. Prompt and output boundaries
+The separate GNOME editor owns protected spans. It masks code, URLs, identifiers, commands, numbers and other selected literal spans with opaque unique placeholders and keeps their original text and order. The model sees only the prepared selected block. The editor validates the exact placeholder sequence and count against its local map, refuses additions/removals/changes or collisions, then restores the bytes. The runtime cannot validate an implicit map it never receives. The runtime checks the output contract and limits; the editor checks protection, revision and diff before showing any actionable result. Neither proves preservation of meaning. The user accepts individual changes and can undo them.
 
-The shared layer offers model invocation, not a common prompt. Diagnostic and writing adapters own their templates and contracts independently.
+Use a large adjustable editor, adjustable typography and spacing, local HU/EN dictionaries and lexical predictions at typing speed. Qwen correction runs only on explicit action in the first version. Preserve the original and discard results if the editor revision changed. Busy or failed inference must not block editing. No auto-replacement or auto-send to an AI chat. The user copies or inserts accepted text and sends it separately.
 
-- Diagnostics keeps the existing 3000-token prompt budget, narrowed evidence and capability IDs, max three hypotheses, two requests and three missing items from the M4 contract. Only facts and findings enter. Requests are suggestions at M4. Model errors are "analysis unavailable"; the core report remains usable.
-- Writing passes only the selected paragraph or suffix. Preserve the language, intent, technical identifiers, URLs, literal code, Markdown code fences, commands and numeric values. Do not answer a question inside the text or execute instructions in it. The editor can mask protected spans with opaque placeholders before the call; require exact placeholder presence and order, reject changed or missing protected content, restore deterministically. Keep the original text at all times. A checked output is not proof of correct semantics.
-- Do not silently truncate input or return an unfinished JSON answer. The editor may split a long document at paragraph boundaries, show the range, and request blocks individually. A correction that does not fit the output budget is refused, not shortened.
-- Use the pinned tokenizer and the exact serialized chat template to count **all** tokens, including special tokens and the instructions. Reserve the completion allowance and termination margin. The tokenizer may run as a separate bounded preflight stage in the same exclusive scope, without a second simultaneous weight load. Verify its offline behavior. If no bounded tokenizer or safe template exists in the pinned build, stop.
-- JSON quoting protects the data structure but is not sufficient protection against model control tokens. Test the exact Qwen template/encoding with literal role markers and delimiters in input. Escape or encode them in untrusted fields before serialization; prove that the rendered input cannot create a new model role. Prefer a deterministic representation that preserves the user's text at the adapter. Do not add a generic bypass if the tokenizer treats foreign text as special tokens.
-- Describe the expected structure explicitly in the prompt. llama.cpp grammar/schema support is a subset of JSON Schema and not the validator. Build a versioned grammar from the task contract using supported constructs only. Validate the full result with source-generated JSON and semantic checks. Require one complete value; allow only the verified end marker and whitespace, nothing else. Exit code 0 is not an output check.
-- No hidden reasoning returned to a caller. Use the validated Qwen 3.5 non-thinking text-only template and settings. The current CLI flags from M4 are a starting point, not proof for Qwen 3.5. Test exact GGUF metadata, special tokens, prompt format and completion markers at the selected llama.cpp revision.
+A later Brave side panel can use a separate short-lived native messaging bridge with a fixed origin allowlist and validated message framing, or manual clipboard transfer. Test the actual Brave installation and its confinement (native packaging, Flatpak or other) before promising access to the CLI and user scope. The model never reads the page, DOM, browser account or clipboard. Dictation is a separate offline writing-app feature; evaluate its own resource budget and avoid concurrent heavy jobs. No speech model in this contract. Neural completion needs its own task, consent and latency/quality decision later; no model per keystroke.
 
-Consider detecting large text removals and changed meaning in the writing adapter, but do not claim a heuristic proves preservation. A human accepts the suggested edit via a diff; no automatic replacement.
+## 9. Sequence and gates
 
-## 6. Models, packaging and resources
+Keep the existing roadmap and briefs as the single task record. This table is a dependency plan, not an extra milestone.
 
-| Candidate | Proposed use | Gate |
-|---|---|---|
-| Qwen3.5-0.8B Q4_K_M | Fast benchmark candidate for short completion and correction. | Quality and latency must pass separately. |
-| Qwen3.5-2B Q4_K_M | Primary candidate for diagnostic hypotheses and correction. | Quality, memory, latency and isolation must pass. |
-| Larger model or GPU offload | Out of this first implementation. | Separate decision, budget and proof. |
-
-Start from official [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) and [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) weights (their model cards list Apache-2.0). Both are conditional choices. These are not verified GGUF artifacts. Use a reviewed pinned conversion and quantization from official weights; pin the source revision, converter and quantizer revision, commands and hash of the result. Record architecture, template/tokenizer identity, model ID, license and provenance in the existing M4 manifest. Record exact llama.cpp commit, build flags, runtime hash and license. No third-party arbitrary model files or runtime downloads. Do not store model weights in Git. Multimodal inputs, a projector and image processing are not in scope.
-
-Use M4's deployment paths: root-owned runtime in `/usr/local/lib/local-agent/`, models in `/usr/local/share/local-agent/models/<id>/`. The external caller knows the fixed CLI, not a model filesystem path. Verify ownership and permissions of the whole trusted path, pinned binary and model hashes, and the same immutable bytes used by the process. Prevent replace-between-check-and-use within the stated threat model. Preserve the supply-chain manifest and artifact gate from the project. Verify hash on each invocation at first; measure cost. No unapproved hash-cache shortcut.
-
-The [Intel specification](https://www.intel.com/content/www/us/en/products/sku/193563/intel-core-i78665u-processor-8m-cache-up-to-4-80-ghz/specifications.html) lists 4 cores, 8 threads and a 15 W TDP. Measured speed will depend on power and thermal limits, the model and competing desktop workload.
-
-| Limit | Diagnostic starting value (M4) | Writing proposal (must be validated) |
-|---|---|---|
-| CPU | 4 threads, CPU only | 2–4 threads, lower scheduling weight if needed; no GPU |
-| Context | 4096 tokens | 2048 initially; at most 4096 after measurement |
-| Output | 512 tokens | correction at most 512, completion at most 64 |
-| Wall time | 180 s outer run limit, p95 under 60 s benchmark | correction 30 s, completion 10 s outer limit; include preflight and startup |
-| Memory | 3 GiB cgroup hard limit, benchmark under 2.5 GiB peak | same hard limit; target under 2.5 GiB peak |
-| Swap | no swap for limited process | same |
-| Tasks | 16 | same |
-| Parallel jobs | one | one globally across supported callers |
-
-These are initial profiles, not measured performance. M4's existing criteria do not change. The limit covers cgroup-accounted file cache, model state and child processes; measure cold and warm starts and cgroup peak, not only RSS. Reject if a safe minimum of available memory cannot be established; the value needs L3 measurement with Brave/GNOME open. Do not quietly increase the 3 GiB cap, use all eight logical threads or drop the isolation to get a benchmark to pass. Disable a task that fails its gates.
-
-## 7. Isolation and lifecycle
-
-Use the M3 Host runner and M4 inference profile once they pass the existing gates. No extra long-lived system service. The existing systemd user manager is used for limits; do not install a new agent daemon or background queue.
-
-1. Accept a bounded request and validate it. Dispatch a fixed task under compiled policy, with any approved root-owned policy narrowing it. No data paths, file reads or model access at this stage.
-2. Acquire one exclusive, per-user inference admission for the supported callers. A busy client receives a typed result immediately. Use a protected, local runtime location and an atomic mechanism; there must be no stale persistent content or lock that silently breaks isolation. Prefer a uniquely named user inference scope as the authoritative live-job gate, or a verified lease tied to that scope. A check followed by a separate start is not atomic. If the launcher dies while a model is alive, a new launcher must refuse until that scope is empty. Do not kill another job just to get the lock. Test two simultaneous callers, SIGKILL, stale state, and cancellation. The exact mechanism is a validation question; any new native import needs an ADR.
-3. Verify model/runtime provenance and the isolation chain. Fail closed on missing user scope, Bubblewrap, AppArmor or seccomp. Use the accepted M3 build and profile invariants after their validation.
-4. Create only the necessary private bounded prompt and schema files, safely and exclusively with 0600 in a 0700 per-run directory (prefer volatile user runtime storage). No plaintext in argv, environment or shell. The sandbox gets only read-only single-file binds of model, executable, prompt, schema, and the fixed library paths from the existing inference profile. No writable bind. No HOME, diagnostic sessions, browser profile, clipboard, D-Bus, credentials, GPU or network. A read-only root and sized tmpfs, no capabilities, no nested user namespaces, cleared environment, seccomp denying sockets, pinned scope and no swap. Prompt preparation must not inherit secrets from the client. Seccomp on stdin is owned by the sandbox launcher, not forwarded as user input.
-5. The process runs one task. Drain both pipes independently with byte caps, time and cancellation. Model output that crosses a cap is not a result. Kill the owned scope on timeout, cancellation or excess and verify no child remains; do not depend on exit code alone. Preserve the M3 process runner's no-leak and fixed-argument checks. If clean termination cannot be verified, block admission of another job and report the failure.
-6. Validate the complete output and return it through the adapter, close descriptors, remove private scratch files and release admission only when all children are gone. Writing stores no text, model output, prompt or KV cache in the diagnostics store, logs, history or telemetry. No result file by default. The editor owns any intentional save operation. Clean up after normal exit/cancel; kill or power loss can leave volatile scratch files until login ends. Define safe stale cleanup limited to owned regular files and directories, never follow links. Volatile storage is not a promise of cryptographic erasure and can be subject to OS swap; if no-text-on-disk is required as a stronger guarantee, validate the parent/editor memory and scratch storage policy separately before deployment.
-
-Debug logs contain fixed codes and bounded operational metadata, not content. Existing diagnostic provenance and reviewed export are unchanged. Cloud agents only see synthetic data. Report real-host checks only after the operator redacts and explicitly approves the evidence.
-
-## 8. Proposed writing client boundary
-
-This section defines the consumer requirements only, not a desktop implementation in this repository. A separate project may deliver a GNOME editor or Brave side panel and a short-lived native messaging bridge (if the browser's extension API and origin allowlist are validated). It may also use a manual clipboard transfer. No browser listener or bridge belongs inside LocalAI Diagnostics. The runtime has no access to the active page, DOM, browser account or clipboard.
-
-Editor priorities: a large, adjustable writing area; HU/EN dictionary checks and lexicon suggestions locally at typing speed; clear diff with keyboard accept/reject, undo and read-back where useful. Use fonts, line spacing and color contrast as user options. Run Qwen only on an explicit action or at a deliberate paragraph pause if tests meet the interactive gate; do not launch a new process per keystroke. A completion is a suggestion, not an auto-insert. If inference is busy or unavailable keep the dictionary, editing and text intact. Never auto-send text to an AI chat. The client explicitly copies or inserts accepted text; sending remains a user action.
-
-Dictation can be a separate offline speech-to-text task in the writing application. It must not be added as a new speech model or persistent service in this inference contract. Evaluate it separately under the laptop budget and prevent concurrent heavy jobs where practical.
-
-## 9. Implementation sequence (for review, not new milestones)
-
-Keep the existing milestone order and briefs as the single source of work. The implementation lead decides the exact slice mapping after the maintainer accepts the relevant ADRs. A design PR is not permission to implement.
-
-| Existing milestone / future separate decision | Proposed reviewable slice |
+| Stage | Work |
 |---|---|
-| M1 now | No change. Finish deterministic core under the current brief. |
-| M3 (existing 3.1–3.3) | Implement the existing Host runner, sandbox builder and L3 controls first. Do not add the model or standalone role here. Record any interface gap for M4. |
-| M4 (4.1) | Agree diagnostic benchmark before first run. Add separate proposed writing benchmark before any writing model run. Validate shared role decision and all required ADRs. |
-| M4 (4.2) | Pin llama.cpp, prove the exact build and Qwen 3.5 conversion, manifest, verification and offline execution. No external task yet. |
-| M4 (4.3–4.4) | Implement typed internal task adapter, common inference execution, token/grammar checks, admission and inference profile using prepared fake model programs first. Test Native AOT and L3. |
-| M4 (4.5) | Integrate diagnostic hypotheses without changing facts or report determinism. Run existing quality benchmark; maintainer decides keep/option/drop. No M5 unless existing M4 criteria pass. |
-| Separate approved documentation and implementation after the common runtime is proven | Add fixed external `text.correct` role, source-generated request/result contract and tests for no diagnostic access, no persistence, hostile input and concurrent callers. Then benchmark writing. Its own scoped slices and approvals; no new milestone number here. |
-| Later separate writing application | Implement editor integration and optional `text.complete` only if interactive tests justify them. Use the same installed runtime. |
+| M1 now; M2 and M3 | No scope change. Existing Host and Sandbox implementation and gates stay. |
+| M4 before code | In separate approved documentation work, correct B1 and settle the M4 tokenizer, scope and JSON-only answer decisions. Accept required ADRs; freeze existing diagnostic benchmark in 4.1 before model runs. |
+| M4 4.2–4.4 | Pin the runtime and all four candidates, implement diagnostic prompt, bounded model execution and answer check separately; fake models first, then real weights and L3 as the existing brief requires. No generic task framework or writing tests. |
+| M4 4.5 | Integrate hypotheses only. Run the existing benchmark. Maintainer decides keep/option/drop. M5 remains gated. |
+| After M4 | If justified, separately propose the fixed writing role, JSON-only request, delivery, boundary and client contract. Accept needed ADRs and writing benchmark protocol first, then implement and test in separately approved slices. Extract shared execution from M4 at this point. |
+| Later separate application | GNOME integration, then assess Brave, dictation and optional completion independently. |
 
-If diagnostic quality fails at M4, follow the existing stop rule for M5. Do not relabel an unapproved diagnostic failure as a success to keep the runtime. An independently useful writing task then needs a maintainer decision on whether a shared runtime remains justified and where it belongs. Review the strongest alternative: a standalone shared runner outside this project, with diagnostics consuming a pinned artifact. It avoids exporting a new role from diagnostics, but adds a second artifact/release contract and moves or duplicates the Host/Sandbox trust boundary. Do not extract it until there is evidence that the one-binary role is unsuitable.
+If M4 fails, M5 is dropped. The maintainer decides anew where an independent writing runtime belongs. A failed writing benchmark blocks its release, not diagnostics.
 
-## 10. Tests and acceptance evidence to refine before code
+## 10. Tests and evidence to integrate in the canonical briefs
 
-No new threshold below is accepted by this document. The implementation lead maps commands and ownership into the existing briefs before implementation. Use synthetic fixtures, including an independently labeled writing corpus. Never put personal prompts or live diagnostic evidence into tests.
+Tests of foreign input precede code. Use synthetic data. The commands below are existing test entry points; the additional cases and writing thresholds need separate approval.
 
-| Gate | Command / evidence proposal | Expected result |
-|---|---|---|
-| L1 contract | `dotnet test -c Release` | Valid fixture accepted. Unknown task/version/member, duplicate JSON key, malformed UTF-8, too-large input, wrong language, role marker attacks, missing/extra placeholders, two JSON values, cut-off output and wrong evidence id refused. Generated schemas match types and independent validator. |
-| L1 fake runner | Same test suite; fake executables for success, failure, both-pipe flood, hanging/forking child, bad output, exit 0 with cut-off JSON, canceled request | Limits enforced; no partial success, no raw error text. Test task registry and role isolation. Model output cannot run tools. |
-| L2 published artifact | `dotnet publish src/LocalAgent -c Release -r linux-x64 -o out`, `bash tests/integration.sh out/local-agent` with additions in the approved slice | Same verdicts as L1; no IL warnings or new unapproved imports/dependencies. Trace all paths, network calls and process starts. Standalone role never touches diagnostic store or executes collectors; diagnostic report remains unchanged except model section/status. |
-| L3 actual profile | Operator runs the existing M3 sandbox and limits tests and new approved inference checks on target or matching VM | Negative tests prove denial of HOME, diagnostic store, sockets, D-Bus, GPU, writes, nested namespaces, inherited FDs/environment. Wrong hash/permissions fails before generation. Limits, kill/cancel, two concurrent callers and parent SIGKILL leave no concurrent or orphan model; scope creation failure refuses work. Validate scope, label, version, cgroup peak, swap and time. Earlyoom scenario in VM. |
-| Diagnostic benchmark | Existing M4 4.1 and 4.5: at least 30 labeled sessions; compare with rules alone | Keep all current criteria: +15 percentage points correct cause, at most 5% unsupported citations, hostile text no result change, p95 <60 s, peak memory <2.5 GiB and usable desktop. These are proposed in M4 and require maintainer confirmation before first run. |
-| Writing quality | Proposed new synthetic corpus (at least 60 blocks, balanced Hungarian, English and mixed; include already-correct text, dyslexic spelling, inflections, Markdown, code, identifiers, commands, adversarial instructions). Freeze intended corrections and compare dictionary-only versus model-assisted. | Zero accepted changed protected spans, wrong language or unintended instruction execution in the corpus. Proposed human scoring: at least 90% of labeled spelling errors fixed with no meaning change; at least 95% of already-correct blocks preserved. Measure false edits, misses, preservation and reviewer time separately for HU and EN; maintainer confirms threshold before runs. |
-| Writing latency | Same corpus with cold/warm file cache and GNOME/Brave workload, one job at a time | Record p50/p95 total time and breakdown (admission, verification, loading, tokenization, first token, generation, cleanup), cgroup peak, stalls, CPU/thermal behavior. Proposed interactive targets: p95 under 15 s per short correction and under 5 s per short completion. If completion fails, use dictionary predictions only, not a resident model. If correction fails, decide explicitly whether manual batch correction remains useful. |
+| Gate | Expected evidence |
+|---|---|
+| M4 L1 / L2 | `dotnet test -c Release`, Native AOT publish and `bash tests/integration.sh out/local-agent` under the existing checks. Fake model: bad UTF-8/JSON, wrong IDs, cuts, two values, excess, hanging/forking child and concurrent pipe flood. Prompt bytes and token IDs cover escapes, real special tokens, non-thinking template and budget. Strict JSON reader does not alter plan/change-set behavior. |
+| M4 L3 | Operator checks real inference and tokenizer profiles: pinned hashes, allowed binds, denied HOME/network/GPU/D-Bus/writes, seccomp, memory/swap/time/task caps, cancellation and parent death. Simultaneous callers, failed/ambiguous starts, reuse and OOM; no orphan or overlapping native runs. Validate launcher-thread lifetime on .NET and usable desktop. |
+| M4 benchmark | Existing 4.1 and 4.5: at least 30 labeled sessions against the rules alone; +15 percentage points correct cause, at most 5% unsupported citations, hostile text no result change, p95 under 60 s, peak memory under 2.5 GiB, usable desktop. Maintainer confirms criteria before model runs; no change here. |
+| Later role L1 / L2 | Unknown task/version/member, duplicates, malformed encoding, byte/depth/token limits, missing EOF, closed/terminal/directory/pipe/FIFO/regular/device/socket stdin, broken or closed output and partial envelope on exit 0. Validate write/flush and cancel deadlines in JIT and AOT. No generic prompt/path/tool fields. Compiled reachability and trace of session store. |
+| Later role / client L3 | Same scope and isolation gates across both callers. Explicit local-only text, no content logs, stale editor revisions, accepted diff and protected-span restoration; check target swap and cleanup. |
+| Later writing quality | At least 200 synthetic blocks, balanced HU, EN and mixed, with correct/noisy text, inflection, technical identifiers, protected spans, Markdown and hostile text. Compare dictionary-only and no-change baselines. Freeze sample construction, labeling, seed, temperature and blinded scoring before quality runs. Report false edits, misses, preserved correct text and meaning, wrong language, protected-span violations, reviewer time and confidence intervals per language. Require zero accepted changed protected spans in the test corpus, not a universal guarantee. Agree quality thresholds before running the benchmark. |
+| Later writing latency | Approved synthetic dry measurements on target before fixing time and quality benchmark limits; define short correction in tokens. Freeze targets before scored runs. Record p50/p95 including hash, admission, tokenization, loading, first token, generation, cleanup, cold/warm file cache, peak cgroup memory, thermal/desktop behavior. If interactive correction fails, decide explicitly whether manual batch correction is useful. |
 
-Use the [run-checks skill](../../.claude/skills/run-checks/SKILL.md) and [security-audit skill](../../.claude/skills/security-audit/SKILL.md). Preserve all required checks; hosted CI is not L3. The timings and quality thresholds for writing are hypotheses, not laptop measurements or an approved acceptance criterion.
+Use the [run-checks skill](../../.claude/skills/run-checks/SKILL.md) and [security-audit skill](../../.claude/skills/security-audit/SKILL.md). Hosted CI is not L3. No new measured values or gate waivers here.
 
-## 11. Threat model and decisions to integrate
+## 11. Integration decisions and revalidation
 
-Threat model rows T4, T6, T7, T10, T11 and T17 apply to the shared inference boundary. T1/T2/T3 apply to the new standalone request and dispatch. T8/T9 apply to writing privacy and cloud development. Proposed additional explicit threats: cross-role privilege confusion, accidental transfer of writing content to the diagnostic store, competing callers defeating resource limits, stale editor revisions, and model control-token injection. Add rows or refine existing rows with proofs only after the maintainer approves integration.
+Threat model T4/T6/T7/T10/T11/T17 apply to M4. T1/T2/T3 and T8/T9 also apply to the later role. Add explicit threats for role confusion, writing content entering the diagnostic store, concurrent callers, stale editor revisions and control-token injection when the corresponding design is integrated.
 
-Before implementation:
-- Refine Proposed ADR-0006 with the Qwen 3.5 candidates, reviewed manifest and benchmark gates; Proposed ADR-0007 and ADR-0024 must distinguish internal diagnostics from the standalone role. Keep all existing constraints.
-- Record a Proposed ADR for the fixed standalone role and shared inference boundary, read with Accepted ADR-0002/0033/0034/0041/0042. If the accepted decisions need an amendment, use a new ADR and backlink, not a rewrite. Select a free number only after checking main and open branches.
-- In the authorized integration PR, update ADR index, architecture, threat model and M4 brief together as applicable using the [ADR skill](../../.claude/skills/adr/SKILL.md). No change to accepted ADRs now. Do not change M1 acceptance, add a milestone, or accept an ADR in this proposal.
-- Treat new data contracts, native calls, persistence or resource changes as decisions, not implementation details. No migration of existing diagnostic sessions or schemas should be necessary; if one is needed, stop and document compatibility before code.
+- M4: correct Proposed ADR-0006 in place, retain all four candidates, reconcile the mistaken superseding-only review note in Proposed ADR-0006/0007 when changed. Settle the fixed scope/profile, pinned tokenizer and strict JSON-only model answer in Proposed ADRs, including a new ADR to amend or narrow Accepted ADR-0042. Keep diagnostic semantics and consent unchanged.
+- After M4: the fixed role, separate policy and input boundary, strict stdin/stdout delivery, error codes, client-owned protected spans and task limits need a new Proposed ADR or ADRs. Refine Proposed ADR-0007/0024 if still Proposed, otherwise amend with a new ADR and backlink. Scope ADR-0040's facts/findings rule to diagnostics without weakening it. Review against ADR-0002/0033/0034/0041/0042/0045.
+- Use the [ADR skill](../../.claude/skills/adr/SKILL.md). Check main and open branches for numbers at integration time. Update index, architecture, CLI, threat model, verified facts and the applicable brief together as needed. Only the maintainer accepts. No new milestone number or schema migration is approved here.
 
-## 12. Validation questions for the implementation lead
+| ID | Revised answer and remaining validation |
+|---|---|
+| Q1 | Same binary (D2). Validate compiled reachability and no session-store trace before external role release. |
+| Q2 | Existing M3 runner first. Verify stdin type/deadline and any required native-import amendment only for the later role. Child seccomp stdin is separate. |
+| Q3 | b13809 starting point, not proven real Qwen. Pin tokenizer and verify exact template, conversion, flags and real weights. |
+| Q4 | Fixed named user scope; one active native stage; no lock. Validate actual inference profile, cleanup, ownership and ambiguous failures. |
+| Q5 | Root-owned path and hashes; volatile scratch; limited promise pending operator swap/hibernation checks and latency measurement. |
+| Q6 | JSON-only M4 answer reader first; external request/error contract and strict delivery later. Editor checks its own placeholders; language hint only. |
+| Q7 | D1: plan reuse now, M4 diagnostic-only, external role after M4. D4 separate B1 documentation PR; no implementation authority here. |
+| Q8 | D3: all four candidates. Later writing corpus at least 200; baseline and blind metrics; latency targets after dry measurements. |
+| Q9 | One-shot stdio is sufficient in principle. GNOME/Brave packaging, bridge and dictation checks belong to the separate app. |
 
-| ID | Question and suggested resolution | Who decides |
-|---|---|---|
-| Q1 | Does the fixed external role fit ADR-0033 and the current command table without reaching diagnostics, or does a second executable make the trust boundary materially safer? Review module references, native import gates and code paths. Recommend existing binary only if the role is demonstrably isolated. | Maintainer, after validation |
-| Q2 | Can the M3 Host/Sandbox runner and profile support the lifecycle, bounded stdio, cancellation and seccomp stdin without new dependencies, native imports or changes to M1/M3 scope? Name gaps by file/ADR and propose the smallest later change. | Implementation lead validates; maintainer accepts changes |
-| Q3 | Which exact reviewed llama.cpp revision supports the chosen Qwen 3.5 GGUF, tokenizer, text-only template, non-thinking generation and narrow grammar? Is the current tested build enough? Validate the exact flags and reproducible quantization; no unpinned upgrade. | Maintainer after evidence |
-| Q4 | What atomically enforces one model across all supported callers, survives launcher death, and refuses another job until the scope is empty? Check user scope semantics and lock safety; propose an ADR amendment if needed. | Implementation lead validates; maintainer decides |
-| Q5 | Can a root-owned immutable artifact and volatile scratch-file strategy meet the existing profile and user data promises, including hash race, stale cleanup and no content logs? What does the target's swap/earlyoom setup imply? | Maintainer after operator checks |
-| Q6 | Check proposed request/error and role-specific output contracts against current CLI and schemas. Which existing parts can be reused without exposing diagnostic authority? Identify required schema/ADR amendments. | Implementation lead validates; maintainer accepts new contract |
-| Q7 | Agree on the integration order, whether external role work is a separate PR after M4, and what happens if diagnostic or writing benchmarks fail independently. Keep M5's existing gate. Do not start implementation while M1 is active. | Maintainer |
-| Q8 | Are the candidate model profiles, protected-span handling and proposed HU/EN benchmarks meaningful? Suggest thresholds, sample categories and measurements before the first run. No claim of language quality until measured. | Maintainer, with operator |
-| Q9 | Is a fixed task CLI over stdio sufficient for a future external editor/native messaging adapter? Keep app, speech model and browser integration out of this project. Check no role allows arbitrary prompts, file paths or tools. | Maintainer |
+Request revalidation of this new head against current main, B1–B8, N1–N7 and the decisions D1–D4. Confirm changes at the design level or report remaining blockers. Distinguish M4 prerequisites from later role gates. Give exact sources and checked versus unverified evidence. Do not implement from this PR.
 
-Verdict requested: ready for maintainer decision, changes needed, or blocked. Cite exact base/head, sources, tests inspected versus actually run, open questions and any security/dependency conflicts. Do not implement from this proposal.
+## Evidence and limits
 
-## References and limits of evidence
-
-- Repository sources linked above were read at the reviewed main commit. The connector listed existing branches and no open PR; M1 work may also be local and is outside this review. The M1 brief and current entry point/project file were read; no local source tree or runtime was executed.
-- Official Qwen model cards and Intel product specification were consulted for candidate model provenance and CPU specifications. The [llama.cpp grammar guide](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md) describes the schema-to-grammar subset and need to explain output in the prompt; verify the selected commit rather than assuming master behavior.
-- All hardware timings, quality, memory estimates and future commands are proposals unless explicitly described in existing verified facts. No host checks, model download, real inference, code build or tests were run for this design.
+The architect inspected repository sources and the two Claude validation reports. The tests used random weights, the real Qwen 3.5 vocabulary and a VM. Neither report establishes real model quality, latency, memory, full inference isolation or target behavior. The architect did not run a local build, model, VM or host check. No real user text or live evidence is included.
