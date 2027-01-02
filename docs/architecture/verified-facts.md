@@ -120,6 +120,8 @@ llama.cpp at `b13809`, built with the options in [M4](../../prompts/M4-local-inf
 | The official [Qwen3-1.7B GGUF](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF) has Q8_0 only (1.83 GB). Q4_K_M means a third party or our own quantization | ADR-0006, ADR-0019 |
 | Qwen3 thinks by default. With 512 output tokens the thinking has to be off | M4 |
 | [Qwen3.5](https://huggingface.co/Qwen/Qwen3.5-2B) has newer models of the same size (0.8B, 2B, Apache 2.0) | benchmark candidates |
+| By default, `llama-completion` replaces escapes such as `\n`, `\"` and `\\` in the prompt, also in a prompt from `--file`. So `\"` in a JSON string becomes `"` and ends the string. `--no-escape` turns this off. Source: `common/common.h` line 603 and `common/arg.cpp` lines 990 to 993 at `b13809`. The run is from the [first validation of PR #9](https://github.com/felegy/local-ai-diagnostics/pull/9#issuecomment-8294551256) and was not repeated | M4, T4 |
+| `llama-completion` reads special tokens anywhere in the prompt, also in foreign text: `<\|im_start\|>` becomes a control token. Written as `\u003c\|im_start\|>`, it stays ordinary text. Source: `tools/completion/completion.cpp` line 279 at `b13809`. The test with `llama-tokenize` and the Qwen 3.5 vocabulary is from the same validation and was not repeated | M4, T4 |
 
 ## Not verified
 

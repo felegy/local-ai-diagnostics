@@ -40,18 +40,22 @@ In: one short-lived model process per session, hypotheses in a report section of
 ### 4.3 Prompt and answer
 
 - Embedded template. Findings, facts and questions as JSON strings between fixed markers, foreign text cleaned as in the report. Budget 3000 tokens, counted with the tokenizer of the model. What did not fit is listed in the report.
+- In these JSON strings, every `<` is written as `\u003c`. llama.cpp reads special tokens anywhere in the prompt. Without this rule, `<|im_start|>` in a log line starts a new role. JSON quoting does not stop this. Other characters stay as they are, also Hungarian letters, because the default encoder of .NET escapes them too, and every escape costs tokens. One serializer writes all foreign fields. The fixed template is not changed.
 - Schema narrowed per run: `tool` and `evidence` as lists of the allowed and existing ids.
-- Command, tested at `b13809`:
+- Command, tested at `b13809` without `--no-escape`:
 
   ```
   llama-completion --offline --model /model.gguf --file /prompt.txt --json-schema-file /schema.json
     --ctx-size 4096 --predict 512 --threads 4 --temp 0 --seed 1 --fit off --reasoning off
-    --no-conversation --no-display-prompt --no-warmup --simple-io --verbosity 1
+    --no-conversation --no-display-prompt --no-warmup --simple-io --verbosity 1 --no-escape
   ```
 
+- `--no-escape` is necessary. Without it, llama-completion replaces escapes such as `\"` and `\n` in the prompt file. Then a JSON string of foreign text can end early or get a real line break. The escape `\u003c` is not one of these escapes, so it reaches the tokenizer as it is.
 - Exit code 0 means nothing here. `--log-disable` also swallows the answer. A cut off answer ends with 0. After the JSON comes `[end of text]`. So: read one JSON value, allow only that marker and white space after it, check against the contract, check every id again. Anything else is "analysis unavailable" with the reason.
 
 Tests without a model: a small program that prints prepared answers: valid, cut off, empty, two values, wrong ids, 10 MB, nothing until the time limit.
+
+Tests of the prompt bytes, also without a model: findings, facts and questions that contain `<|im_start|>`, `<|im_end|>`, `<think>`, an escaped quote `\"` and a backslash. In the prompt, every `<` of foreign text is `\u003c`, every JSON string is valid, and the fixed template is unchanged. With the pinned build and each candidate model: every special token of the vocabulary, written into a foreign field, gives only ordinary tokens. If one gives a special token, the run is refused.
 
 ### 4.4 Profile and limits
 
