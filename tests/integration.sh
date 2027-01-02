@@ -219,11 +219,15 @@ reply="^\{\"plan\":\"[a-z0-9][a-z0-9-]*\",\"steps\":\[$step(,$step)*\],\"tools_c
 # The accepted plans have a valid form. The registry still refuses many of them. What each one must give comes from the file,
 # never from the output of the program:
 #   - a tool that is not in the registry: plan.unknown_capability
-#   - parameters for a capability that has none: plan.unknown_field. A script cannot read YAML, so these files are named.
+#   - parameters for a capability that has none: plan.unknown_field. A script cannot read YAML, so these files are named. The
+#     message must name the params of a step. The contract reader has the same code, but it never looks into the params, so this
+#     shows that the registry step refused the plan.
 #   - else the plan resolves.
 registry=' system.kernel graphics.drm_connectors graphics.edid '
 unknown_params=' depth-7.yaml depth-8.yaml flow-separators.yaml flow.yaml nodes-1999.yaml nodes-2000.yaml params-keys.yaml '
 unknown_params+='scalar-4095.yaml scalar-4096-emoji.yaml scalar-4096.yaml types.yaml '
+# A quote as JSON writes it, in a pattern.
+quote='\\u0027'
 why=()
 resolved=0 unknown=0 fields=0
 for file in "$PLANS"/accepted/*; do
@@ -245,7 +249,9 @@ for file in "$PLANS"/accepted/*; do
       ;;
     *)
       if [[ $want == plan.unknown_field ]]; then fields=$((fields + 1)); else unknown=$((unknown + 1)); fi
-      pattern="^\{\"error\":\{\"code\":\"${want//./\\.}\",\"message\":\"[^\"]+\",\"line\":[0-9]+,\"column\":[0-9]+\}\}\$"
+      message='[^"]+'
+      [[ $want != plan.unknown_field ]] || message="[^\"]+ is unknown in $quote"'collect\[[0-9]+\]\.params'"$quote\\."
+      pattern="^\{\"error\":\{\"code\":\"${want//./\\.}\",\"message\":\"$message\",\"line\":[0-9]+,\"column\":[0-9]+\}\}\$"
       [[ $RC == 3 && ! -s $TMP/out ]] && one_line "$TMP/err" "$pattern" ||
         why+=("$name: want $want, got exit code $RC, stdout: '$(shown "$TMP/out")', stderr: '$(shown "$TMP/err")'")
       ;;
