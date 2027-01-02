@@ -186,7 +186,7 @@ Markdown, built only from stored data, so that it can be rebuilt byte for byte. 
 
 ## Model input and output
 
-From M4 on. The input is a fixed template with findings and facts, at most 3000 tokens. The output has to match [`model-analysis.v1`](../../schemas/model-analysis.v1.schema.json):
+From M4 on. The input is a fixed template with findings and facts, at most 3000 tokens. Foreign text enters the template only as JSON strings, and every `<` in them is written as `\u003c`, so that it cannot form a control token of the model ([T4](../security/threat-model.md)). The output has to match [`model-analysis.v1`](../../schemas/model-analysis.v1.schema.json):
 
 - up to three `hypotheses`, each with a confidence and at least one evidence id,
 - up to two `requests` for registered capabilities: shown as suggestions in M4, checked by policy and run in M5,
