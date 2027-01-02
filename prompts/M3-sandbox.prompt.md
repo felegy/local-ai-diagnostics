@@ -19,6 +19,7 @@ In: process runner, `collector` profile, limits, `logs.kernel` and `logs.drm`, t
 - In module `Host`, the only place that starts a process. A unit test searches the sources for others.
 - Absolute path, argument list, empty environment except what the caller names (`systemd-run` needs `XDG_RUNTIME_DIR`, nothing else), `/` as working directory, stdin closed or a given byte array.
 - Reads stdout and stderr at the same time, keeps up to the limit and drains the rest, so that the child does not block. Ends the child at the time limit and waits for it.
+- Starts the child on a thread that lives as long as the child, for example the main thread, and waits for it there. `--die-with-parent` acts when the thread that started the child ends, not only when the process ends. After an `await`, the code runs on a pool thread. .NET ends such a thread when it is idle, and the child dies with it. That gives exit code 137, like a memory kill. So the start and the wait are synchronous.
 - Gives the same result type as a native collector (ADR-0034): status or reason, bytes, `truncated`, duration, exit code, program version.
 
 Tests: endless output on both pipes, no output, a child that ignores SIGTERM, a double-forked grandchild, a missing program.
@@ -44,6 +45,7 @@ Tests: endless output on both pipes, no output, a child that ignores SIGTERM, a 
 | write anywhere except `/tmp` and `/dev/shm`, and more there than the limit | fails |
 | more memory or more time than allowed | killed, and nothing is left running |
 | more processes than allowed | `fork` fails, nothing is killed |
+| a program that sleeps for 40 s, with a time limit of 60 s for this test, started through the process runner | ends with 0. The control starts it after an `await` and sees 137 |
 | descriptors, environment, hostname | only 0 to 2, two variables, `sandbox` |
 | arguments and bind paths with `${HOME}`, `$HOME`, `$$` and `$(id)` | arrive unchanged |
 | a pipeline in which one part uses up the memory | exit code 137, no result that looks complete |
