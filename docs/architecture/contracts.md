@@ -5,6 +5,7 @@ Documents that cross a trust boundary. The schemas are in [`schemas/`](../../sch
 ## Rules for all documents
 
 - Field names are `snake_case`. Every document starts with `version`, an integer.
+- The JSON replies of the commands, also the errors, are not documents in this sense, and they have no document version. If a reply has a field `version`, it is the version of the capability. This applies to the [output of validate](#output-of-validate) and to the [output of collectors](#output-of-collectors).
 - A reader accepts exactly the versions it knows. Unknown fields, duplicate fields, a wrong type or a wrong case are errors, never warnings.
 - Absent is not null. Leave out an optional field that has no value. Facts use `null` for "looked, but unknown", with a reason in `warnings`.
 - An optional field may be added within a version. Every other change of what is accepted needs a new version and a migration note.
@@ -118,7 +119,7 @@ The program prints this line for it:
 | `steps[]` | one entry for each step, in the order of the plan |
 | `steps[].tool` | the id of the capability |
 | `steps[].optional` | `optional` of the step, `false` if the plan does not have it |
-| `steps[].version` | the version of the capability |
+| `steps[].version` | the version of the capability. The reply itself has no version |
 | `steps[].class` | `native`, `sandboxed` or `host` |
 | `steps[].sensitivity` | `low`, `personal` or `secret_prone` |
 | `steps[].reads` | the path patterns of a native capability |
@@ -157,7 +158,7 @@ With `--json`, `collectors list` prints one object on one line, with the capabil
 
 | Field | Holds |
 |---|---|
-| `id`, `version`, `class`, `summary`, `sensitivity` | as in the [descriptor](#capability-descriptor). `collectors list` has only these |
+| `id`, `version`, `class`, `summary`, `sensitivity` | as in the [descriptor](#capability-descriptor). `collectors list` has only these. `version` is the version of the capability, and the reply itself has no version |
 | `sensitivity_reason` | why the capability has this sensitivity |
 | `reads` | native: the path patterns. It is not there for a capability that runs a program |
 | `argv` | sandboxed and host: the program and its fixed arguments. It is not there for a native capability |
