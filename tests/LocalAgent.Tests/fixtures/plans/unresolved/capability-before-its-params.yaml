@@ -1,0 +1,6 @@
+version: 1
+diagnostic: { id: a, description: b }
+collect:
+  - params:
+      connector: -x
+    tool: graphics.hdmi

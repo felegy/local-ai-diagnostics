@@ -11,8 +11,13 @@ internal static class PlanCorpus
 
     public sealed record Refusal(string File, string Code, int Line, int Column);
 
-    public static List<Refusal> Refused { get; } =
-        [.. File.ReadLines(Path.Combine(Root, "refused.tsv"))
+    public static List<Refusal> Refused { get; } = ReadTable("refused.tsv");
+
+    /// <summary>Plans with a valid form that the registry refuses.</summary>
+    public static List<Refusal> Unresolved { get; } = ReadTable("unresolved.tsv");
+
+    private static List<Refusal> ReadTable(string file) =>
+        [.. File.ReadLines(Path.Combine(Root, file))
             .Where(line => line.Length > 0 && line[0] != '#')
             .Select(line => line.Split('\t'))
             .Select(cells => new Refusal(cells[0], cells[1], Number(cells[2]), Number(cells[3])))];
@@ -23,6 +28,8 @@ internal static class PlanCorpus
         [.. Directory.EnumerateFiles(Path.Combine(Root, "accepted")).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal)];
 
     public static byte[] ReadRefused(string file) => File.ReadAllBytes(Path.Combine(Root, "refused", file));
+
+    public static byte[] ReadUnresolved(string file) => File.ReadAllBytes(Path.Combine(Root, "unresolved", file));
 
     public static byte[] ReadAccepted(string file) => File.ReadAllBytes(Path.Combine(Root, "accepted", file));
 

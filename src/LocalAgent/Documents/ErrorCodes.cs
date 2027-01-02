@@ -34,4 +34,7 @@ internal static class ErrorCodes
     public const string WrongType = "plan.wrong_type";
     public const string Length = "plan.length";
     public const string Pattern = "plan.pattern";
+
+    // The registry. The form of the plan is valid
+    public const string UnknownCapability = "plan.unknown_capability";
 }

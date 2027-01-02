@@ -42,6 +42,10 @@ public class RefusedPlanTests
         var codes = typeof(ErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetRawConstantValue()!).ToList();
 
         Assert.All(codes, code => Assert.Matches(new Regex(@"^plan\.[a-z]+(_[a-z]+)*\z"), code));
+
+        // The reader does not know the registry, so a plan for this code is in the other table (PlanResolverTests).
+        Assert.Contains(PlanCorpus.Unresolved, r => r.Code == ErrorCodes.UnknownCapability);
+        Assert.True(codes.Remove(ErrorCodes.UnknownCapability));
         Assert.Equal(codes.Order(StringComparer.Ordinal), PlanCorpus.Refused.Select(r => r.Code).Distinct().Order(StringComparer.Ordinal));
     }
 
