@@ -14,6 +14,8 @@ In: process runner, `collector` profile, limits, `logs.kernel` and `logs.drm`, t
 
 ## Slices
 
+Before the registry gets its first `sandboxed` or `host` capability, `validate` must show the program and its arguments for such a step, in the text and in the JSON output. Today it shows only `reads`, and `reads` is empty for these classes. So the operator would not see what runs.
+
 ### 3.1 Process runner
 
 - In module `Host`, the only place that starts a process. A unit test searches the sources for others.

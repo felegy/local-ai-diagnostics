@@ -50,6 +50,7 @@ Then a mutation test: 20 000 seeded byte changes of valid plans. Each ends in a 
 ### 1.3 Reader and collectors
 
 - `Host` reader: bound to a root and to the declared patterns of one descriptor. Refuses other paths, anything that is not a regular file, and more bytes than the limit. With `--host-root` a link must not lead out of the root.
+- Decide and document a rule for symbolic links before the reader is written. The entries of `/sys/class/drm` and the file `/etc/os-release` are normally symbolic links, and their targets are outside the declared patterns. The rule must say what the reader does with such a link. The fixture roots need links of this kind, and T3 in `docs/security/threat-model.md` and the list of opened files in `tests/integration.sh` must agree with the rule.
 - `system.kernel`, `graphics.drm_connectors`, `graphics.edid`: collect bytes, store them, parse them with a pure function. Facts as in `contracts.md`.
 - EDID: base block with checksum, detailed timings, name and serial descriptors. CTA-861 extension with video codes, the HDMI block including its own 4K codes (`HDMI_VIC` 1 to 4), and the maximum TMDS clocks. HDMI 1.4 monitors announce 4K at 30 Hz there, so without it a rule draws the wrong conclusion. Count blocks that were not decoded.
 - `modes` in sysfs has names without refresh rates. Do not invent one.
@@ -90,6 +91,7 @@ Test: a line in foreign text with a longer run of backticks than the fence, a he
 ### 1.6 `diagnose` and gates
 
 - Put it together with consent, exit codes and `--json`.
+- Decide which id the operator types if several capabilities of a plan need a typed id. `docs/architecture/cli.md` does not say it. Write the decision there.
 - `completion zsh` and `completion bash` from the command table. Snapshot tests for help and completion.
 - `tests/integration.sh`: all of `cli.md` that exists, against the fixture roots. `strace` proves no network call and no opened host path outside the declared ones and the runtime's own (keep that list in the script, with a reason per line). Peak memory and time against the budgets.
 - Measure on the target and replace the starting limits in `overview.md`.
