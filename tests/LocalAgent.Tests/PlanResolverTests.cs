@@ -110,6 +110,8 @@ public class PlanResolverTests
     {
         var table = Cli.CommandTable.Product;
         var names = table.Commands.Select(c => c.Name)
+            .Concat(table.Commands.SelectMany(c => c.Name.Split(' ')))
+            .Concat(table.Commands.Select(c => c.Name.Replace(' ', '.')))
             .Concat(table.Commands.SelectMany(c => c.Options).Concat(table.EveryCommand).Select(o => o.Name))
             .Concat(table.Options.Select(o => o.Name))
             .Concat(table.Commands.Select(c => $"{c.Handler.Method.DeclaringType!.Name}.{c.Handler.Method.Name}"))

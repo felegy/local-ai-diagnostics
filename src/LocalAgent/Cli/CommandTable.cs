@@ -44,6 +44,11 @@ internal sealed record CommandTable(IReadOnlyList<Command> Commands, IReadOnlyLi
                 "Parse, check and resolve a plan. It collects nothing.",
                 [new(ValidateCommand.Plan, "The plan file.", ValueName: "FILE", Required: true)],
                 ValidateCommand.Run),
+            new("collectors list", "List the capabilities that a plan can name.", [], CollectorsCommand.List),
+            new("collectors show", "Show all that the program says about one capability.", [], CollectorsCommand.Show)
+            {
+                ArgumentName = "ID",
+            },
         ],
         [
             new("--help", "Show this help.", (table, output) =>
