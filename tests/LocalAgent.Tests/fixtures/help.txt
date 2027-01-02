@@ -1,6 +1,6 @@
 LocalAI Diagnostics
 
-Usage: local-agent COMMAND [OPTION...]
+Usage: local-agent COMMAND [ARGUMENT] [OPTION...]
 
 Commands:
   validate            Parse, check and resolve a plan. It collects nothing.

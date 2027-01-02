@@ -6,7 +6,7 @@ internal static class Help
     {
         output.WriteLine("LocalAI Diagnostics");
         output.WriteLine();
-        output.WriteLine(table.Commands.Count == 0 ? "Usage: local-agent OPTION" : "Usage: local-agent COMMAND [OPTION...]");
+        output.WriteLine(table.Commands.Count == 0 ? "Usage: local-agent OPTION" : "Usage: local-agent COMMAND [ARGUMENT] [OPTION...]");
 
         if (table.Commands.Count > 0)
         {
