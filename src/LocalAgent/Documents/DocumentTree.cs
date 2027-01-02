@@ -28,4 +28,6 @@ internal sealed class DocumentTree(DocumentText text)
     public int KeyOffsetOf(JsonNode node) => _offsets[node].Key;
 
     public (int Line, int Column) PositionOf(JsonNode node) => text.PositionOf(OffsetOf(node));
+
+    public DocumentError ErrorOf(DocumentException refused) => text.ErrorOf(refused);
 }

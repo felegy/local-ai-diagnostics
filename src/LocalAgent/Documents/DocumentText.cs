@@ -97,6 +97,12 @@ internal sealed class DocumentText
         return (line, column);
     }
 
+    public DocumentError ErrorOf(DocumentException refused)
+    {
+        var (line, column) = PositionOf(refused.Offset);
+        return new(refused.Code, refused.Message, line, column);
+    }
+
     /// <summary>The number of Unicode code points, which is how JSON Schema counts characters.</summary>
     public static int CountCharacters(string text)
     {

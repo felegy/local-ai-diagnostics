@@ -4,6 +4,9 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace LocalAgent.Documents;
 
+/// <param name="Description">What a person reads about the field, or null.</param>
+internal sealed record ContractField(string Name, bool Required, string? Description, IReadOnlyList<ContractRuleAttribute> Rules);
+
 /// <summary>
 /// Compares a tree with a contract type and then makes the record. The fields, types and limits come from the metadata that the
 /// JSON source generator wrote. The serializer has the same strict options, but its errors have no code and no line. So this
@@ -21,14 +24,49 @@ internal sealed class ContractReader
         where T : class
     {
         new ContractReader(tree).Check(tree.Root, contract, [], isItem: false, "");
+        return (T)Make(tree.Root, contract, tree.OffsetOf(tree.Root));
+    }
+
+    /// <summary>
+    /// Reads one field of a mapping with a contract of its own, for a field that the contract of the document leaves open. If the
+    /// field is absent, the contract must allow an empty mapping.
+    /// </summary>
+    /// <param name="path">The path of the owner, for messages. It has only names of the contract and numbers.</param>
+    /// <exception cref="DocumentException">The field does not match the contract.</exception>
+    public static object ReadField(DocumentTree tree, JsonObject owner, string field, JsonTypeInfo contract, string path)
+    {
+        var reader = new ContractReader(tree);
+        if (owner[field] is { } node)
+        {
+            reader.Check(node, contract, [], isItem: false, Join(path, field));
+            return Make(node, contract, tree.OffsetOf(node));
+        }
+
+        // The empty mapping is not in the document, so an error has the place of the owner.
+        var empty = new JsonObject();
+        CheckRequired(empty, contract, Join(path, field), tree.OffsetOf(owner));
+        return Make(empty, contract, tree.OffsetOf(owner));
+    }
+
+    /// <summary>The fields of a contract type with their rules, to show them to a person.</summary>
+    public static IReadOnlyList<ContractField> Describe(JsonTypeInfo contract) =>
+        [.. contract.Properties.Select(p => new ContractField(
+            p.Name,
+            IsRequired(p),
+            p.AttributeProvider?.GetCustomAttributes(typeof(SchemaDescriptionAttribute), inherit: false)
+                .Cast<SchemaDescriptionAttribute>().FirstOrDefault()?.Text,
+            RulesOf(p)))];
+
+    private static object Make(JsonNode node, JsonTypeInfo contract, int offset)
+    {
         try
         {
-            return tree.Root.Deserialize(contract) ?? throw new JsonException();
+            return node.Deserialize(contract) ?? throw new JsonException();
         }
         catch (JsonException)
         {
             // The check above is weaker than the serializer. This is a bug, and the document is refused.
-            throw new DocumentException(ErrorCodes.WrongType, SecondBarrier, tree.OffsetOf(tree.Root));
+            throw new DocumentException(ErrorCodes.WrongType, SecondBarrier, offset);
         }
     }
 
@@ -84,12 +122,17 @@ internal sealed class ContractReader
             Check(value!, type.Options.GetTypeInfo(property.PropertyType), RulesOf(property), isItem: false, Join(path, name));
         }
 
+        CheckRequired(node, type, path, _tree.OffsetOf(node));
+    }
+
+    private static void CheckRequired(JsonObject node, JsonTypeInfo type, string path, int offset)
+    {
         foreach (var property in type.Properties)
         {
             if (IsRequired(property) && !node.ContainsKey(property.Name))
             {
                 throw new DocumentException(
-                    ErrorCodes.MissingField, $"The field '{Join(path, property.Name)}' is missing.", _tree.OffsetOf(node));
+                    ErrorCodes.MissingField, $"The field '{Join(path, property.Name)}' is missing.", offset);
             }
         }
     }

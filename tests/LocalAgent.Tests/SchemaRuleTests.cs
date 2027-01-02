@@ -14,6 +14,7 @@ internal sealed record RuleSample(
     [property: ItemCount(1, 2), TextLength(2, 3, EachItem = true)] IReadOnlyList<string>? Texts = null,
     [property: DiagnosticId] string? Id = null,
     [property: CapabilityId] string? Tool = null,
+    [property: ConnectorName] string? Connector = null,
     [property: SchemaDescription("Only a description.")] string? Described = null);
 
 internal sealed record VersionSample([property: ContractVersion(7)] int Version);
@@ -84,6 +85,7 @@ public class SchemaRuleTests
     [InlineData("texts", """{"type":"array","items":{"type":"string","minLength":2,"maxLength":3},"minItems":1,"maxItems":2}""", "[abc]", "[abcd]", ErrorCodes.Length)]
     [InlineData("id", """{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,62}$"}""", "a-1", "\"a\\n\"", ErrorCodes.Pattern)]
     [InlineData("tool", """{"type":"string","pattern":"^[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"}""", "a.b", "ab", ErrorCodes.Pattern)]
+    [InlineData("connector", """{"type":"string","pattern":"^card[0-9]{1,3}-[A-Za-z][A-Za-z-]{0,30}-[0-9]{1,3}$"}""", "card1-DP-2", "\"card1-DP-2\\n\"", ErrorCodes.Pattern)]
     public void A_limit_is_in_the_schema_and_the_reader_refuses_what_is_beyond_it(
         string field, string schema, string good, string bad, string code)
     {
