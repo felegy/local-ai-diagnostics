@@ -67,19 +67,35 @@ The script does not build anything, so it can test a downloaded binary. The file
 
 The script prints one `PASS` or `FAIL` line for each check. It also prints the hash, the size, the run time and the peak memory of the binary. The peak memory must stay below the budget of 32 MiB. The other numbers have no limit yet.
 
-For `validate` the script runs the whole corpus, so the published binary must give the same verdicts as the unit tests. It gives the binary files that it must refuse, for example a FIFO and a device, and it looks with `strace` that the program never opens them. It swaps a file for a FIFO while `strace` holds back the open, and it injects errors into the open, the look at the type and the read. It also compares the flags of the open with the decision ([ADR-0045](ADR/0045-ADR_native_file_open_and_type_check.md)). The socket for these checks comes from `python3`. The exit code is 0 if all checks passed, 1 if a check failed, and 2 if the test cannot run, for example because a tool is missing.
+For `validate` the script runs the whole corpus, so the published binary must give the same verdicts as the unit tests. The files of `refused/` and `unresolved/` must give what their tables say. For each file of `accepted/`, the script decides from the file what it must give, and never from the output of the program:
+
+- A tool that is not in the list of capabilities in the script gives `plan.unknown_capability`.
+- A file in the list of the script for unknown parameters gives `plan.unknown_field`. The script cannot read YAML, so it names these files.
+- Each other file resolves.
+
+If you add a capability, or a plan in `accepted/` with an unknown parameter, change the list in the script. The script also compares the output of `validate`, `collectors list` and `collectors show` with text that it holds.
+
+The script also gives the binary files that it must refuse, for example a FIFO and a device, and it looks with `strace` that the program never opens them. It swaps a file for a FIFO while `strace` holds back the open, and it injects errors into the open, the look at the type and the read. It also compares the flags of the open with the decision ([ADR-0045](ADR/0045-ADR_native_file_open_and_type_check.md)). The socket for these checks comes from `python3`. The exit code is 0 if all checks passed, 1 if a check failed, and 2 if the test cannot run, for example because a tool is missing.
 
 Some checks need an empty `/proc`, an empty `/dev` or an unreadable root directory, so they run the binary in a `bwrap` sandbox. If `bwrap` cannot create the sandbox, they fail with `NO SANDBOX`. That line says nothing about the program. A system can block unprivileged user namespaces, for example through AppArmor.
 
 The script holds a list of the files that the program may open. If the program opens another path, a check fails. Add a path only with its reason, and never with a wildcard. The root directory `/` is not in the list, because the program opens it only if a standard stream is closed. A separate check covers that case. It also fails if the program opens a file before it looks at the descriptors of the closed streams.
 
-For `--version`, `--help`, an unknown command and `validate`, the script also fails on a system call that changes the file system without an open, for example `mkdir`, `unlink`, `rename` or `chmod`. It does not cover a write through a file that was already open, such as stdout, a change through a memory mapping, a change through `ioctl` (for example file attributes), or what the other commands and runs do.
+For `--version`, `--help`, an unknown command, `validate` and the `collectors` commands, the script also fails on a system call that changes the file system without an open, for example `mkdir`, `unlink`, `rename` or `chmod`. It does not cover a write through a file that was already open, such as stdout, a change through a memory mapping, a change through `ioctl` (for example file attributes), or what the other commands and runs do.
 
 ## Corpus of plans
 
-`tests/LocalAgent.Tests/fixtures/plans/` holds one file for each case. A plan in `accepted/` must be accepted. A plan in `refused/` must be refused, and `refused.tsv` names its code, line and column, with a tab between them. A shell script can read this table too, so that the same files can test the published binary.
+`tests/LocalAgent.Tests/fixtures/plans/` holds one file for each case:
 
-The files are exact bytes. `.gitattributes` and `.editorconfig` keep git and editors from changing them. If you add a case for wrong bytes, write it with `printf` and not with an editor. The unit tests fail if a file has no line in the table.
+| Directory | The plan | Table |
+|---|---|---|
+| `accepted/` | must be accepted by the [contract](architecture/contracts.md#plan). The registry still refuses many of these plans, because they name a tool that does not exist or give a parameter that the capability does not have | none |
+| `refused/` | must be refused by the reader of documents | `refused.tsv` |
+| `unresolved/` | has a valid form, and the registry must refuse it | `unresolved.tsv` |
+
+A table names the code, line and column of each file, with a tab between them. A shell script can read these tables too, so that the same files can test the published binary.
+
+The files are exact bytes. `.gitattributes` and `.editorconfig` keep git and editors from changing them. If you add a case for wrong bytes, write it with `printf` and not with an editor. The files in `unresolved/` are plain text with LF. The unit tests fail if a file in `refused/` or `unresolved/` has no line in its table.
 
 ## Schemas
 
@@ -197,7 +213,7 @@ If a hash differs without a change of the version, stop and find out why.
 
 | Path | Holds |
 |---|---|
-| `src/LocalAgent/` | the program, one folder and namespace for each [module](architecture/overview.md#modules). Now `Cli`, `Documents` and `Host` |
+| `src/LocalAgent/` | the program, one folder and namespace for each [module](architecture/overview.md#modules). Now `Cli`, `Documents`, `Policy`, `Capabilities` and `Host` |
 | `tests/LocalAgent.Tests/` | xUnit v3 tests on Microsoft.Testing.Platform, with `fixtures/` |
 | `tests/integration.sh` | the [integration test](#integration-test) of the published binary |
 | `tests/oracles.py`, `tests/oracles-known.tsv` | the comparison with [independent tools](#independent-tools), and the differences that we want |
