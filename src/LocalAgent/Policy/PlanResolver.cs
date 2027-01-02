@@ -20,7 +20,12 @@ internal sealed record ResolvedPlan(string Id, IReadOnlyList<ResolvedStep> Steps
 {
     public Sensitivity HighestSensitivity => Steps.Max(s => s.Capability.Sensitivity);
 
-    public bool HasHostCapability => Steps.Any(s => s.Capability.Class == CapabilityClass.Host);
+    /// <summary>
+    /// True also for a class that this rule does not know, so that a new or wrong value gets the strictest consent and not a
+    /// milder one.
+    /// </summary>
+    public bool HasHostCapability =>
+        Steps.Any(s => s.Capability.Class is not (CapabilityClass.Native or CapabilityClass.Sandboxed));
 }
 
 /// <summary>Compares a plan with the registry. This is a pure function: it reads no file, no clock and no environment.</summary>

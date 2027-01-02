@@ -239,6 +239,23 @@ public class PlanResolverTests
             Sensitivity.SecretProne, Resolve(steps, With(c => c with { Sensitivity = Sensitivity.SecretProne })).HighestSensitivity);
     }
 
+    // The registry test finds an undefined class first. This is for an entry that gets past it: it must not get the milder consent.
+    [Theory]
+    [InlineData((int)CapabilityClass.Native, false)]
+    [InlineData((int)CapabilityClass.Sandboxed, false)]
+    [InlineData((int)CapabilityClass.Host, true)]
+    [InlineData(9, true)]
+    [InlineData(-1, true)]
+    public void Only_a_known_class_other_than_host_counts_as_not_host(int value, bool expected)
+    {
+        var plan = Resolve("  - tool: graphics.drm_connectors\n", With(c => c with { Class = (CapabilityClass)value }));
+
+        Assert.Equal(expected, plan.HasHostCapability);
+        Assert.Equal(
+            expected ? ConsentDecision.NeedsPerson : ConsentDecision.Run,
+            ConsentRule.Decide(plan.HighestSensitivity, plan.HasHostCapability, yes: true, terminal: false));
+    }
+
     [Fact]
     public void Checked_parameters_are_written_without_null()
     {
