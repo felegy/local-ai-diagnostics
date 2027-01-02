@@ -270,7 +270,9 @@ table() {
   if ((count > 0 && ${#why[@]} == 0)); then ok "$name"; else bad "$name" "${why[@]}"; fi
 }
 table "$PLANS/refused.tsv" refused "refused plans of the corpus"
-# Among them: a tool with the name of a command, an option or a handler is an unknown capability, nothing else (ADR-0035).
+# Among them: a tool that is made from the name of a command, an option or a handler and has the form of an id. It is an unknown
+# capability. A real name such as validate or --plan does not have that form, so it is plan.pattern. The unit tests try
+# the real names. None of them is ever accepted (ADR-0035).
 table "$PLANS/unresolved.tsv" unresolved "plans that the registry refuses"
 
 # A refused plan in text form.

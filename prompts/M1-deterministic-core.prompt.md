@@ -43,7 +43,7 @@ Then a mutation test: 20 000 seeded byte changes of valid plans. Each ends in a 
 - Request and result types as in `contracts.md`, the same for every class (ADR-0034). Native collectors use them from the first one on. Done for the types. No collector exists until slice 1.3.
 - Consent as a pure function of sensitivity, `--yes` and terminal, tested against the table in `cli.md`. Done: `ConsentRule`. Nothing calls it until slice 1.6.
 - `collectors list`, `collectors show`, and the resolved plan in `validate`. Done.
-- Negative test: a plan whose `tool` is the name of a command, an option or a handler is an unknown capability, nothing else (ADR-0035). Done: the files run against the JIT build in the unit tests and against the published binary in `tests/integration.sh`.
+- Negative test: a plan whose `tool` is the name of a command, an option or a handler is refused, either for a wrong form (`plan.pattern`) or as an unknown capability (`plan.unknown_capability`), and with nothing else (ADR-0035). The real names, such as `validate` or `--plan`, have a wrong form, because an id has two parts with a dot between them. Done: a unit test tries the real names of the command table. The files have names of that kind in the form of an id, and they run against the JIT build in the unit tests and against the published binary in `tests/integration.sh`.
 - A tool id has no maximum length in the plan contract. Decide in this slice if it gets one. Decided on 2027-01-02: the contract gets none, and the schema does not change. A test limits the ids in the registry to 64 characters.
 - The resolved plan must show the `params` of each step, because `validate` does not show them now. Done: in the text and in the JSON output.
 
