@@ -16,7 +16,8 @@ internal sealed record PlanDiagnostic(
     [property: TextLength(1, 500)] string Description);
 
 /// <param name="Tool">The id as the plan names it. Only its form was checked. The registry decides if it exists.</param>
-/// <param name="Params">Not checked yet: it can hold anything that the YAML profile allows.</param>
+/// <param name="Params">Here it can hold anything that the YAML profile allows. The contract of the capability checks it later, when the plan
+/// is compared with the registry.</param>
 /// <param name="Optional">A failure of this step does not make the session partial.</param>
 internal sealed record PlanStep(
     [property: CapabilityId, SchemaDescription("A capability id from `local-agent collectors list`.")] string Tool,

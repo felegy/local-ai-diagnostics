@@ -1,0 +1,5 @@
+version: 1
+diagnostic: { id: a, description: b }
+collect:
+  - tool: graphics.edid
+    params: { connector: "card1-HDMI-A-1\x01" }

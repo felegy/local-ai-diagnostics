@@ -1,10 +1,12 @@
 using System.Text.Json;
+using LocalAgent.Capabilities;
 using LocalAgent.Documents;
 using LocalAgent.Host;
+using LocalAgent.Policy;
 
 namespace LocalAgent.Cli;
 
-/// <summary>validate: reads a plan file and says if it is well formed. It does not look at the registry yet.</summary>
+/// <summary>validate: reads a plan file and shows what it would run. It opens no file but the plan, and it collects nothing.</summary>
 internal static class ValidateCommand
 {
     public const string Plan = "--plan";
@@ -21,7 +23,7 @@ internal static class ValidateCommand
         // The reader also refuses such a path, but only this message tells the operator what to do.
         if (!NativePath.TryEncode(path, out _))
         {
-            return Fail(invocation, ExitCodes.Usage, new(Unreadable,
+            return CommandError.Fail(invocation, ExitCodes.Usage, new(Unreadable,
                 $"The path '{ForeignText.ForPath(path)}' cannot be used. It is empty, or it has a NUL character, the character "
                     + "U+FFFD or bytes that are not UTF-8. Rename the file."));
         }
@@ -35,7 +37,7 @@ internal static class ValidateCommand
         if (file.Bytes is not { } bytes)
         {
             var shown = ForeignText.ForPath(path);
-            return Fail(invocation, ExitCodes.Usage, file.Error switch
+            return CommandError.Fail(invocation, ExitCodes.Usage, file.Error switch
             {
                 FileReadError.Missing => new(NotFound, $"The file '{shown}' does not exist."),
                 FileReadError.NotRegularFile => new(NotRegular, $"'{shown}' is not a regular file."),
@@ -44,53 +46,78 @@ internal static class ValidateCommand
             });
         }
 
-        if (!PlanReader.TryRead(bytes, out var document, out var error))
+        if (!PlanReader.TryRead(bytes, out var document, out var error)
+            || !PlanResolver.TryResolve(document, CapabilityRegistry.Product, out var plan, out error))
         {
             return Refuse(invocation, error);
         }
 
-        Accept(invocation, document.Plan);
+        Accept(invocation, plan);
         return ExitCodes.Done;
     }
 
-    private static void Accept(Invocation invocation, DiagnosticPlan plan)
+    private static void Accept(Invocation invocation, ResolvedPlan plan)
     {
         var output = invocation.Output;
         if (invocation.Json)
         {
-            var steps = new ValidateStep[plan.Collect.Count];
+            var steps = new ValidateStep[plan.Steps.Count];
             for (var i = 0; i < steps.Length; i++)
             {
-                steps[i] = new(plan.Collect[i].Tool, plan.Collect[i].Optional);
+                var step = plan.Steps[i];
+                var capability = step.Capability;
+                steps[i] = new(
+                    capability.Id,
+                    step.Optional,
+                    capability.Version,
+                    capability.Class.Name(),
+                    capability.Sensitivity.Name(),
+                    capability.Reads,
+                    JsonSerializer.SerializeToElement(step.Params, capability.Params),
+                    LimitsReply.Of(step.Limits));
             }
 
-            var reply = new ValidateReply(plan.Diagnostic.Id, steps, ToolsChecked: false);
+            var reply = new ValidateReply(plan.Id, steps, ToolsChecked: true, plan.HighestSensitivity.Name());
             output.WriteLine(JsonSerializer.Serialize(reply, CliJson.Default.ValidateReply));
             return;
         }
 
-        output.WriteLine($"Plan '{ForeignText.ForTerminal(plan.Diagnostic.Id)}' is well formed.");
+        output.WriteLine($"Plan '{ForeignText.ForTerminal(plan.Id)}' is resolved. Nothing was collected.");
         output.WriteLine("Steps:");
-        for (var i = 0; i < plan.Collect.Count; i++)
+        for (var i = 0; i < plan.Steps.Count; i++)
         {
-            var step = plan.Collect[i];
-            output.WriteLine($"  {i + 1}. {ForeignText.ForTerminal(step.Tool)}{(step.Optional ? " (optional)" : "")}");
+            WriteStep(output, i + 1, plan.Steps[i]);
         }
 
-        output.WriteLine("The tools were not compared with the registry. So this does not say that the plan can run.");
+        output.WriteLine($"Highest sensitivity: {plan.HighestSensitivity.Name()}");
+    }
+
+    // The id, the reads and the reason are texts of this program. A parameter comes from the plan.
+    private static void WriteStep(TextWriter output, int number, ResolvedStep step)
+    {
+        var capability = step.Capability;
+        output.WriteLine($"  {number}. {capability.Id}{(step.Optional ? " (optional)" : "")}");
+        output.WriteLine($"     version: {capability.Version}");
+        output.WriteLine($"     class: {capability.Class.Name()}");
+        output.WriteLine($"     sensitivity: {capability.Sensitivity.Name()}. {capability.SensitivityReason}");
+
+        var parameters = new List<string>();
+        foreach (var parameter in JsonSerializer.SerializeToElement(step.Params, capability.Params).EnumerateObject())
+        {
+            parameters.Add($"{parameter.Name}={ForeignText.ForTerminal(parameter.Value.ToString())}");
+        }
+
+        output.WriteLine($"     parameters: {(parameters.Count == 0 ? "none" : string.Join(", ", parameters))}");
+        output.WriteLine("     reads:");
+        foreach (var path in capability.Reads)
+        {
+            output.WriteLine($"       {path}");
+        }
+
+        output.WriteLine($"     limits: {LimitsReply.Of(step.Limits).Text}");
     }
 
     private static int Refuse(Invocation invocation, DocumentError error) =>
-        Fail(invocation, ExitCodes.DocumentRefused, new(error.Code, error.Message, error.Line, error.Column));
-
-    private static int Fail(Invocation invocation, int code, ErrorDetail detail)
-    {
-        CommandLine.Tell(invocation.Error, writer => writer.WriteLine(
-            invocation.Json
-                ? JsonSerializer.Serialize(new ErrorReply(detail), CliJson.Default.ErrorReply)
-                : detail.Line is null
-                    ? $"local-agent: {detail.Code}: {detail.Message}"
-                    : $"local-agent: {detail.Code} at line {detail.Line}, column {detail.Column}: {detail.Message}"));
-        return code;
-    }
+        CommandError.Fail(
+            invocation, ExitCodes.DocumentRefused, new(error.Code, error.Message, error.Line, error.Column));
 }

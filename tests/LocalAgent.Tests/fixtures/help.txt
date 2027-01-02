@@ -1,10 +1,12 @@
 LocalAI Diagnostics
 
-Usage: local-agent COMMAND [OPTION...]
+Usage: local-agent COMMAND [ARGUMENT] [OPTION...]
 
 Commands:
-  validate  Parse and check a plan. It collects nothing.
+  validate            Parse, check and resolve a plan. It collects nothing.
     --plan FILE  The plan file.
+  collectors list     List the capabilities that a plan can name.
+  collectors show ID  Show all that the program says about one capability.
 
 Options:
   --help     Show this help.

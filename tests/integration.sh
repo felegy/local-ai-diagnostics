@@ -40,7 +40,7 @@ DOCUMENTED=$(sed -nE 's/^\| glibc \| ([0-9]+\.[0-9]+)([^0-9].*)?\|$/\1/p' "$FACT
 [[ $DOCUMENTED =~ ^[0-9]+\.[0-9]+$ ]] || cannot_run "no single glibc version in $FACTS"
 PLANS=$ROOT/tests/LocalAgent.Tests/fixtures/plans
 EXAMPLE=$ROOT/examples/hdmi-resolution.yaml
-[[ -f $PLANS/refused.tsv && -d $PLANS/accepted && -f $EXAMPLE ]] || cannot_run "the corpus of plans or the example is missing"
+[[ -f $PLANS/refused.tsv && -f $PLANS/unresolved.tsv && -d $PLANS/accepted && -f $EXAMPLE ]] || cannot_run "the corpus of plans or the example is missing"
 # Full paths, because the runs below have no PATH.
 STRACE=$(command -v strace)
 BWRAP=$(command -v bwrap)
@@ -128,50 +128,158 @@ printf "local-agent: option given twice '--plan'. See 'local-agent --help'.\n" >
 refused "--plan twice" "$TMP/twice" validate --plan "$EXAMPLE" --plan "$EXAMPLE"
 refused "an unknown option of validate, also with --json" "$TMP/unknown-option" validate --json --plan "$EXAMPLE" --frobnicate
 
+# line_refused NAME MESSAGE ARGS...: a command line that the parser refuses with this message.
+line_refused() {
+  local name=$1
+  printf "local-agent: %s. See 'local-agent --help'.\n" "$2" >"$TMP/line"
+  shift 2
+  refused "$name" "$TMP/line" "$@"
+}
+line_refused "collectors alone" "missing command after 'collectors'" collectors
+line_refused "collectors with an unknown word" "unknown command 'collectors unknown'" collectors unknown
+line_refused "collectors show without an ID" "missing argument 'ID'" collectors show
+line_refused "collectors show --json without an ID" "missing argument 'ID'" collectors show --json
+line_refused "collectors show with two IDs" "unexpected argument 'graphics.edid'" collectors show system.kernel graphics.edid
+line_refused "collectors list with an argument" "unexpected argument 'system.kernel'" collectors list system.kernel
+line_refused "collectors show with an ID that starts with a dash" "unknown option '-x'" collectors show -x
+line_refused "two words in one argument" "unknown command 'collectors list'" 'collectors list'
+
 # --- 5. validate -------------------------------------------------------------------------------------------------------
 # The names in the messages are relative, so that a long TMPDIR does not cut them.
 cd "$TMP"
 
+# What the published binary says about each capability. It is written out, so that a changed descriptor is seen here too.
+limits_text='timeout 30000 ms, stdout_limit 1048576 bytes, memory_limit 33554432 bytes, tasks_limit 0'
+limits_json='{"timeout_ms":30000,"stdout_limit_bytes":1048576,"memory_limit_bytes":33554432,"tasks_limit":0}'
+kernel_why='The kernel command line can hold the UUIDs of LUKS volumes and file systems.'
+drm_why='It has only names, states and modes of connectors.'
+edid_why='The EDID can hold the serial number of the monitor.'
+kernel_reads=(/proc/sys/kernel/osrelease /proc/sys/kernel/tainted /etc/os-release /proc/cmdline)
+drm_reads=('/sys/class/drm/card*-*/status' '/sys/class/drm/card*-*/enabled' '/sys/class/drm/card*-*/modes')
+edid_reads=('/sys/class/drm/card*-*/edid')
+
+# step_text NUMBER TOOL SENSITIVITY REASON PARAMETERS READ...
+step_text() {
+  printf '  %s. %s\n     version: 1\n     class: native\n     sensitivity: %s. %s\n     parameters: %s\n     reads:\n' \
+    "$1" "$2" "$3" "$4" "$5"
+  printf '       %s\n' "${@:6}"
+  printf '     limits: %s\n' "$limits_text"
+}
+# step_json TOOL OPTIONAL SENSITIVITY PARAMS READ...: without a line break.
+step_json() {
+  local reads
+  printf -v reads '"%s",' "${@:5}"
+  printf '{"tool":"%s","optional":%s,"version":1,"class":"native","sensitivity":"%s","reads":[%s],"params":%s,"limits":%s}' \
+    "$1" "$2" "$3" "${reads%,}" "$4" "$limits_json"
+}
+
 run validate --plan "$EXAMPLE"
 {
-  printf "Plan 'hdmi-resolution' is well formed.\nSteps:\n  1. system.kernel\n  2. graphics.drm_connectors\n  3. graphics.edid\n"
-  printf 'The tools were not compared with the registry. So this does not say that the plan can run.\n'
+  printf "Plan 'hdmi-resolution' is resolved. Nothing was collected.\nSteps:\n"
+  step_text 1 system.kernel personal "$kernel_why" none "${kernel_reads[@]}"
+  step_text 2 graphics.drm_connectors low "$drm_why" none "${drm_reads[@]}"
+  step_text 3 graphics.edid personal "$edid_why" none "${edid_reads[@]}"
+  printf 'Highest sensitivity: personal\n'
 } >"$TMP/example-text"
-expect "validate accepts the example plan" 0 "$TMP/example-text" "$TMP/empty"
+expect "validate shows what the example plan would run" 0 "$TMP/example-text" "$TMP/empty"
 run validate --plan "$EXAMPLE" --json
-printf '{"plan":"hdmi-resolution","steps":[%s,%s,%s],"tools_checked":false}\n' \
-  '{"tool":"system.kernel","optional":false}' '{"tool":"graphics.drm_connectors","optional":false}' \
-  '{"tool":"graphics.edid","optional":false}' >"$TMP/example-json"
-expect "validate --json accepts the example plan" 0 "$TMP/example-json" "$TMP/empty"
+printf '{"plan":"hdmi-resolution","steps":[%s,%s,%s],"tools_checked":true,"sensitivity":"personal"}\n' \
+  "$(step_json system.kernel false personal '{}' "${kernel_reads[@]}")" \
+  "$(step_json graphics.drm_connectors false low '{}' "${drm_reads[@]}")" \
+  "$(step_json graphics.edid false personal '{}' "${edid_reads[@]}")" >"$TMP/example-json"
+expect "validate --json shows what the example plan would run" 0 "$TMP/example-json" "$TMP/empty"
+
+# A parameter, an optional step and a plan that is only low.
+printf 'version: 1\ndiagnostic: { id: one-connector, description: b }\ncollect:\n%s\n' \
+  '  - { tool: graphics.edid, params: { connector: card1-HDMI-A-1 }, optional: true }' >"$TMP/one-connector.yaml"
+{
+  printf "Plan 'one-connector' is resolved. Nothing was collected.\nSteps:\n"
+  step_text 1 'graphics.edid (optional)' personal "$edid_why" connector=card1-HDMI-A-1 "${edid_reads[@]}"
+  printf 'Highest sensitivity: personal\n'
+} >"$TMP/want"
+run validate --plan "$TMP/one-connector.yaml"
+expect "validate shows the parameters and that a step is optional" 0 "$TMP/want" "$TMP/empty"
+printf '{"plan":"one-connector","steps":[%s],"tools_checked":true,"sensitivity":"personal"}\n' \
+  "$(step_json graphics.edid true personal '{"connector":"card1-HDMI-A-1"}' "${edid_reads[@]}")" >"$TMP/want"
+run validate --plan "$TMP/one-connector.yaml" --json
+expect "validate --json shows the parameters and that a step is optional" 0 "$TMP/want" "$TMP/empty"
+printf 'version: 1\ndiagnostic: { id: a, description: b }\ncollect:\n  - tool: graphics.drm_connectors\n' >"$TMP/low.yaml"
+printf '{"plan":"a","steps":[%s],"tools_checked":true,"sensitivity":"low"}\n' \
+  "$(step_json graphics.drm_connectors false low '{}' "${drm_reads[@]}")" >"$TMP/want"
+run validate --plan "$TMP/low.yaml" --json
+expect "the highest sensitivity of a plan without private data is low" 0 "$TMP/want" "$TMP/empty"
 
 # The corpus. The unit tests run the same files against the JIT build, so this shows that both give the same verdicts.
 # one_line FILE PATTERN: the file is one line that matches.
 one_line() { [[ $(grep -c '' "$1") == 1 && $(<"$1") =~ $2 ]]; }
-step='\{"tool":"[a-z][a-z0-9]*\.[a-z][a-z0-9_]*","optional":(true|false)\}'
-reply="^\{\"plan\":\"[a-z0-9][a-z0-9-]*\",\"steps\":\[$step(,$step)*\],\"tools_checked\":false\}\$"
-why=()
-count=0
-for file in "$PLANS"/accepted/*; do
-  count=$((count + 1))
-  run validate --plan "$file" --json
-  [[ $RC == 0 && ! -s $TMP/err ]] && one_line "$TMP/out" "$reply" ||
-    why+=("${file##*/}: exit code $RC, stdout: '$(shown "$TMP/out")', stderr: '$(shown "$TMP/err")'")
-done
-name="all $count accepted plans of the corpus are accepted"
-if ((count > 0 && ${#why[@]} == 0)); then ok "$name"; else bad "$name" "${why[@]}"; fi
+step='\{"tool":"[a-z][a-z0-9]*\.[a-z][a-z0-9_]*","optional":(true|false),"version":[0-9]+,"class":"native",'
+step+='"sensitivity":"(low|personal|secret_prone)","reads":\[[^]]+\],"params":\{[^}]*\},"limits":\{[^}]+\}\}'
+reply="^\{\"plan\":\"[a-z0-9][a-z0-9-]*\",\"steps\":\[$step(,$step)*\],\"tools_checked\":true,\"sensitivity\":\"(low|personal|secret_prone)\"\}\$"
 
+# The accepted plans have a valid form. The registry still refuses many of them. What each one must give comes from the file,
+# never from the output of the program:
+#   - a tool that is not in the registry: plan.unknown_capability
+#   - parameters for a capability that has none: plan.unknown_field. A script cannot read YAML, so these files are named. The
+#     message must name the params of a step. The contract reader has the same code, but it never looks into the params, so this
+#     shows that the registry step refused the plan.
+#   - else the plan resolves.
+registry=' system.kernel graphics.drm_connectors graphics.edid '
+unknown_params=' depth-7.yaml depth-8.yaml flow-separators.yaml flow.yaml nodes-1999.yaml nodes-2000.yaml params-keys.yaml '
+unknown_params+='scalar-4095.yaml scalar-4096-emoji.yaml scalar-4096.yaml types.yaml '
+# A quote as JSON writes it, in a pattern.
+quote='\\u0027'
 why=()
-count=0
-while IFS=$'\t' read -r file code line column; do
-  [[ -n $file && $file != \#* ]] || continue
-  count=$((count + 1))
-  run validate --plan "$PLANS/refused/$file" --json
-  want="^\{\"error\":\{\"code\":\"${code//./\\.}\",\"message\":\"[^\"]+\",\"line\":$line,\"column\":$column\}\}\$"
-  [[ $RC == 3 && ! -s $TMP/out ]] && one_line "$TMP/err" "$want" ||
-    why+=("$file: want $code at $line:$column, got exit code $RC, stdout: '$(shown "$TMP/out")', stderr: '$(shown "$TMP/err")'")
-done <"$PLANS/refused.tsv"
-name="all $count refused plans of the corpus have their code, line and column"
-if ((count > 0 && ${#why[@]} == 0)); then ok "$name"; else bad "$name" "${why[@]}"; fi
+resolved=0 unknown=0 fields=0
+for file in "$PLANS"/accepted/*; do
+  name=${file##*/}
+  # The key "tool" can be quoted, and one file writes it with an escape.
+  tools=$(grep -oE "(tool|\\\\x74ool)[\"']?: *[\"']?[a-z][a-z0-9]*\.[a-z][a-z0-9_]*" "$file" | grep -oE '[a-z0-9]+\.[a-z0-9_]+$' || true)
+  [[ -n $tools ]] || why+=("$name: the script finds no tool in it")
+  want=0
+  for tool in $tools; do
+    [[ $registry == *" $tool "* ]] || want=plan.unknown_capability
+  done
+  [[ $want != 0 || $unknown_params != *" $name "* ]] || want=plan.unknown_field
+  run validate --plan "$file" --json
+  case $want in
+    0)
+      resolved=$((resolved + 1))
+      [[ $RC == 0 && ! -s $TMP/err ]] && one_line "$TMP/out" "$reply" ||
+        why+=("$name: want exit code 0, got $RC, stdout: '$(shown "$TMP/out")', stderr: '$(shown "$TMP/err")'")
+      ;;
+    *)
+      if [[ $want == plan.unknown_field ]]; then fields=$((fields + 1)); else unknown=$((unknown + 1)); fi
+      message='[^"]+'
+      [[ $want != plan.unknown_field ]] || message="[^\"]+ is unknown in $quote"'collect\[[0-9]+\]\.params'"$quote\\."
+      pattern="^\{\"error\":\{\"code\":\"${want//./\\.}\",\"message\":\"$message\",\"line\":[0-9]+,\"column\":[0-9]+\}\}\$"
+      [[ $RC == 3 && ! -s $TMP/out ]] && one_line "$TMP/err" "$pattern" ||
+        why+=("$name: want $want, got exit code $RC, stdout: '$(shown "$TMP/out")', stderr: '$(shown "$TMP/err")'")
+      ;;
+  esac
+done
+name="accepted plans of the corpus: $resolved resolve, $unknown have an unknown capability, $fields unknown parameters"
+if ((resolved > 0 && unknown > 0 && fields > 0 && ${#why[@]} == 0)); then ok "$name"; else bad "$name" "${why[@]}"; fi
+
+# table TSV DIRECTORY NAME: each file of the table gives its code, line and column.
+table() {
+  local file code line column want count=0
+  local -a why=()
+  while IFS=$'\t' read -r file code line column; do
+    [[ -n $file && $file != \#* ]] || continue
+    count=$((count + 1))
+    run validate --plan "$PLANS/$2/$file" --json
+    want="^\{\"error\":\{\"code\":\"${code//./\\.}\",\"message\":\"[^\"]+\",\"line\":$line,\"column\":$column\}\}\$"
+    [[ $RC == 3 && ! -s $TMP/out ]] && one_line "$TMP/err" "$want" ||
+      why+=("$file: want $code at $line:$column, got exit code $RC, stdout: '$(shown "$TMP/out")', stderr: '$(shown "$TMP/err")'")
+  done <"$1"
+  local name="all $count $3 have their code, line and column"
+  if ((count > 0 && ${#why[@]} == 0)); then ok "$name"; else bad "$name" "${why[@]}"; fi
+}
+table "$PLANS/refused.tsv" refused "refused plans of the corpus"
+# Among them: a tool that is made from the name of a command, an option or a handler and has the form of an id. It is an unknown
+# capability. A real name such as validate or --plan does not have that form, so it is plan.pattern. The unit tests try
+# the real names. None of them is ever accepted (ADR-0035).
+table "$PLANS/unresolved.tsv" unresolved "plans that the registry refuses"
 
 # A refused plan in text form.
 printf "local-agent: plan.duplicate_key at line 7, column 1: The key 'version' occurs twice.\n" >"$TMP/duplicate-text"
@@ -252,6 +360,61 @@ truncate -s 10G endless
 run validate --plan endless
 expect "a file of 10 GiB is refused" 3 "$TMP/empty" "$TMP/too-large"
 cd "$ROOT"
+
+# --- 5b. collectors ----------------------------------------------------------------------------------------------------
+kernel_summary='Shows which kernel and which distribution release run, the kernel command line, and if the kernel is tainted.'
+drm_summary='Shows which display connectors exist, which of them are connected and enabled, and which modes the kernel offers there.'
+edid_summary='Shows what each connected monitor says about itself: its name, its preferred mode and the modes that it supports.'
+printf '%-23s  %s  %-8s  %s\n' system.kernel native personal "$kernel_summary" graphics.drm_connectors native low "$drm_summary" \
+  graphics.edid native personal "$edid_summary" >"$TMP/list-text"
+run collectors list
+expect "collectors list" 0 "$TMP/list-text" "$TMP/empty"
+entry='{"id":"%s","version":1,"class":"native","sensitivity":"%s","summary":"%s"}'
+# shellcheck disable=SC2059 # the format is the fixed text above
+{
+  printf '{"collectors":['
+  printf "$entry," system.kernel personal "$kernel_summary"
+  printf "$entry," graphics.drm_connectors low "$drm_summary"
+  printf "$entry]}\n" graphics.edid personal "$edid_summary"
+} >"$TMP/list-json"
+run collectors list --json
+expect "collectors list --json" 0 "$TMP/list-json" "$TMP/empty"
+
+connector_help='Read only this connector, for example card1-HDMI-A-1. Without it, all connectors are read.'
+connector_pattern='^card[0-9]{1,3}-[A-Za-z][A-Za-z-]{0,30}-[0-9]{1,3}\z'
+{
+  printf 'graphics.edid\n  version: 1\n  class: native\n  summary: %s\n  sensitivity: personal. %s\n' "$edid_summary" "$edid_why"
+  printf '  reads:\n    %s\n  parameters:\n    connector (optional): %s\n' "${edid_reads[0]}" "$connector_help"
+  printf '      pattern: %s\n  limits: %s\n' "$connector_pattern" "$limits_text"
+} >"$TMP/show-text"
+run collectors show graphics.edid
+expect "collectors show" 0 "$TMP/show-text" "$TMP/empty"
+{
+  printf '{"id":"graphics.edid","version":1,"class":"native","summary":"%s","sensitivity":"personal",' "$edid_summary"
+  printf '"sensitivity_reason":"%s","reads":["%s"],' "$edid_why" "${edid_reads[0]}"
+  # In JSON, the backslash of the pattern is doubled.
+  printf '"params":[{"name":"connector","required":false,"description":"%s","pattern":"%s"}],"limits":%s}\n' \
+    "$connector_help" "${connector_pattern/\\/\\\\}" "$limits_json"
+} >"$TMP/show-json"
+run collectors show graphics.edid --json
+expect "collectors show --json" 0 "$TMP/show-json" "$TMP/empty"
+
+known='Known capabilities: system.kernel, graphics.drm_connectors, graphics.edid.'
+# unknown_id NAME ID SHOWN JSON_SHOWN: the text of the ID as the message has it, and as JSON writes it.
+unknown_id() {
+  printf "local-agent: capability.unknown: The capability '%s' is unknown. %s\n" "$3" "$known" >"$TMP/want"
+  run collectors show "$2"
+  expect "$1" 2 "$TMP/empty" "$TMP/want"
+  printf '{"error":{"code":"capability.unknown","message":"The capability \\u0027%s\\u0027 is unknown. %s"}}\n' \
+    "$4" "$known" >"$TMP/want"
+  run collectors show "$2" --json
+  expect "$1, --json" 2 "$TMP/empty" "$TMP/want"
+}
+unknown_id "an unknown ID" graphics.hdmi graphics.hdmi graphics.hdmi
+unknown_id "an empty ID" '' '' ''
+unknown_id "an ID with control characters" $'a\e[2J\n' 'a\u001b[2J\u000a' 'a\\u001b[2J\\u000a'
+long=$(printf 'x%.0s' {1..100})
+unknown_id "a long ID is cut" "$long" "${long:0:64}..." "${long:0:64}..."
 
 # --- 6. Streams -------------------------------------------------------------------------------------------------------
 # A shell closes or redirects the streams as the last step before the program. timeout and env must not get them: the Rust
@@ -544,6 +707,12 @@ traced "an unknown command" 2 frobnicate
 # $TMP/plan.yaml holds the example plan.
 traced "validate" 0 validate --plan "$TMP/plan.yaml"
 traced "validate --json" 0 validate --plan "$TMP/plan.yaml" --json
+# The example plan resolves, so the two runs above also show that the resolved plan opens no file of the host.
+traced "collectors list" 0 collectors list
+traced "collectors show --json" 0 collectors show graphics.edid --json
+traced "an unknown ID" 2 collectors show graphics.hdmi
+cp -- "$PLANS/unresolved/capability-unknown.yaml" "$TMP/plan.yaml"
+traced "a plan with an unknown capability" 3 validate --plan "$TMP/plan.yaml"
 cp -- "$PLANS/refused/duplicate-key.yaml" "$TMP/plan.yaml"
 traced "a refused plan" 3 validate --plan "$TMP/plan.yaml" --json
 cp -- "$EXAMPLE" "$TMP/plan.yaml"
@@ -812,7 +981,14 @@ peak() { # NAME EXIT_CODE ARGS...: 5 runs, printed, and the highest one must be 
 }
 peak "--version" 0 --version
 # The accepted plans of the corpus that need the most memory: the most nodes, and the most bytes.
-peak "validate, 2000 nodes" 0 validate --plan "$PLANS/accepted/nodes-2000.yaml" --json
+# The registry refuses the plan with 2000 nodes, because system.kernel has no parameter. The whole file is read first.
+peak "validate, 2000 nodes" 3 validate --plan "$PLANS/accepted/nodes-2000.yaml" --json
+# The largest output: a plan of 10 steps that resolves.
+{
+  printf 'version: 1\ndiagnostic: { id: a, description: b }\ncollect:\n'
+  for _ in {1..10}; do printf '  - { tool: graphics.edid, params: { connector: card1-HDMI-A-1 } }\n'; done
+} >"$TMP/ten-steps.yaml"
+peak "validate, 10 resolved steps" 0 validate --plan "$TMP/ten-steps.yaml" --json
 peak "validate, 64 KiB" 0 validate --plan "$PLANS/accepted/size-64k.yaml" --json
 peak "validate, a file of 10 GiB" 3 validate --plan "$TMP/endless"
 

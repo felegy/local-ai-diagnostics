@@ -98,6 +98,20 @@ internal sealed partial class CapabilityIdAttribute() : PatternAttribute(Text)
     private static partial Regex Generated();
 }
 
+/// <summary>
+/// The name that the kernel gives a display connector: the card, the type and a number. The name becomes a part of a path, so it
+/// has no slash, no dot and no wildcard. It starts with "card", so it is never an option.
+/// </summary>
+internal sealed partial class ConnectorNameAttribute() : PatternAttribute(Text)
+{
+    private const string Text = @"^card[0-9]{1,3}-[A-Za-z][A-Za-z-]{0,30}-[0-9]{1,3}\z";
+
+    protected override Regex Regex => Generated();
+
+    [GeneratedRegex(Text, RegexOptions.CultureInvariant)]
+    private static partial Regex Generated();
+}
+
 /// <summary>The description of a member in the schema. It checks nothing.</summary>
 [AttributeUsage(AttributeTargets.Property)]
 internal sealed class SchemaDescriptionAttribute(string text) : Attribute

@@ -83,34 +83,78 @@ internal static class CommandLine
             return args.Count == 1 ? global.Handler(table, output) : Refuse(error, "unexpected argument", args[1]);
         }
 
-        var command = table.Commands.FirstOrDefault(c => string.Equals(c.Name, first, StringComparison.Ordinal));
-        if (command is null)
+        foreach (var command in table.Commands)
+        {
+            var words = command.Name.Split(' ');
+            if (words.Length > args.Count || !words.SequenceEqual(args.Take(words.Length), StringComparer.Ordinal))
+            {
+                continue;
+            }
+
+            if (args.Count == words.Length + 1 && FindGlobal(table, args[words.Length]) is { } globalOfCommand)
+            {
+                return globalOfCommand.Handler(table, output);
+            }
+
+            return RunCommand(table, command, args, words.Length, output, error);
+        }
+
+        return RefuseCommand(table, args, output, error);
+    }
+
+    // No command matches. The first word can still be one that starts a command of two words, such as "collectors".
+    private static int RefuseCommand(CommandTable table, IReadOnlyList<string> args, TextWriter output, TextWriter error)
+    {
+        var first = args[0];
+        if (!table.Commands.Any(c => c.Name.Split(' ') is [var word, _] && string.Equals(word, first, StringComparison.Ordinal)))
         {
             return Refuse(error, first.StartsWith('-') ? "unknown option" : "unknown command", first);
         }
 
-        if (args.Count == 2 && FindGlobal(table, args[1]) is { } globalOfCommand)
+        if (args.Count == 1)
         {
-            return globalOfCommand.Handler(table, output);
+            return Refuse(error, "missing command after", first);
         }
 
-        return RunCommand(table, command, args, output, error);
+        var second = args[1];
+        if (args.Count == 2 && FindGlobal(table, second) is { } global)
+        {
+            return global.Handler(table, output);
+        }
+
+        // An option here stands where the second word belongs, and no command is known that could have it.
+        return second.StartsWith('-')
+            ? Refuse(error, "unknown option", second)
+            : Refuse(error, "unknown command", $"{first} {second}");
     }
 
-    // The whole line is checked before the handler runs. The first error from the left is reported, then a missing option.
+    // The whole line is checked before the handler runs. The first error from the left is reported, then a missing option,
+    // then a missing argument.
     private static int RunCommand(
-        CommandTable table, Command command, IReadOnlyList<string> args, TextWriter output, TextWriter error)
+        CommandTable table, Command command, IReadOnlyList<string> args, int start, TextWriter output, TextWriter error)
     {
         var given = new Dictionary<string, string?>(StringComparer.Ordinal);
+        string? positional = null;
         var json = false;
-        for (var i = 1; i < args.Count; i++)
+        for (var i = start; i < args.Count; i++)
         {
             var argument = args[i];
             var option = command.Options.Concat(table.EveryCommand)
                 .FirstOrDefault(o => string.Equals(o.Name, argument, StringComparison.Ordinal));
             if (option is null)
             {
-                return Refuse(error, argument.StartsWith('-') ? "unknown option" : "unexpected argument", argument);
+                if (argument.StartsWith('-'))
+                {
+                    return Refuse(error, "unknown option", argument);
+                }
+
+                if (command.ArgumentName is null || positional is not null)
+                {
+                    return Refuse(error, "unexpected argument", argument);
+                }
+
+                positional = argument;
+                continue;
             }
 
             string? value = null;
@@ -138,8 +182,13 @@ internal static class CommandLine
             return Refuse(error, "missing option", missing.Name);
         }
 
+        if (command.ArgumentName is { } name && positional is null)
+        {
+            return Refuse(error, "missing argument", name);
+        }
+
         given.Remove(CommandTable.Json);
-        return command.Handler(new Invocation(given, json, output, error));
+        return command.Handler(new Invocation(given, json, output, error, positional));
     }
 
     private static GlobalOption? FindGlobal(CommandTable table, string name) =>

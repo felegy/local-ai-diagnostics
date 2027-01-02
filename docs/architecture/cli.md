@@ -23,7 +23,9 @@
 
 `sudo local-agent-apply ID --sha256 HASH` is a separate program (M7). `local-agent` prints this line, but it never runs it.
 
-What `validate` does today is less than its line in the table. It reads the plan file, parses it and checks it against [the contract](contracts.md#plan). It does not compare the tools with the registry, and it resolves nothing. So a plan that it accepts can still name a tool that does not exist. The registry and the resolved plan come with slice 1.2 of M1. The text output says that the tools were not compared, and the [JSON output](contracts.md#output-of-validate) has `"tools_checked":false`.
+`validate` reads the plan file and parses it. It checks the plan against [the contract](contracts.md#plan), then compares each tool with the registry and checks its parameters. For an accepted plan it prints the resolved plan. Each step has its version, class, sensitivity with the reason, parameters, reads and limits, and the last line has the highest sensitivity of the plan. The [JSON output](contracts.md#output-of-validate) has the same steps without the reason. `validate` opens no file but the plan, collects nothing and asks for no consent.
+
+`collectors list` prints the id, class, sensitivity and summary of each capability. `collectors show ID` prints all that the program says about one capability. Neither command collects anything. The [JSON output](contracts.md#output-of-collectors) is a contract too.
 
 One static table describes every command: name, options, help text and handler ([ADR-0035](../ADR/0035-ADR_generated_cli_and_explicit_dispatch.md)). Dispatch, `--help` and completion all come from it, and snapshot tests show each change. The table says which commands exist. The registry and policy decide what a plan may do, and nothing in a plan can select a command or a handler.
 
@@ -35,11 +37,15 @@ Differences from the brief, with the reason:
 
 ## Consent
 
-| Highest sensitivity in the plan | Terminal | `--yes` | No terminal |
-|---|---|---|---|
-| `low` | runs | runs | runs |
-| `personal` | shows the resolved plan, asks y/N | runs | exit 10 |
-| `secret_prone`, or any `host` collector | asks to type the capability id | still asks | exit 10 |
+| The plan | Terminal, without `--yes` | Terminal, with `--yes` | No terminal, without `--yes` | No terminal, with `--yes` |
+|---|---|---|---|---|
+| highest sensitivity `low`, no `host` collector | runs | runs | runs | runs |
+| highest sensitivity `personal`, no `host` collector | shows the resolved plan, asks y/N | runs | exit 10 | runs |
+| highest sensitivity `secret_prone`, or any `host` collector | shows the resolved plan, asks to type the capability id | shows the resolved plan, asks to type the capability id | exit 10 | exit 10 |
+
+`--yes` is the answer to y/N, and to nothing else. A `secret_prone` plan or a plan with a `host` collector needs a person who types the capability id. Without a terminal, it ends with code 10, also with `--yes`.
+
+This rule is a function in the module `Policy`, and unit tests compare it with this table. No command calls it yet. `diagnose` does that with slice 1.6 of M1.
 
 `report export` and `local-agent-apply` always need a terminal and a typed confirmation.
 
@@ -49,16 +55,23 @@ Differences from the brief, with the reason:
 - `--host-root DIR`: read `/proc`, `/sys` and `/etc` below `DIR`, for tests and for a mounted snapshot. Every record gets `origin: host_root`, and the report carries a banner.
 - `--version`, `--help`.
 
+A command name has one word or two, and each word is one argument of the command line, as in `collectors show`. `collectors show` also needs the ID of a capability as its argument.
+
 An unknown option is an error. The program checks the whole command line before a command runs, and each of these ends with code 2:
 
 - an option without its value
 - an option that is there twice
 - a required option that is missing
+- a required argument that is missing, for example `collectors show` without an ID
 - an argument that the command does not have
+- an unknown command, also an unknown second word, as in `collectors frobnicate`
+- the first word of a command of two words alone, as in `collectors`
 
 A value cannot start with `-`, so that a forgotten value does not take the next option. For a file with such a name, write `./-name`. There is no `--option=value` form.
 
-A command line that the program refuses gets a text message, also with `--json`, because the program did not understand the line.
+A command line that the program refuses gets a text message, also with `--json`, because the program did not understand the line. An argument that starts with `-` is read as an option, so `collectors show -x` is an unknown option.
+
+`collectors show` with an ID that is not in the registry is also wrong usage, with code 2. The program understood the line, so this error has the code `capability.unknown`, and with `--json` it is an object. The message lists the known ids. It shows the ID as it shows a path, with printable ASCII only, and it cuts an ID with more than 64 characters after the first 64.
 
 The program itself reads one environment variable, `XDG_STATE_HOME`, for the store. The .NET runtime inside the binary also reads `DOTNET_*` variables, and they can change how the runtime works. For example, `DOTNET_GCHeapHardLimit=1` stops the program before it starts, with exit code 255. If stdin or stdout is a terminal, the runtime also reads the terminfo entry that `TERM` names, and it writes the set-up sequences of that terminal. The locale does not change the output: it is always UTF-8.
 
@@ -69,7 +82,7 @@ The program itself reads one environment variable, `XDG_STATE_HOME`, for the sto
 | 0 | done, outcome `complete` |
 | 1 | internal error, or the output cannot be written |
 | 2 | wrong usage |
-| 3 | document refused: syntax, contract, version, limit, unknown capability |
+| 3 | document refused: syntax, contract, version, limit, unknown capability in a plan |
 | 4 | refused by policy, or the operator said no |
 | 5 | done, outcome `partial` |
 | 6 | required isolation is not available |

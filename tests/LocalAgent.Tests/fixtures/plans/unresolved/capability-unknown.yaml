@@ -1,0 +1,4 @@
+version: 1
+diagnostic: { id: a, description: b }
+collect:
+  - tool: graphics.hdmi

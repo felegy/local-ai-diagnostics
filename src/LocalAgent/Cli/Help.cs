@@ -6,16 +6,16 @@ internal static class Help
     {
         output.WriteLine("LocalAI Diagnostics");
         output.WriteLine();
-        output.WriteLine(table.Commands.Count == 0 ? "Usage: local-agent OPTION" : "Usage: local-agent COMMAND [OPTION...]");
+        output.WriteLine(table.Commands.Count == 0 ? "Usage: local-agent OPTION" : "Usage: local-agent COMMAND [ARGUMENT] [OPTION...]");
 
         if (table.Commands.Count > 0)
         {
             output.WriteLine();
             output.WriteLine("Commands:");
-            var width = table.Commands.Max(c => c.Name.Length);
+            var width = table.Commands.Max(c => Usage(c).Length);
             foreach (var command in table.Commands)
             {
-                output.WriteLine($"  {command.Name.PadRight(width)}  {command.Help}");
+                output.WriteLine($"  {Usage(command).PadRight(width)}  {command.Help}");
                 WriteOptions(output, "    ", command.Options);
             }
         }
@@ -51,6 +51,9 @@ internal static class Help
             output.WriteLine($"{indent}{Usage(option).PadRight(width)}  {option.Help}");
         }
     }
+
+    private static string Usage(Command command) =>
+        command.ArgumentName is null ? command.Name : $"{command.Name} {command.ArgumentName}";
 
     private static string Usage(CommandOption option) =>
         option.ValueName is null ? option.Name : $"{option.Name} {option.ValueName}";

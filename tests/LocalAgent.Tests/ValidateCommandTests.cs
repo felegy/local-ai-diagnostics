@@ -8,9 +8,7 @@ namespace LocalAgent.Tests;
 
 public sealed class ValidateCommandTests : IDisposable
 {
-    private const string NotChecked = "The tools were not compared with the registry. So this does not say that the plan can run.\n";
-
-    // A plan of two steps. The second tool has no entry in any registry, and validate does not look.
+    // A plan of two steps, one with a parameter, both with a capability of the registry.
     private const string Plan = """
         version: 1
         diagnostic:
@@ -18,8 +16,31 @@ public sealed class ValidateCommandTests : IDisposable
           description: A plan of the tests.
         collect:
           - tool: system.kernel
-          - tool: no.such_tool
+          - tool: graphics.edid
+            params: { connector: card1-HDMI-A-1 }
             optional: true
+        """;
+
+    // What validate prints for each capability. It is written out here, so that a change of a descriptor is seen in the output.
+    private const string Limits = "     limits: timeout 30000 ms, stdout_limit 1048576 bytes, memory_limit 33554432 bytes, tasks_limit 0\n";
+
+    private const string Kernel =
+        "     version: 1\n     class: native\n"
+        + "     sensitivity: personal. The kernel command line can hold the UUIDs of LUKS volumes and file systems.\n"
+        + "     parameters: none\n     reads:\n       /proc/sys/kernel/osrelease\n       /proc/sys/kernel/tainted\n"
+        + "       /etc/os-release\n       /proc/cmdline\n" + Limits;
+
+    private const string Edid =
+        "     version: 1\n     class: native\n     sensitivity: personal. The EDID can hold the serial number of the monitor.\n"
+        + "     parameters: connector=card1-HDMI-A-1\n     reads:\n       /sys/class/drm/card*-*/edid\n" + Limits;
+
+    private const string Resolved =
+        "Plan 'probe-plan' is resolved. Nothing was collected.\nSteps:\n  1. system.kernel\n" + Kernel
+        + "  2. graphics.edid (optional)\n" + Edid + "Highest sensitivity: personal\n";
+
+    private const string LimitsJson =
+        """
+        "limits":{"timeout_ms":30000,"stdout_limit_bytes":1048576,"memory_limit_bytes":33554432,"tasks_limit":0}
         """;
 
     private readonly string _directory = Directory.CreateTempSubdirectory("local-agent-").FullName;
@@ -43,13 +64,12 @@ public sealed class ValidateCommandTests : IDisposable
     }
 
     [Fact]
-    public void An_accepted_plan_is_named_with_its_steps_and_what_was_not_checked()
+    public void An_accepted_plan_is_shown_as_it_would_run()
     {
         var (code, output, error) = Run("validate", "--plan", FileOf(Plan));
 
         Assert.Equal((0, ""), (code, error));
-        Assert.Equal(
-            "Plan 'probe-plan' is well formed.\nSteps:\n  1. system.kernel\n  2. no.such_tool (optional)\n" + NotChecked, output);
+        Assert.Equal(Resolved, output);
     }
 
     [Fact]
@@ -59,9 +79,97 @@ public sealed class ValidateCommandTests : IDisposable
 
         Assert.Equal((0, ""), (code, error));
         Assert.Equal(
-            """{"plan":"probe-plan","steps":[{"tool":"system.kernel","optional":false},{"tool":"no.such_tool","optional":true}],"tools_checked":false}"""
-                + "\n",
+            """{"plan":"probe-plan","steps":["""
+                + """{"tool":"system.kernel","optional":false,"version":1,"class":"native","sensitivity":"personal","""
+                + "\"reads\":[\"/proc/sys/kernel/osrelease\",\"/proc/sys/kernel/tainted\",\"/etc/os-release\",\"/proc/cmdline\"],\"params\":{},"
+                + LimitsJson + "},"
+                + """{"tool":"graphics.edid","optional":true,"version":1,"class":"native","sensitivity":"personal","""
+                + "\"reads\":[\"/sys/class/drm/card*-*/edid\"],\"params\":{\"connector\":\"card1-HDMI-A-1\"},"
+                + LimitsJson + "}],"
+                + "\"tools_checked\":true,\"sensitivity\":\"personal\"}" + "\n",
             output);
+    }
+
+    [Fact]
+    public void The_highest_sensitivity_of_a_plan_without_private_data_is_low()
+    {
+        var file = FileOf(Plan[..Plan.IndexOf("collect:", StringComparison.Ordinal)] + "collect:\n  - tool: graphics.drm_connectors\n");
+
+        Assert.EndsWith("\nHighest sensitivity: low\n", Run("validate", "--plan", file).Output, StringComparison.Ordinal);
+        Assert.EndsWith(",\"sensitivity\":\"low\"}\n", Run("validate", "--plan", file, "--json").Output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("capability-unknown.yaml", "plan.unknown_capability", 4, 11)]
+    [InlineData("capability-last-step.yaml", "plan.unknown_capability", 6, 11)]
+    [InlineData("params-unknown-field.yaml", "plan.unknown_field", 5, 15)]
+    [InlineData("connector-path.yaml", "plan.pattern", 5, 26)]
+    public void A_plan_that_the_registry_refuses_prints_only_the_error(string file, string code, int line, int column)
+    {
+        var path = Path.Combine(PlanCorpus.Root, "unresolved", file);
+
+        var text = Run("validate", "--plan", path);
+        var json = Run("validate", "--plan", path, "--json");
+
+        Assert.Equal((3, ""), (text.Code, text.Output));
+        Assert.StartsWith($"local-agent: {code} at line {line}, column {column}: ", text.Error, StringComparison.Ordinal);
+        Assert.Equal((3, ""), (json.Code, json.Output));
+        var detail = JsonDocument.Parse(json.Error).RootElement.GetProperty("error");
+        Assert.Equal(
+            (code, line, column),
+            (detail.GetProperty("code").GetString(), detail.GetProperty("line").GetInt32(), detail.GetProperty("column").GetInt32()));
+    }
+
+    public static TheoryData<string> AcceptedFiles() => [.. PlanCorpus.Accepted];
+
+    // The corpus of accepted plans tests the contract, so many of its plans name no capability or give parameters that the
+    // capability does not have. What must happen comes from the plan itself, never from the output.
+    private static string? RegistryCode(DiagnosticPlan plan)
+    {
+        foreach (var step in plan.Collect)
+        {
+            if (step.Tool is not ("system.kernel" or "graphics.drm_connectors" or "graphics.edid"))
+            {
+                return "plan.unknown_capability";
+            }
+
+            if (step.Tool != "graphics.edid" && step.Params is { Count: > 0 })
+            {
+                return "plan.unknown_field";
+            }
+        }
+
+        return null;
+    }
+
+    [Theory]
+    [MemberData(nameof(AcceptedFiles))]
+    public void A_plan_with_a_valid_form_is_still_compared_with_the_registry(string file)
+    {
+        var expected = RegistryCode(PlanCorpus.Accept(PlanCorpus.ReadAccepted(file)).Plan);
+
+        var (code, output, error) = Run("validate", "--plan", Path.Combine(PlanCorpus.Root, "accepted", file), "--json");
+
+        if (expected is null)
+        {
+            Assert.Equal((0, ""), (code, error));
+            Assert.Contains("\"tools_checked\":true", output, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Equal((3, ""), (code, output));
+            Assert.Equal(expected, JsonDocument.Parse(error).RootElement.GetProperty("error").GetProperty("code").GetString());
+        }
+    }
+
+    [Fact]
+    public void The_accepted_plans_have_each_of_the_three_outcomes()
+    {
+        var codes = PlanCorpus.Accepted.Select(f => RegistryCode(PlanCorpus.Accept(PlanCorpus.ReadAccepted(f)).Plan)).ToList();
+
+        Assert.Contains(null, codes);
+        Assert.Contains("plan.unknown_capability", codes);
+        Assert.Contains("plan.unknown_field", codes);
     }
 
     [Fact]
@@ -188,7 +296,7 @@ public sealed class ValidateCommandTests : IDisposable
         var (code, output, error) = Run("validate", "--plan", FileOf(Plan, HostileName));
 
         Assert.Equal((0, ""), (code, error));
-        Assert.StartsWith("Plan 'probe-plan' is well formed.\n", output, StringComparison.Ordinal);
+        Assert.StartsWith("Plan 'probe-plan' is resolved.", output, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -204,15 +312,15 @@ public sealed class ValidateCommandTests : IDisposable
         Assert.All(error.TrimEnd('\n'), c => Assert.InRange(c, ' ', '~'));
     }
 
-    // The pattern of a tool has no length limit, and the text output cuts a long one.
+    // The pattern of a tool has no length limit, and the message cuts a long one.
     [Fact]
-    public void A_long_tool_is_cut_in_the_text_and_whole_in_the_json()
+    public void A_long_tool_is_cut_in_the_message()
     {
         var tool = "a." + new string('b', 100);
-        var file = FileOf(Plan.Replace("no.such_tool", tool, StringComparison.Ordinal));
+        var file = FileOf(Plan.Replace("system.kernel", tool, StringComparison.Ordinal));
 
-        Assert.Contains($"  2. {tool[..64]}... (optional)\n", Run("validate", "--plan", file).Output, StringComparison.Ordinal);
-        Assert.Contains($"\"{tool}\"", Run("validate", "--plan", file, "--json").Output, StringComparison.Ordinal);
+        Assert.Contains($"'{tool[..64]}...'", Run("validate", "--plan", file).Error, StringComparison.Ordinal);
+        Assert.DoesNotContain(tool, Run("validate", "--plan", file, "--json").Error, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -273,7 +381,7 @@ public sealed class ValidateCommandTests : IDisposable
             {
                 using var output = new StringWriter { NewLine = "\n" };
                 using var error = new StringWriter { NewLine = "\n" };
-                command.Handler(new Invocation(given, json, output, error));
+                command.Handler(new Invocation(given, json, output, error, command.ArgumentName is null ? null : "system.kernel"));
                 answers.Add(output.ToString() + error);
             }
 

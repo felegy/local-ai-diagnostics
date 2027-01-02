@@ -19,7 +19,7 @@ In: `validate`, `diagnose`, `report show`, `report verify`, `collectors list`, `
 - Module `Documents`: YAML events to `JsonNode` with the profile of `contracts.md`, then source-generated records. One error type with a stable code, message, line and column.
 - Limits and patterns as attributes on the contract types, checked by one small validator.
 - A test compares `schemas/diagnostic-plan.v1.schema.json` with the types, and `UPDATE_SCHEMAS=1` rewrites it. Remove `null` from optional members in the transform. The hand-written file in the repository is the target. Done: the schema of the plan is now [output of the types](../docs/development.md#schemas), with the same bytes as the hand-written file.
-- `validate` only parses and checks for now. Done: it reads the plan file with the reader in the module `Host` ([ADR-0045](../docs/ADR/0045-ADR_native_file_open_and_type_check.md)), and it says that the tools were not compared with the registry.
+- `validate` only parses and checks for now. Done: it reads the plan file with the reader in the module `Host` ([ADR-0045](../docs/ADR/0045-ADR_native_file_open_and_type_check.md)), and it says that the tools were not compared with the registry. Slice 1.2 added this comparison.
 
 Tests: each row of this table is a file and an expected code, run against the JIT build and the published binary.
 
@@ -38,18 +38,19 @@ Then a mutation test: 20 000 seeded byte changes of valid plans. Each ends in a 
 
 ### 1.2 Registry and policy
 
-- Static table of descriptors, no discovery. A test checks: unique ids, one class, native entries declare `reads`, every limit is within the global one.
-- Resolved plan: steps with descriptor version, parameters, limits, sensitivity. An unknown id refuses the whole plan and lists the known ids.
-- Request and result types as in `contracts.md`, the same for every class (ADR-0034). Native collectors use them from the first one on.
-- Consent as a pure function of sensitivity, `--yes` and terminal, tested against the table in `cli.md`.
-- `collectors list`, `collectors show`, and the resolved plan in `validate`.
-- Negative test: a plan whose `tool` is the name of a command, an option or a handler is an unknown capability, nothing else (ADR-0035).
-- A tool id has no maximum length in the plan contract. Decide in this slice if it gets one.
-- The resolved plan must show the `params` of each step, because `validate` does not show them now.
+- Static table of descriptors, no discovery. A test checks: unique ids, one class, native entries declare `reads`, every limit is within the global one. Done: `CapabilityRegistry` in the module `Capabilities`, with the three capabilities of M1.
+- Resolved plan: steps with descriptor version, parameters, limits, sensitivity. An unknown id refuses the whole plan and lists the known ids. Done: `PlanResolver`, with the code `plan.unknown_capability`.
+- Request and result types as in `contracts.md`, the same for every class (ADR-0034). Native collectors use them from the first one on. Done for the types. No collector exists until slice 1.3.
+- Consent as a pure function of sensitivity, `--yes` and terminal, tested against the table in `cli.md`. Done: `ConsentRule`. Nothing calls it until slice 1.6.
+- `collectors list`, `collectors show`, and the resolved plan in `validate`. Done.
+- Negative test: a plan whose `tool` is the name of a command, an option or a handler is refused, either for a wrong form (`plan.pattern`) or as an unknown capability (`plan.unknown_capability`), and with nothing else (ADR-0035). The real names, such as `validate` or `--plan`, have a wrong form, because an id has two parts with a dot between them. Done: a unit test tries the real names of the command table. The files have names of that kind in the form of an id, and they run against the JIT build in the unit tests and against the published binary in `tests/integration.sh`.
+- A tool id has no maximum length in the plan contract. Decide in this slice if it gets one. Decided on 2027-01-02: the contract gets none, and the schema does not change. A test limits the ids in the registry to 64 characters.
+- The resolved plan must show the `params` of each step, because `validate` does not show them now. Done: in the text and in the JSON output.
 
 ### 1.3 Reader and collectors
 
 - `Host` reader: bound to a root and to the declared patterns of one descriptor. Refuses other paths, anything that is not a regular file, and more bytes than the limit. With `--host-root` a link must not lead out of the root.
+- Decide and document a rule for symbolic links before the reader is written. The entries of `/sys/class/drm` and the file `/etc/os-release` are normally symbolic links, and their targets are outside the declared patterns. The rule must say what the reader does with such a link. The fixture roots need links of this kind, and T3 in `docs/security/threat-model.md` and the list of opened files in `tests/integration.sh` must agree with the rule.
 - `system.kernel`, `graphics.drm_connectors`, `graphics.edid`: collect bytes, store them, parse them with a pure function. Facts as in `contracts.md`.
 - EDID: base block with checksum, detailed timings, name and serial descriptors. CTA-861 extension with video codes, the HDMI block including its own 4K codes (`HDMI_VIC` 1 to 4), and the maximum TMDS clocks. HDMI 1.4 monitors announce 4K at 30 Hz there, so without it a rule draws the wrong conclusion. Count blocks that were not decoded.
 - `modes` in sysfs has names without refresh rates. Do not invent one.
@@ -90,6 +91,7 @@ Test: a line in foreign text with a longer run of backticks than the fence, a he
 ### 1.6 `diagnose` and gates
 
 - Put it together with consent, exit codes and `--json`.
+- Decide which id the operator types if several capabilities of a plan need a typed id. `docs/architecture/cli.md` does not say it. Write the decision there.
 - `completion zsh` and `completion bash` from the command table. Snapshot tests for help and completion.
 - `tests/integration.sh`: all of `cli.md` that exists, against the fixture roots. `strace` proves no network call and no opened host path outside the declared ones and the runtime's own (keep that list in the script, with a reason per line). Peak memory and time against the budgets.
 - Measure on the target and replace the starting limits in `overview.md`.
