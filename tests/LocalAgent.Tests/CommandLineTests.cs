@@ -124,6 +124,69 @@ public class CommandLineTests
         Assert.Null(given);
     }
 
+    // "probe pick ITEM [--flag]", for a name of two words and an argument.
+    private static (int Code, string Output, string Error, Invocation? Given) Pick(params string[] args)
+    {
+        Invocation? given = null;
+        var table = CommandTable.Product with
+        {
+            Commands =
+            [
+                new Command(
+                    "probe pick",
+                    "A command of the tests.",
+                    [new CommandOption("--flag", "A flag of the tests.")],
+                    invocation =>
+                    {
+                        given = invocation;
+                        return 0;
+                    })
+                {
+                    ArgumentName = "ITEM",
+                },
+            ],
+        };
+        var (code, output, error) = Run(table, args);
+        return (code, output, error, given);
+    }
+
+    [Theory]
+    [InlineData("a", "probe", "pick", "a")]
+    [InlineData("a", "probe", "pick", "--flag", "a")]
+    [InlineData("a", "probe", "pick", "a", "--json")]
+    [InlineData("pick", "probe", "pick", "pick")]
+    [InlineData("", "probe", "pick", "")]
+    public void The_handler_gets_the_argument(string expected, params string[] args)
+    {
+        var (code, _, error, given) = Pick(args);
+
+        Assert.Equal((0, ""), (code, error));
+        Assert.Equal(expected, given!.Argument);
+    }
+
+    [Theory]
+    [InlineData("missing command after 'probe'", "probe")]
+    [InlineData("unknown command 'probe take'", "probe", "take", "a")]
+    [InlineData("unknown command 'probe pick'", "probe pick", "a")]
+    [InlineData("unknown option '--flag'", "probe", "--flag", "pick", "a")]
+    [InlineData("missing argument 'ITEM'", "probe", "pick")]
+    [InlineData("missing argument 'ITEM'", "probe", "pick", "--flag")]
+    [InlineData("unexpected argument 'b'", "probe", "pick", "a", "b")]
+    [InlineData("unknown option '-a'", "probe", "pick", "-a")]
+    public void A_wrong_line_of_a_command_with_two_words_runs_nothing(string message, params string[] args)
+    {
+        var (code, output, error, given) = Pick(args);
+
+        Assert.Equal((2, "", $"local-agent: {message}. See 'local-agent --help'.\n"), (code, output, error));
+        Assert.Null(given);
+    }
+
+    [Fact]
+    public void The_help_names_the_argument()
+    {
+        Assert.Contains("  probe pick ITEM  A command of the tests.\n    --flag  A flag", Pick("--help").Output, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_help_names_the_values_and_json()
     {
