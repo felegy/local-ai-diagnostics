@@ -75,11 +75,10 @@ diagnostic:
   description: Find out whether the monitor, the link or the desktop limits the resolution.
 collect:
   - tool: system.kernel
+    optional: true
   - tool: graphics.drm_connectors
   - tool: graphics.edid
     params: { connector: card1-HDMI-A-1 }
-  - tool: graphics.driver
-    optional: true
 analysis:
   questions:
     - Which modes does the monitor advertise?

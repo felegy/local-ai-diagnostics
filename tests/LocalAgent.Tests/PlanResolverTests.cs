@@ -104,6 +104,32 @@ public class PlanResolverTests
             Refuse(PlanCorpus.ReadUnresolved("params-hostile-name.yaml")).Message);
     }
 
+    // A reader copies the samples of the specification, so each plan in it must resolve with this program.
+    [Fact]
+    public void Every_sample_plan_in_the_contracts_resolves()
+    {
+        const string fence = "```yaml\n";
+        var page = File.ReadAllText(Path.Combine(Repository.Root, "docs", "architecture", "contracts.md"));
+        var plans = page.Split(fence).Skip(1)
+            .Select(rest => rest[..(rest.IndexOf("\n```", StringComparison.Ordinal) + 1)])
+            .Where(block => block.Contains("\ndiagnostic:", StringComparison.Ordinal))
+            .ToList();
+
+        // The samples of the sections "Plan" and "Output of validate". The change set is no plan.
+        Assert.Equal(2, plans.Count);
+        var resolved = plans.Select(text =>
+        {
+            Assert.True(
+                PlanResolver.TryResolve(PlanCorpus.Accept(text), CapabilityRegistry.Product, out var plan, out var error),
+                $"{error}\n{text}");
+            return plan;
+        }).ToList();
+
+        // The first one is the sample that shows the whole form, so it keeps a step with "optional: true".
+        Assert.Equal("hdmi-resolution", resolved[0].Id);
+        Assert.Contains(resolved[0].Steps, s => s.Optional);
+    }
+
     // What a command line knows is no capability (ADR-0035). The names come from the table, so a new command is tested too.
     [Fact]
     public void A_command_an_option_and_a_handler_are_no_capability()
