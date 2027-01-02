@@ -5,7 +5,6 @@ capability-planned.yaml	plan.unknown_capability	4	11
 capability-command.yaml	plan.unknown_capability	4	11
 capability-command-validate.yaml	plan.unknown_capability	4	11
 capability-command-collectors-words.yaml	plan.unknown_capability	4	11
-capability-command-collectors-list-words.yaml	plan.unknown_capability	4	11
 capability-option.yaml	plan.unknown_capability	4	11
 capability-handler.yaml	plan.unknown_capability	4	11
 capability-csharp-type.yaml	plan.unknown_capability	4	11
