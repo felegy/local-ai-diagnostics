@@ -41,7 +41,7 @@ internal sealed record CommandTable(IReadOnlyList<Command> Commands, IReadOnlyLi
         [
             new(
                 "validate",
-                "Parse and check a plan. It collects nothing.",
+                "Parse, check and resolve a plan. It collects nothing.",
                 [new(ValidateCommand.Plan, "The plan file.", ValueName: "FILE", Required: true)],
                 ValidateCommand.Run),
         ],

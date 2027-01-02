@@ -1,4 +1,7 @@
+using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using LocalAgent.Capabilities;
 
 namespace LocalAgent.Cli;
 
@@ -6,10 +9,33 @@ namespace LocalAgent.Cli;
 // encoder of the writer escapes every character outside of printable ASCII, so no text from outside reaches a terminal as it is.
 
 /// <param name="Plan">The id of the plan.</param>
-/// <param name="ToolsChecked">The tools were compared with the registry. It comes with slice 1.2 of M1, so it is false.</param>
-internal sealed record ValidateReply(string Plan, IReadOnlyList<ValidateStep> Steps, bool ToolsChecked);
+/// <param name="ToolsChecked">The tools were compared with the registry. An accepted plan always has true.</param>
+/// <param name="Sensitivity">The highest one of the steps.</param>
+internal sealed record ValidateReply(string Plan, IReadOnlyList<ValidateStep> Steps, bool ToolsChecked, string Sensitivity);
 
-internal sealed record ValidateStep(string Tool, bool Optional);
+/// <param name="Params">The checked parameters, as the contract of the capability writes them.</param>
+internal sealed record ValidateStep(
+    string Tool,
+    bool Optional,
+    int Version,
+    string Class,
+    string Sensitivity,
+    IReadOnlyList<string> Reads,
+    JsonElement Params,
+    LimitsReply Limits);
+
+/// <summary>The limits of a capability descriptor (docs/architecture/contracts.md#capability-descriptor), with their units.</summary>
+internal sealed record LimitsReply(long TimeoutMs, int StdoutLimitBytes, long MemoryLimitBytes, int TasksLimit)
+{
+    public static LimitsReply Of(CapabilityLimits limits) =>
+        new((long)limits.Timeout.TotalMilliseconds, limits.MaxBytes, limits.MaxMemoryBytes, limits.MaxProcesses);
+
+    // A property for people, not a field of the JSON object.
+    [JsonIgnore]
+    public string Text => string.Create(
+        CultureInfo.InvariantCulture,
+        $"timeout {TimeoutMs} ms, stdout_limit {StdoutLimitBytes} bytes, memory_limit {MemoryLimitBytes} bytes, tasks_limit {TasksLimit}");
+}
 
 internal sealed record ErrorReply(ErrorDetail Error);
 
