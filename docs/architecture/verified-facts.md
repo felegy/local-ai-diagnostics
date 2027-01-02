@@ -48,6 +48,7 @@ Sources: the laptop, the Ubuntu 26.04 archive and the image repository [laptop-c
 | Over `TasksMax` nothing is killed, the program sees a failed `fork` | test VM | limits |
 | Exit code 1 does not say who failed: `systemd-run` (no user manager, unknown limit, missing program), `bwrap` and the program all use it | test VM | process runner |
 | Scope, limits and sandbox work together with `journalctl`. A seccomp filter on stdin reaches `bwrap` through the scope | test VM | M3, M4 |
+| `--die-with-parent` acts when the thread that started `bwrap` ends, also if the process goes on. Started after an `await`, a child that sleeps for 45 s was killed after 20 s with code 137 (4 of 4 runs). Started on the main thread, it ended with 0 (4 of 4 runs) | throwaway .NET program with SDK 10.0.116, JIT and Native AOT, in a cloud workspace without `systemd-run`, 2027-01-02 | process runner, M3, M4 |
 
 ## .NET 10
 
